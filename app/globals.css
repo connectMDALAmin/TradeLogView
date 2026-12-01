@@ -455,3 +455,9 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .kpi .kh{flex-wrap:wrap}
 .daylist .lrow.on{box-shadow:inset 3px 0 0 var(--brand2)}
 @media(max-width:900px){.jrow>:first-child{order:2}.daylist{max-height:300px}}
+.symbox{position:relative}
+.symlist{position:absolute;z-index:70;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgb(0 0 0/.18);max-height:280px;overflow:auto;font-weight:400}
+.symlist li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:7px 9px;border-radius:7px;cursor:pointer;font-size:14px}
+.symlist li.on{background:color-mix(in srgb,var(--brand2) 14%,transparent)}
+.symlist span{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.symlist em{font-style:normal;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:0 5px}
