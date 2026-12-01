@@ -31,7 +31,7 @@ export function Footer() {
   return (
     <footer>
       <span>{t(c.footer)}</span>
-      <nav className="foot-links"><Link href="/#features">{t('Features')}</Link><Link href="/#pricing">{t('Pricing')}</Link><Link href="/developer">{t('Developer')}</Link><a href="https://github.com/connectMDALAmin/TradeLogView" target="_blank" rel="noopener noreferrer">GitHub</a><Link href="/login">{t('Log in')}</Link></nav>
+      <nav className="foot-links"><Link href="/#features">{t('Features')}</Link><Link href="/#pricing">{t('Pricing')}</Link><Link href="/developer">{t('Developer')}</Link><a href="https://github.com/connectMDALAmin/TradeLogView" target="_blank" rel="noopener noreferrer">GitHub</a><Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link><Link href="/login">{t('Log in')}</Link></nav>
       <span>© {new Date().getFullYear()} {c.siteName}{c.dev.name ? <> · Built by <Link href="/developer">{c.dev.name}</Link></> : null}</span>
     </footer>
   );

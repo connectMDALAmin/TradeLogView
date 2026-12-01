@@ -63,7 +63,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
       try {
         const snap = await getDoc(ref);
         if (!snap.exists()) {
-          const p: Profile = { uid: u.uid, name: u.displayName || (u.email || 'Trader').split('@')[0], email: u.email || '', role: 'user', sub: trialSub(cfgRef.current), accounts: ['Main'], code: newCode(), createdMs: Date.now() };
+          const p: Profile = { uid: u.uid, name: u.displayName || (u.email || 'Trader').split('@')[0], email: u.email || '', role: 'user', sub: trialSub(cfgRef.current), accounts: ['Main'], code: newCode(), createdMs: Date.now(), noTips: (() => { try { return sessionStorage.getItem('tlv.noTips') === '1'; } catch { return false; } })() } as Profile;
           await setDoc(ref, p);
         }
       } catch (e) { console.error('profile', e); }
