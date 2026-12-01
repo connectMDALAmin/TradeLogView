@@ -6,9 +6,11 @@ import { useApp, clean } from '@/lib/store';
 import { access, Profile, SiteConfig, Sub, Plan, VIA } from '@/lib/plans';
 import { DAY, fdate, fdt, money } from '@/lib/format';
 import { useToast } from '@/components/ui';
+import { useTickets } from '@/lib/tickets';
+import { TicketThread, StatusTag } from '@/components/tickets';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
-const TABS = [['req', 'Requests'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment & IB'], ['site', 'Site content']] as const;
+const TABS = [['req', 'Requests'], ['support', 'Support'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment & IB'], ['site', 'Site content']] as const;
 
 function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
   const a = access(u), n = Date.now(), keep = u.sub || ({} as Sub);
@@ -63,6 +65,7 @@ export default function Admin() {
           <td data-l="Status" className="n" style={{ whiteSpace: 'nowrap' }}>{r.status === 'pending' ? <><button className="btn sm pri" onClick={() => approve(r)}>Approve</button> <button className="btn sm dng" onClick={() => reject(r)}>Reject</button></> : <span className={'tag ' + (r.status === 'approved' ? 'ok' : 'bad')}>{r.status}</span>}</td></tr>))}</tbody></table></div>
         : <p className="empty">No requests yet.</p>}</div>}
 
+    {tab === 'support' && <AdminSupport me={profile.name} uid={profile.uid} />}
     {tab === 'members' && <Members users={users} config={config} onAct={act} me={profile.uid} />}
     {tab === 'plans' && <PlansEditor config={config} onAct={act} />}
     {tab === 'pay' && <PayEditor config={config} onAct={act} />}
@@ -170,4 +173,20 @@ function SiteEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Pr
     </div>
     <button className="btn pri" style={{ marginTop: 14 }}>Save site content</button>
   </form>);
+}
+
+function AdminSupport({ me, uid }: { me: string; uid: string }) {
+  const { list, err } = useTickets(uid, true); const [open, setOpen] = useState<string | null>(null); const [f, setF] = useState<'active' | 'all' | 'closed'>('active');
+  const cur = list.find((t) => t.id === open);
+  if (cur) return <TicketThread t={cur} asAdmin me={me} onBack={() => setOpen(null)} />;
+  const shown = list.filter((t) => (f === 'all' ? true : f === 'closed' ? t.status === 'closed' : t.status !== 'closed'));
+  return (<div className="card"><h3>Support tickets<span className="mute small">{list.filter((t) => t.unreadAdmin).length} waiting for a reply</span></h3>
+    <div className="chips" style={{ marginBottom: 12 }}>{([['active', 'Open & answered'], ['closed', 'Closed'], ['all', 'All']] as const).map(([k, l]) => <button key={k} className={'chip ' + (f === k ? 'on' : '')} onClick={() => setF(k)}>{l}</button>)}</div>
+    {err && <p className="small neg">{err}. Publish the latest Firestore rules.</p>}
+    {shown.length ? <div className="tlist">{shown.map((t) => (
+      <button key={t.id} className={'trow ' + (t.unreadAdmin ? 'unread' : '')} onClick={() => setOpen(t.id)}>
+        <span className="tsub"><b>{t.subject}</b><span className="mute small">{t.userName} · {t.userEmail} · {t.category} · {t.msgs.length} msg</span></span>
+        <span className="mute small">{fdt(t.updatedAt)}</span>{t.unreadAdmin && <span className="tag bad">Needs reply</span>}<StatusTag s={t.status} /></button>))}</div>
+      : <p className="empty">No tickets here.</p>}
+  </div>);
 }

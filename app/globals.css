@@ -686,3 +686,22 @@ html{scroll-behavior:smooth}
 /* playbooks */
 .pbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
 .pbedit{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px}
+/* support tickets */
+.nav2 .nbadge{font-style:normal;margin-left:auto;min-width:20px;height:20px;border-radius:99px;background:var(--down);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.nav2.mini .nbadge{position:absolute;margin:0;transform:translate(12px,-10px);min-width:16px;height:16px;font-size:10px;padding:0 4px}
+.nav2.mini .nitem{position:relative}
+.tlist{display:grid;gap:6px}
+.trow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer;color:var(--ink);width:100%}
+.trow:hover{border-color:var(--mute)}
+.trow.unread{border-color:color-mix(in srgb,var(--brand2) 55%,transparent);box-shadow:inset 3px 0 0 var(--brand2)}
+.trow .tsub{flex:1;min-width:200px;display:grid;gap:2px}
+.tthread .tth{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.msgs{display:grid;gap:12px;padding:16px 0;max-height:min(60vh,620px);overflow:auto}
+.tmsg{max-width:min(620px,88%);padding:10px 14px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}
+.tmsg.mine{justify-self:end;background:color-mix(in srgb,var(--brand2) 12%,var(--field));border-color:color-mix(in srgb,var(--brand2) 30%,transparent)}
+.tmsg.staff:not(.mine){border-left:3px solid var(--brand2)}
+.tmeta{display:flex;gap:10px;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:4px}.tmeta b{color:var(--ink)}
+.tmsg p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
+.treply{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.treply textarea{min-height:90px}
+.treply .btn{justify-self:end}

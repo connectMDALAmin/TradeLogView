@@ -9,15 +9,16 @@ import { fdate, initials } from '@/lib/format';
 import { Ico, LogoMark, Wordmark, Modal } from '@/components/ui';
 import { NewTradeModal } from '@/components/trades';
 import { ThemeToggle } from '@/components/theme';
+import { useTickets } from '@/lib/tickets';
 
 const NAV: [string, string, string][] = [
   ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/playbooks', 'Playbooks', 'play'],
-  ['/app/import', 'Import', 'import'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
+  ['/app/import', 'Import', 'import'], ['/app/support', 'Support', 'help'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
 ];
-const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/admin': 'Admin' };
+const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support', '/app/admin': 'Admin' };
 const SOON: [string, string][] = [['AI coach', 'spark'], ['Backtesting', 'flask'], ['Mentor mode', 'users'], ['Progress tracker', 'target']];
-const NOFILTER = ['/app/trades/', '/app/playbooks', '/app/import', '/app/billing', '/app/account', '/app/admin'];
-const OPEN_WHEN_LOCKED = ['/app/billing', '/app/account'];
+const NOFILTER = ['/app/trades/', '/app/playbooks', '/app/support', '/app/import', '/app/billing', '/app/account', '/app/admin'];
+const OPEN_WHEN_LOCKED = ['/app/billing', '/app/account', '/app/support'];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { ready, user, demo, profile, config, logout, range, setRange, acct, setAcct, imports } = useApp();
@@ -26,6 +27,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => { try { setCollapsedS(localStorage.getItem('tlv.nav') === 'mini'); } catch {} }, []);
   const setCollapsed = (v: boolean) => { setCollapsedS(v); try { localStorage.setItem('tlv.nav', v ? 'mini' : 'full'); } catch {} }; const [add, setAdd] = useState(false); const [manual, setManual] = useState(false);
   const signed = !!(user || demo), isAdmin = profile?.role === 'admin', a = access(profile);
+  const { list: tix } = useTickets(demo ? null : user?.uid, isAdmin);
+  const unread = tix.filter((x) => (isAdmin ? x.unreadAdmin : x.unreadUser)).length;
 
   useEffect(() => { if (ready && !signed) router.replace('/login'); }, [ready, signed, router]);
   useEffect(() => { setDrawer(false); }, [path]);
@@ -39,7 +42,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const plan = planOf(config, profile);
   const label = isAdmin ? 'Admin' : a.active ? `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left` : 'Access ended';
-  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={t(n[1])}><Ico k={n[2]} /><span className="lbl">{t(n[1])}</span></Link>;
+  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={t(n[1])}><Ico k={n[2]} /><span className="lbl">{t(n[1])}</span>{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
   const li = imports.find((x) => !x.undone);
   const notice = (() => {
     if (isAdmin || demo) return null;
@@ -62,7 +65,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="sec">{t('Improve')}</div>
         {SOON.map((x) => <span key={x[0]} className="nitem off" title={`${t(x[0])} — coming soon`}><Ico k={x[1]} /><span className="lbl">{t(x[0])}</span><i className="badge">Soon</i></span>)}
         <div className="sec">{t('Account')}</div>{NAV.slice(6).map(link)}
-        {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={'nitem' + (path.startsWith('/app/admin') ? ' on' : '')} title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span></Link></>}
+        {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={'nitem' + (path.startsWith('/app/admin') ? ' on' : '')} title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span>{unread > 0 && <i className="nbadge">{unread}</i>}</Link></>}
       </aside>
       <button className="nedge" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="chev" /></button>
       <div className="scrim" onClick={() => setDrawer(false)} />

@@ -42,5 +42,18 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow update, delete: if isAdmin();
     }
+
+    // Support tickets: users talk to admins.
+    match /tickets/{id} {
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'open';
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAdmin() || (signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msgs', 'status', 'updatedAt', 'unreadAdmin', 'unreadUser'])
+        && (request.resource.data.status == resource.data.status || request.resource.data.status in ['open', 'closed']));
+      allow delete: if isAdmin();
+    }
   }
 }
