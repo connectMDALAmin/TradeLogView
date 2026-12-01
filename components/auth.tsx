@@ -27,22 +27,23 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const lg = mode === 'login'; const { t } = useT(); const router = useRouter(); const demo = useDemo(); const toast = useToast();
   const { user, profile, config } = useApp();
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [show, setShow] = useState(false);
-  const [noTips, setNoTips] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [noTips, setNoTips] = useState(false); const [agree, setAgree] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   useEffect(() => { if (user && profile) router.replace(profile.role === 'admin' ? '/app/admin' : '/app'); }, [user, profile, router]);
   const fail = (e: any) => { setErr(ERR[e?.code] || e?.message || 'Something went wrong.'); setBusy(false); };
   const ok = RULES.every(([, f]) => f(pw));
-  const remember = () => { try { sessionStorage.setItem('tlv.noTips', noTips ? '1' : '0'); } catch {} };
+  const remember = () => { try { sessionStorage.setItem('tlv.noTips', noTips ? '1' : '0'); sessionStorage.setItem('tlv.consent', String(Date.now())); } catch {} };
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr('');
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr('Enter a valid email address.'); return; }
     if (!lg && !ok) { setErr('Your password does not meet all the rules yet.'); return; }
+    if (!lg && !agree) { setErr('Please accept the Terms and Conditions and Privacy Policy.'); return; }
     setBusy(true);
     try {
       if (lg) await signInWithEmailAndPassword(auth, email.trim(), pw);
       else { remember(); const c = await createUserWithEmailAndPassword(auth, email.trim(), pw); if (name.trim()) await updateProfile(c.user, { displayName: name.trim() }); }
     } catch (e2) { fail(e2); }
   };
-  const google = async () => { setErr(''); setBusy(true); if (!lg) remember(); try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e2) { fail(e2); } };
+  const google = async () => { setErr(''); if (!lg && !agree) { setErr('Please tick the box to accept the Terms and Conditions and Privacy Policy first.'); return; } setBusy(true); remember(); try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e2) { fail(e2); } };
   const reset = async () => { if (!email.trim()) { setErr('Type your email first, then press “Forgot password?”.'); return; } try { await sendPasswordResetEmail(auth, email.trim()); toast('Password reset email sent'); } catch (e2) { fail(e2); } };
   if (!lg && !config.allowSignup) return (<PublicShell><div className="auth2"><div className="acard"><h2>Sign-ups are paused</h2><p className="mute">The site admin has paused new accounts. You can still try the demo.</p><button className="btn pri" onClick={demo}>{t('Try the live demo')}</button></div></div></PublicShell>);
   return (
@@ -50,7 +51,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       <div className="auth2"><div className="acard">
         <Link href="/" className="alogo" aria-label="TradeLogView home"><LogoMark size={40} /><span><Wordmark name={config.cms.siteName} /></span></Link>
         <p className="atag">{lg ? 'Welcome back! Log in to your journal.' : 'We help traders become profitable!'}</p>
-        <button type="button" className="agoogle" onClick={google} disabled={busy}><GoogleG />{lg ? 'Log in with Google' : 'Sign up with Google'}</button>
+        <button type="button" className="agoogle" onClick={google} disabled={busy || (!lg && !agree)} title={!lg && !agree ? 'Accept the Terms first (box below)' : undefined}><GoogleG />{lg ? 'Log in with Google' : 'Sign up with Google'}</button>
         <div className="aor"><span>or</span></div>
         <form onSubmit={submit} noValidate>
           {!lg && <input className="ain" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Full name')} autoComplete="name" aria-label={t('Full name')} />}
@@ -60,10 +61,13 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           {!lg && <ul className="arules">{RULES.map(([l, f]) => { const y = f(pw); return <li key={l} className={y ? 'ok' : ''}><span aria-hidden="true">{y ? '✓' : '•'}</span>{l}</li>; })}</ul>}
           {lg && <div style={{ textAlign: 'right', margin: '-4px 0 12px' }}><button type="button" className="linkbtn small alink" onClick={reset}>Forgot password?</button></div>}
           {err && <p className="err" role="alert" style={{ margin: '0 0 10px' }}>{err}</p>}
-          <button className="asubmit" disabled={busy || (!lg && !ok)}>{busy ? 'Please wait…' : lg ? t('Log in') : 'Sign up'}</button>
-          {!lg && <label className="achk"><input type="checkbox" checked={noTips} onChange={(e) => setNoTips(e.target.checked)} />Don’t send me tips and offers</label>}
+          {!lg && <div className="aconsent">
+            <label className="achk"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /><span>I am 18 or older and I agree to the <Link href="/terms" target="_blank">Terms and Conditions</Link> and <Link href="/privacy" target="_blank">Privacy Policy</Link>, including the recording of my IP address for security. I understand this is not financial advice.</span></label>
+            <label className="achk"><input type="checkbox" checked={noTips} onChange={(e) => setNoTips(e.target.checked)} /><span>Don’t send me tips and offers</span></label>
+          </div>}
+          <button className="asubmit" disabled={busy || (!lg && (!ok || !agree))}>{busy ? 'Please wait…' : lg ? t('Log in') : 'Sign up'}</button>
         </form>
-        {!lg && <p className="alegal">By creating an account you agree to our <Link href="/terms">Terms of Use</Link> and confirm you have read our <Link href="/privacy">Privacy Policy</Link></p>}
+        {lg && <p className="alegal small">By logging in you agree to our <Link href="/terms">Terms and Conditions</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>}
         <p className="aswitch">{lg ? <>New here? <Link href="/signup">Create an account</Link></> : <>Already have an account? <Link href="/login">Sign in</Link></>}</p>
         <button type="button" className="ademo" onClick={demo}>or {t('Try the live demo')} →</button>
       </div></div>

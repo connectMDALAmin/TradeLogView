@@ -77,14 +77,18 @@ const saveCfg = (c: SiteConfig) => setDoc(doc(db, 'config', 'site'), clean(c));
 
 function Members({ users, config, onAct, me }: { users: Profile[]; config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void; me: string }) {
   const [q, setQ] = useState(''); const [lots, setLots] = useState<Record<string, string>>({});
-  const list = users.filter((u) => !q || (u.name + ' ' + u.email).toLowerCase().includes(q.toLowerCase()));
+  const list = users.filter((u) => !q || (u.name + ' ' + u.email + ' ' + (u.lastIp || '') + ' ' + (u.signupIp || '')).toLowerCase().includes(q.toLowerCase()));
   const need = (u: Profile) => (config.plans.find((p) => p.id === u.sub?.plan) || ({} as Plan)).ibLots || 0;
+  const ipCount: Record<string, Set<string>> = {}; users.forEach((u) => [u.lastIp, u.signupIp].filter(Boolean).forEach((ip) => (ipCount[ip as string] = ipCount[ip as string] || new Set()).add(u.uid)));
+  const dupIp = (u: Profile) => { const o = new Set<string>(); [u.lastIp, u.signupIp].filter(Boolean).forEach((ip) => ipCount[ip as string]?.forEach((x) => x !== u.uid && o.add(x))); return o.size; };
   return (<div className="card">
-    <div className="filters"><input type="search" placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} /><span className="mute small">{list.length} users</span></div>
+    <div className="filters"><input type="search" placeholder="Search name, email or IP" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} /><span className="mute small">{list.length} users</span></div>
     <div className="scroll"><table className="stack"><thead><tr><th>User</th><th>Access</th><th>Ends</th><th>IB lots</th><th>Actions</th></tr></thead><tbody>{list.map((u) => {
       const a = access(u), s = u.sub || ({} as Sub), ib = s.via === 'ib', n = need(u), ok = (s.lots || 0) >= n;
       return (<tr key={u.uid}>
-        <td data-l="User"><b>{u.name}</b>{u.role === 'admin' && <> <span className="tag ok">Admin</span></>}<br /><span className="mute small">{u.email}</span>{u.createdMs ? <><br /><span className="mute small">Joined {fdate(u.createdMs)}</span></> : null}</td>
+        <td data-l="User"><b>{u.name}</b>{u.role === 'admin' && <> <span className="tag ok">Admin</span></>}<br /><span className="mute small">{u.email}</span>{u.createdMs ? <><br /><span className="mute small">Joined {fdate(u.createdMs)}</span></> : null}
+          {(u.lastIp || u.signupIp) && <><br /><span className="mute small" title={`Sign-up IP: ${u.signupIp || '—'}`}>IP {u.lastIp || u.signupIp}{u.ipCountry ? ' · ' + u.ipCountry : ''}{u.lastSeenMs ? ' · seen ' + fdate(u.lastSeenMs) : ''}</span></>}
+          {dupIp(u) > 0 && <><br /><span className="tag bad" title="Other accounts used the same IP address">Same IP as {dupIp(u)} other{dupIp(u) > 1 ? 's' : ''}</span></>}</td>
         <td data-l="Access">{u.role === 'admin' ? 'Full' : <><span className={'tag ' + (a.active ? 'ok' : 'bad')}>{(config.plans.find((p) => p.id === s.plan) || { name: s.plan }).name}</span> <span className="mute small">{VIA[s.via] || s.via}</span>{ib && <><br /><span className="mute small">{s.broker} {s.acct}</span></>}</>}</td>
         <td data-l="Ends">{u.role === 'admin' ? '—' : <>{fdate(s.endMs)}<br /><span className="mute small">{a.active ? Math.ceil(a.left) + ' days left' : 'Ended'}</span></>}</td>
         <td data-l="IB lots">{ib ? <form onSubmit={(e) => { e.preventDefault(); const v = +(lots[u.uid] ?? s.lots ?? 0); onAct(() => updateDoc(doc(db, 'users', u.uid), { 'sub.lots': v }), 'Lots saved'); }} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

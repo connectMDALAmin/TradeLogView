@@ -7,6 +7,7 @@ import { DEFAULT_CONFIG, SiteConfig, Profile, mergeConfig, trialSub, newCode } f
 import { Trade, byClose, sampleTrades } from './stats';
 import { uid as mkId, DAY } from './format';
 import { Playbook, SAMPLE_PLAYBOOKS } from './tags';
+import { TERMS_VERSION } from './legal';
 
 export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean; checks?: Record<string, boolean> };
 export type ImportRec = { id: string; file: string; mode: string; added: number; dupes: number; at: number; undone?: boolean };
@@ -30,6 +31,19 @@ export const useApp = () => useContext(AppCtx);
 
 const monthOf = (t: Trade) => t.closeTime.slice(0, 7);
 const PART = 2000;
+
+async function ipInfo(): Promise<{ ip: string; country: string; city: string }> {
+  try { const c = new AbortController(); const tm = setTimeout(() => c.abort(), 3000); const r = await fetch('/api/ip', { cache: 'no-store', signal: c.signal }); clearTimeout(tm); return await r.json(); }
+  catch { return { ip: '', country: '', city: '' }; }
+}
+/** Security log: last IP on the profile plus one sign-in record per browser session (kept up to 12 months, see Privacy Policy). */
+async function logSignIn(uid: string, net: { ip: string; country: string; city: string }) {
+  try {
+    const k = 'tlv.seen.' + uid; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1');
+    await updateDoc(doc(db, 'users', uid), { lastIp: net.ip, ipCountry: net.country, lastSeenMs: Date.now() });
+    await addDoc(collection(db, 'users', uid, 'logins'), { ip: net.ip, country: net.country, city: net.city, ua: navigator.userAgent.slice(0, 300), at: Date.now() });
+  } catch (e) { console.warn('security log', e); }
+}
 
 const demoProfile = (): Profile => { const n = Date.now(); return { uid: 'demo', name: 'Demo Trader', email: 'demo@tradelogview.app', role: 'user', sub: { plan: 'pro', via: 'trial', startMs: n, endMs: n + 7 * DAY }, accounts: ['Demo'] }; };
 
@@ -60,13 +74,15 @@ export function AppProvider({ children, initialDemo = false }: { children: React
       setUser(u); setTrades([]); setTradesLoaded(false); setJournal({}); setImports([]); setPlaybooks([]); parts.current = {};
       setDemo(false);
       const ref = doc(db, 'users', u.uid);
+      const net = await ipInfo();
       try {
         const snap = await getDoc(ref);
         if (!snap.exists()) {
-          const p: Profile = { uid: u.uid, name: u.displayName || (u.email || 'Trader').split('@')[0], email: u.email || '', role: 'user', sub: trialSub(cfgRef.current), accounts: ['Main'], code: newCode(), createdMs: Date.now(), noTips: (() => { try { return sessionStorage.getItem('tlv.noTips') === '1'; } catch { return false; } })() } as Profile;
+          const p: Profile = { uid: u.uid, name: u.displayName || (u.email || 'Trader').split('@')[0], email: u.email || '', role: 'user', sub: trialSub(cfgRef.current), accounts: ['Main'], code: newCode(), createdMs: Date.now(), noTips: (() => { try { return sessionStorage.getItem('tlv.noTips') === '1'; } catch { return false; } })(), signupIp: net.ip, ipCountry: net.country, lastIp: net.ip, lastSeenMs: Date.now(), termsVersion: TERMS_VERSION, termsAcceptedMs: (() => { try { return +(sessionStorage.getItem('tlv.consent') || 0) || Date.now(); } catch { return Date.now(); } })() } as Profile;
           await setDoc(ref, p);
         }
       } catch (e) { console.error('profile', e); }
+      logSignIn(u.uid, net);
       unsubProfile = onSnapshot(ref, (s) => { if (s.exists()) setProfile({ ...(s.data() as Profile), uid: u.uid }); setReady(true); }, () => setReady(true));
       loadData(u.uid);
     });

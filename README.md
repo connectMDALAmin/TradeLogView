@@ -46,4 +46,11 @@ npm run dev
 
 AI coach (Gemini), backtesting and trade replay, mentor mode, progress tracker, direct broker sync.
 
-License: MIT. Not financial advice.
+## License, name and legal
+
+- Code: [MIT License](LICENSE). Copyright (c) 2026 TradeLogView.
+- The TradeLogView name and logo are not covered by the MIT License — see [TRADEMARK.md](TRADEMARK.md).
+- Hosted service: Terms and Conditions at `/terms`, Privacy Policy at `/privacy`, license page at `/license`.
+- If you self-host, you are responsible for your own terms, privacy policy and users.
+
+Not financial advice. Trading carries a high risk of loss.
