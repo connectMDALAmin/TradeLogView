@@ -21,6 +21,7 @@ type Ctx = {
   undoImport: (id: string) => Promise<void>; saveJournal: (date: string, e: JournalEntry) => Promise<void>;
   saveProfile: (p: Partial<Profile>) => Promise<void>; createRequest: (r: Record<string, unknown>) => Promise<void>;
   myRequests: () => Promise<any[]>;
+  deleteAccountData: (account: string | null) => Promise<number>;
 };
 const AppCtx = createContext<Ctx>(null as any);
 export const useApp = () => useContext(AppCtx);
@@ -119,6 +120,27 @@ export function AppProvider({ children, initialDemo = false }: { children: React
     const all = trades.filter((x) => x.id !== id); setTrades(all);
     await writeMonths(new Set([monthOf(old)]), all);
   };
+  /* account = null deletes every trade, journal entry and import record */
+  const deleteAccountData = async (account: string | null) => {
+    const gone = trades.filter((t) => account === null || (t.account || 'Main') === account);
+    const all = account === null ? [] : trades.filter((t) => (t.account || 'Main') !== account);
+    setTrades(all);
+    await writeMonths(new Set(gone.map(monthOf)), all);
+    const left = new Set(all.map((t) => t.importId));
+    const emptied = imports.filter((r) => !r.undone && !left.has(r.id));
+    if (account === null) {
+      setJournal({}); setImports([]);
+      if (!demo && user) {
+        const [js, im] = await Promise.all([getDocs(collection(db, 'users', user.uid, 'journal')), getDocs(collection(db, 'users', user.uid, 'imports'))]);
+        await Promise.all([...js.docs, ...im.docs].map((d) => deleteDoc(d.ref)));
+      }
+    } else if (emptied.length) {
+      const ids = new Set(emptied.map((r) => r.id));
+      setImports((x) => x.map((r) => (ids.has(r.id) ? { ...r, undone: true } : r)));
+      if (!demo && user) await Promise.all(emptied.map((r) => updateDoc(doc(db, 'users', user.uid, 'imports', r.id), { undone: true })));
+    }
+    return gone.length;
+  };
   const undoImport = async (id: string) => {
     const gone = trades.filter((t) => t.importId === id), all = trades.filter((t) => t.importId !== id); setTrades(all);
     await writeMonths(new Set(gone.map(monthOf)), all);
@@ -163,7 +185,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   }, [trades, range, acct]);
 
   return (
-    <AppCtx.Provider value={{ ready, user, demo, profile, config, trades, tradesLoaded, journal, imports, range, setRange, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests }}>
+    <AppCtx.Provider value={{ ready, user, demo, profile, config, trades, tradesLoaded, journal, imports, range, setRange, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData }}>
       {children}
     </AppCtx.Provider>
   );

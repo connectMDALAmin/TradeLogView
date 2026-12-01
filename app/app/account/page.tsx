@@ -1,16 +1,18 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/store';
-import { useToast } from '@/components/ui';
+import { Modal, useToast } from '@/components/ui';
 import { fdate } from '@/lib/format';
 
 export default function Account() {
-  const { profile, saveProfile, trades, user, demo } = useApp(); const toast = useToast();
+  const { profile, saveProfile, trades, user, demo, deleteAccountData } = useApp(); const toast = useToast();
+  const [del, setDel] = useState<string | null | undefined>(undefined); const [word, setWord] = useState(''); const [busy, setBusy] = useState(false);
   const [name, setName] = useState(''); const [accts, setAccts] = useState<string[]>([]); const [na, setNa] = useState('');
   useEffect(() => { if (profile) { setName(profile.name); setAccts(profile.accounts || ['Main']); } }, [profile]);
   if (!profile) return null;
   const save = async (e: React.FormEvent) => { e.preventDefault(); const a = accts.map((x) => x.trim()).filter(Boolean); await saveProfile({ name: name.trim() || profile.name, accounts: a.length ? a : ['Main'] }); toast('Profile saved'); };
-  const used = (a: string) => trades.filter((t) => t.account === a).length;
+  const used = (a: string) => trades.filter((t) => (t.account || 'Main') === a).length;
+  const allAccts = Array.from(new Set([...(profile.accounts || []), ...trades.map((t) => t.account || 'Main')]));
   return (
     <div className="row even">
       <form className="card" onSubmit={save}><h3>Profile</h3>
@@ -28,6 +30,25 @@ export default function Account() {
           <div><span>Referral code</span><b className="code">{profile.code || '—'}</b></div><div><span>Sign-in</span><b>{demo ? 'Demo' : user?.providerData[0]?.providerId === 'google.com' ? 'Google' : 'Email'}</b></div></div>
         <p className="mute small">Your trades are stored in your own private space and protected by database security rules. Export them any time from the Trades page.</p>
       </div>
+      <div className="card"><h3>Delete trading data</h3>
+        <p className="mute small" style={{ marginTop: 0 }}>Remove every trade of one trading account, or everything at once. Your login and plan stay; you can import again any time.</p>
+        {allAccts.map((a) => { const n = used(a); return (
+          <div className="lrow" key={a}><span><b>{a}</b><br /><span className="mute small">{n.toLocaleString()} trade{n === 1 ? '' : 's'}</span></span>
+            <button type="button" className="btn sm dng" disabled={!n} onClick={() => { setWord(''); setDel(a); }}>Delete data</button></div>); })}
+        <div style={{ marginTop: 14 }}><button type="button" className="btn dng" disabled={!trades.length && !demo} onClick={() => { setWord(''); setDel(null); }}>Delete all my data</button>
+          <p className="mute small" style={{ margin: '6px 0 0' }}>All trades in every account, all journal entries and the import history.</p></div>
+      </div>
+      <Modal open={del !== undefined} onClose={() => !busy && setDel(undefined)} title={del === null ? 'Delete all your data?' : `Delete all trades in “${del}”?`}>
+        <p style={{ marginTop: 0 }}>{del === null
+          ? <>This removes <b>{trades.length.toLocaleString()} trades</b> in every account, all journal entries and the import history.</>
+          : <>This removes <b>{(del ? used(del) : 0).toLocaleString()} trades</b> from the account “{del}”. Other accounts and your journal stay.</>}
+          {' '}<b>This cannot be undone.</b> Export your trades first from the Trades page if you want a copy.</p>
+        <form onSubmit={async (e) => { e.preventDefault(); if (word !== 'DELETE' || del === undefined) return; setBusy(true);
+          try { const n = await deleteAccountData(del); toast(`${n.toLocaleString()} trades deleted`); setDel(undefined); } catch (err: any) { toast('Delete failed: ' + (err.message || err)); } finally { setBusy(false); } }}>
+          <label className="f">Type DELETE to confirm<input value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" autoFocus /></label>
+          <div style={{ display: 'flex', gap: 10 }}><button className="btn dng" disabled={word !== 'DELETE' || busy}>{busy ? 'Deleting…' : 'Delete permanently'}</button><button type="button" className="btn" disabled={busy} onClick={() => setDel(undefined)}>Cancel</button></div>
+        </form>
+      </Modal>
     </div>
   );
 }
