@@ -30,7 +30,7 @@ function Journal() {
       </div>
       <div style={{ display: 'grid', gap: 14, alignContent: 'start' }}>
         <div className="card"><h3>{new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</h3>
-          <div className="facts" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>
+          <div className="facts auto">
             <div><span>Net P&L</span><b className={cls(s.net)}>{sm(s.net)}</b></div><div><span>Trades</span><b>{s.n}</b></div><div><span>Win rate</span><b>{pct(s.wr, 0)}</b></div><div><span>Fees</span><b>{sm(-s.fees)}</b></div></div>
           {ts.length ? <TradeTable trades={ts} compact onOpen={setOpen} /> : <p className="empty">No trades closed on this day.</p>}
         </div>

@@ -430,3 +430,23 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .daylist{display:grid;gap:2px;max-height:520px;overflow:auto}
 .daylist .lrow{display:flex;justify-content:space-between;gap:10px;font-size:14px;cursor:pointer;color:inherit;text-align:left}
 @media(max-width:900px){.jrow{grid-template-columns:minmax(0,1fr)!important}}
+
+/* ---- QA fixes (Dec 1) ---- */
+/* rail duplicates the sidebar: show it only on wide screens */
+@media(max-width:1280px) and (min-width:901px){.rail{display:none}.app{grid-template-columns:232px minmax(0,1fr)}}
+/* calendar: keep the date number above the amount */
+.cal .c{padding:20px 4px 6px;overflow:hidden}
+.cal .c b{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.cal .c .dd{top:4px;right:7px}
+.cal.mini .c{padding:13px 2px 3px}
+@media(max-width:1100px){.cal .c b{font-size:13px}.cal .c{min-height:72px}}
+/* tables and stats */
+.kv{width:100%;border-collapse:collapse}.kv td{padding:8px 4px;border-bottom:1px solid var(--line);font-size:14px}.kv td.n{white-space:nowrap;text-align:right}
+@media(max-width:1200px){.row:not(.jrow):not(.even){grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1050px){.row.even{grid-template-columns:minmax(0,1fr)}}
+.facts.auto{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.facts b{overflow-wrap:anywhere}
+.daylist .lrow b{white-space:nowrap}.daylist .lrow span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.filters select{width:auto;flex:1 1 140px}
+.payinfo{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 14px;background:var(--panel2)}
+.warnbox{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0 0}

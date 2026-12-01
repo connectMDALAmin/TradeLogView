@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import { ICON } from './icons';
 import { clamp, cls, kf, pct, sm, fdate, ymd, pad } from '@/lib/format';
 import { Group, scoreLabel, DOW, Trade } from '@/lib/stats';
@@ -41,14 +42,15 @@ export function Modal({ open, onClose, title, drawer, children, head }: { open: 
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k);
   }, [open, onClose]);
-  if (!open) return null;
-  return (
+  if (!open || typeof document === 'undefined') return null;
+  return createPortal(
     <div className={'modal open' + (drawer ? ' drawer' : '')} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="box" role="dialog" aria-modal="true">
         <div className="hd">{head || <h2>{title}</h2>}<button className="x" onClick={onClose} aria-label="Close">×</button></div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

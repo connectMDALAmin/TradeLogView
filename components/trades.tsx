@@ -23,7 +23,7 @@ export function TradeTable({ trades, compact, onOpen }: { trades: Trade[]; compa
       <tbody>{trades.map((t) => (
         <tr key={t.id} {...rowProps(t)}>
           <td data-l="Closed">{fdt(t.closeTime)}</td><td data-l="Symbol"><b>{t.symbol}</b><Tagm t={t} /></td><td data-l="Side">{side(t)}</td>
-          <td data-l="Qty" className="n">{t.qty}{t.unit === 'lots' ? ' lot' : ''}</td><td data-l="Entry" className="n">{px(t.entry)}</td><td data-l="Exit" className="n">{px(t.exit)}</td>
+          <td data-l="Qty" className="n">{t.qty + (t.unit === 'lots' ? (t.qty === 1 ? ' lot' : ' lots') : '')}</td><td data-l="Entry" className="n">{px(t.entry)}</td><td data-l="Exit" className="n">{px(t.exit)}</td>
           <td data-l="Hold">{dur(holdMin(t))}</td><td data-l="Setup">{t.setup || '—'}</td><td data-l={H[8]} className={'n ' + cls(t.pnl)}><b>{sm(t.pnl)}</b></td>
         </tr>))}</tbody></table></div>
   );
@@ -35,7 +35,7 @@ export function TradeDrawer({ trade, onClose }: { trade: Trade | null; onClose: 
   useEffect(() => { setF(trade); setTags((trade?.tags || []).join(', ')); }, [trade]);
   if (!trade || !f) return null;
   const t = trade, r = t.entry ? ((t.exit - t.entry) / t.entry) * (t.side === 'long' ? 1 : -1) : 0;
-  const facts: [string, string | number][] = [['Quantity', t.qty + (t.unit === 'lots' ? ' lots' : '')], ['Entry', px(t.entry)], ['Exit', px(t.exit)], ['Move', pct(r, 2)], ['Fees', money(t.fees || 0)], ['Held', dur(holdMin(t))], ['Opened', fdt(t.openTime)], ['Closed', fdt(t.closeTime)], ['Source', t.importId === 'manual' ? 'Manual' : 'CSV import']];
+  const facts: [string, string | number][] = [['Quantity', t.qty + (t.unit === 'lots' ? (t.qty === 1 ? ' lot' : ' lots') : '')], ['Entry', px(t.entry)], ['Exit', px(t.exit)], ['Move', pct(r, 2)], ['Fees', money(t.fees || 0)], ['Held', dur(holdMin(t))], ['Opened', fdt(t.openTime)], ['Closed', fdt(t.closeTime)], ['Source', t.importId === 'manual' ? 'Manual' : 'CSV import']];
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     await updateTrade({ ...f, tags: tags.split(',').map((s) => s.trim()).filter(Boolean) });

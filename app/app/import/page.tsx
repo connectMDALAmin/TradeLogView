@@ -81,18 +81,19 @@ export default function ImportPage() {
           <label className="chip"><input type="checkbox" checked={imp.strip} onChange={(e) => set({ strip: e.target.checked })} />Remove symbol suffixes (EURUSDm → EURUSD)</label>
           <label className="chip"><input type="checkbox" checked={imp.merge} onChange={(e) => set({ merge: e.target.checked })} />Merge batches opened and closed in the same minute</label>
         </div>
-        {imp.cent && <p className="small pos" style={{ margin: '10px 0 0' }}>Cent account detected: amounts are divided by 100.</p>}
+        {imp.cent && imp.cur === 'usc' && <p className="small pos" style={{ margin: '10px 0 0' }}>Cent account detected (symbols end in “c”, e.g. XAUUSDc): profits are in US cents and are divided by 100 to show dollars.</p>}
+        {imp.cent && imp.cur === 'usd' && <div className="warnbox"><b>This looks like a cent account.</b> Symbols end in “c” (e.g. XAUUSDc), so the profit column is in US cents. With “Dollars” selected, every result will be 100× too big. <button type="button" className="btn sm" onClick={() => set({ cur: 'usc' })}>Use cents</button></div>}
       </div>
       <div className="card">
         <h3>Preview<span className="mute small">{fresh.length.toLocaleString()} new · {dupes} already imported · {built.errs.length} skipped</span></h3>
-        <div className="facts" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>
+        <div className="facts auto">
           <div><span>New trades</span><b>{fresh.length.toLocaleString()}</b></div><div><span>Net P&L</span><b className={cls(s.net)}>{sm(s.net)}</b></div>
           <div><span>Wins / losses</span><b>{s.w} / {s.l}</b></div><div><span>Fees</span><b>{money(s.fees)}</b></div></div>
         {built.errs.length > 0 && <details style={{ margin: '0 0 12px' }}><summary className="small neg">{built.errs.length} rows could not be read</summary><ul className="small mute">{built.errs.slice(0, 30).map((e, i) => <li key={i}>{e}</li>)}</ul></details>}
         <div className="scroll"><table className="stack"><thead><tr><th>Closed</th><th>Symbol</th><th>Side</th><th className="n">Qty</th><th className="n">Entry</th><th className="n">Exit</th><th className="n">Net P&L</th><th></th></tr></thead>
           <tbody>{built.trades.slice(0, 12).map((t, i) => (
             <tr key={i} style={t.dupe ? { opacity: 0.5 } : undefined}><td data-l="Closed">{fdt(t.closeTime)}</td><td data-l="Symbol"><b>{t.symbol}</b></td><td data-l="Side"><span className={'tag ' + t.side}>{t.side === 'long' ? 'Long' : 'Short'}</span></td>
-              <td data-l="Qty" className="n">{t.qty}</td><td data-l="Entry" className="n">{px(t.entry)}</td><td data-l="Exit" className="n">{px(t.exit)}</td><td data-l="Net P&L" className={'n ' + cls(t.pnl)}><b>{sm(t.pnl)}</b></td><td>{t.dupe ? <span className="tag">Already imported</span> : null}</td></tr>))}</tbody></table></div>
+              <td data-l="Qty" className="n">{t.qty}{t.unit === 'lots' ? ' lot' : ''}</td><td data-l="Entry" className="n">{px(t.entry)}</td><td data-l="Exit" className="n">{px(t.exit)}</td><td data-l="Net P&L" className={'n ' + cls(t.pnl)}><b>{sm(t.pnl)}</b></td><td>{t.dupe ? <span className="tag">Already imported</span> : null}</td></tr>))}</tbody></table></div>
         {built.trades.length > 12 && <p className="mute small">Showing the first 12 of {built.trades.length.toLocaleString()}.</p>}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
           <button className="btn pri" disabled={busy || !fresh.length} onClick={doImport}>{busy ? 'Importing…' : `Import ${fresh.length.toLocaleString()} trades`}</button>
