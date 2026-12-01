@@ -8,6 +8,7 @@ import { access, planOf, VIA } from '@/lib/plans';
 import { fdate, initials } from '@/lib/format';
 import { Ico, LogoMark, Wordmark, Modal } from '@/components/ui';
 import { NewTradeModal } from '@/components/trades';
+import { ThemeToggle } from '@/components/theme';
 
 const NAV: [string, string, string][] = [
   ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'],
@@ -54,7 +55,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <aside className={'side nav2' + (collapsed ? ' mini' : '')}>
         <div className="nhead">
           <Link className="nlogo" href="/" title={config.cms.siteName}><LogoMark size={28} /><span className="lbl"><Wordmark name={config.cms.siteName} /></span></Link>
-          <button className="ntoggle" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="panel" /></button>
           <button className="nclose" onClick={() => setDrawer(false)} aria-label="Close menu"><Ico k="close" /></button>
         </div>
         <button className="nadd" onClick={() => setAdd(true)} title={t('+ Add trade')}><Ico k="plus" /><span className="lbl">{t('+ Add trade').replace(/^\+\s*/, '')}</span></button>
@@ -63,14 +63,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {SOON.map((x) => <span key={x[0]} className="nitem off" title={`${t(x[0])} — coming soon`}><Ico k={x[1]} /><span className="lbl">{t(x[0])}</span><i className="badge">Soon</i></span>)}
         <div className="sec">{t('Account')}</div>{NAV.slice(5).map(link)}
         {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={'nitem' + (path.startsWith('/app/admin') ? ' on' : '')} title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span></Link></>}
-        <div className="me">
-          <span className="av">{initials(profile.name)}</span>
-          <span className="lbl"><b>{profile.name}</b><span>{demo ? 'Demo · nothing is saved' : label}</span></span>
-          <button onClick={async () => { await logout(); router.push('/'); }} aria-label={t('Log out')} title={t('Log out')}><Ico k="out" /></button>
-        </div>
       </aside>
+      <button className="nedge" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="chev" /></button>
       <div className="scrim" onClick={() => setDrawer(false)} />
-      <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link></header>
+      <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link><span style={{ flex: 1 }} /><ThemeToggle /><ProfileMenu profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></header>
       <main className="main">
         <div className="top">
           <div className="ttl"><h1>{t(title)}</h1>{li && !NOFILTER.includes(path) && <p className="mute small" style={{ margin: '4px 0 0' }}>Last import: {fdate(li.at)} · <Link href="/app/import">Import more</Link></p>}</div>
@@ -79,6 +75,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <select value={acct} onChange={(e) => setAcct(e.target.value)} aria-label="Account"><option value="all">{t('All accounts')}</option>{(profile.accounts || []).map((x) => <option key={x}>{x}</option>)}</select>
           </>}
           <LangSelect />
+          <div className="topright"><ThemeToggle /><ProfileMenu profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>
         </div>
         {demo && <div className="trialbar"><Ico k="spark" /><span><b>You are in the demo.</b> Sample data only; nothing is saved. Create a free account to import your own trades.</span><Link className="btn sm pri" href="/signup" onClick={() => logout()}>{t('Get started')}</Link></div>}
         {notice}
@@ -96,6 +93,32 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <p className="mute small">Direct broker sync is on the roadmap.</p>
       </Modal>
       <NewTradeModal open={manual} onClose={() => setManual(false)} />
+    </div>
+  );
+}
+
+function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; email: string; role: string }; label: string; onLogout: () => void }) {
+  const [open, setOpen] = useState(false); const { t } = useT();
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.pmenu')) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <div className="pmenu">
+      <button className="pbtn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title={profile.name}>
+        <span className="av">{initials(profile.name)}</span><Ico k="chevd" />
+      </button>
+      {open && <div className="pdrop" role="menu">
+        <div className="phead"><span className="av lg">{initials(profile.name)}</span><span><b>{profile.name}</b><span>{profile.email}</span><span className="pplan">{label}</span></span></div>
+        <Link href="/app/account" role="menuitem" onClick={() => setOpen(false)}><Ico k="user" />{t('Account')}</Link>
+        <Link href="/app/billing" role="menuitem" onClick={() => setOpen(false)}><Ico k="card" />{t('Plan & billing')}</Link>
+        {profile.role === 'admin' && <Link href="/app/admin" role="menuitem" onClick={() => setOpen(false)}><Ico k="admin" />Admin panel</Link>}
+        <Link href="/" role="menuitem" onClick={() => setOpen(false)}><Ico k="dash" />Website</Link>
+        <button role="menuitem" className="pout" onClick={() => { setOpen(false); onLogout(); }}><Ico k="out" />{t('Log out')}</button>
+      </div>}
     </div>
   );
 }

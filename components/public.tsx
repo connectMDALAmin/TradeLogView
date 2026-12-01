@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import { LangSelect, useT } from '@/lib/i18n';
 import { Logo } from './ui';
+import { ThemeToggle } from './theme';
 
 export function PublicNav() {
   const { config, user, profile, demo } = useApp(); const { t } = useT(); const c = config.cms;
@@ -17,6 +18,7 @@ export function PublicNav() {
         <Link className="l" href="/#pricing">{t('Pricing')}</Link>
         <Link className="l" href="/developer">{t('Developer')}</Link>
         <LangSelect />
+        <ThemeToggle />
         {signed ? <Link className="btn pri sm" href={profile?.role === 'admin' ? '/app/admin' : '/app'}>{t('Open app')}</Link>
           : <><Link className="btn sm" href="/login">{t('Log in')}</Link><Link className="btn pri sm" href="/signup">{t('Get started')}</Link></>}
       </nav>
