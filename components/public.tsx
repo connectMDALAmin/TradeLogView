@@ -1,0 +1,45 @@
+'use client';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useApp } from '@/lib/store';
+import { LangSelect, useT } from '@/lib/i18n';
+import { Logo } from './ui';
+
+export function PublicNav() {
+  const { config, user, profile, demo } = useApp(); const { t } = useT(); const c = config.cms;
+  const signed = !!(user || demo);
+  return (<>
+    {c.announcement.on && c.announcement.text && <div className="ann">{t(c.announcement.text)}</div>}
+    <header className="pnav">
+      <Logo name={c.siteName} />
+      <nav>
+        <Link className="l" href="/#features">{t('Features')}</Link>
+        <Link className="l" href="/#pricing">{t('Pricing')}</Link>
+        <Link className="l" href="/developer">{t('Developer')}</Link>
+        <LangSelect />
+        {signed ? <Link className="btn pri sm" href={profile?.role === 'admin' ? '/app/admin' : '/app'}>{t('Open app')}</Link>
+          : <><Link className="btn sm" href="/login">{t('Log in')}</Link><Link className="btn pri sm" href="/signup">{t('Get started')}</Link></>}
+      </nav>
+    </header>
+  </>);
+}
+
+export function Footer() {
+  const { config } = useApp(); const { t } = useT(); const c = config.cms;
+  return (
+    <footer>
+      <span>{t(c.footer)}</span>
+      <nav className="foot-links"><Link href="/#features">{t('Features')}</Link><Link href="/#pricing">{t('Pricing')}</Link><Link href="/developer">{t('Developer')}</Link><a href="https://github.com/connectMDALAmin/TradeLogView" target="_blank" rel="noopener noreferrer">GitHub</a><Link href="/login">{t('Log in')}</Link></nav>
+      <span>© {new Date().getFullYear()} {c.siteName}{c.dev.name ? <> · Built by <Link href="/developer">{c.dev.name}</Link></> : null}</span>
+    </footer>
+  );
+}
+
+export function PublicShell({ children }: { children: React.ReactNode }) {
+  return (<><PublicNav /><main>{children}</main><Footer /></>);
+}
+
+export function useDemo() {
+  const { enterDemo } = useApp(); const router = useRouter();
+  return () => { enterDemo(); router.push('/app'); };
+}

@@ -1,0 +1,175 @@
+'use client';
+import { createContext, useContext, useEffect, useMemo, useState, ReactNode, useCallback, useRef } from 'react';
+import { onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc, updateDoc, addDoc, query, where } from 'firebase/firestore';
+import { auth, db } from './firebase';
+import { DEFAULT_CONFIG, SiteConfig, Profile, mergeConfig, trialSub, newCode } from './plans';
+import { Trade, byClose, sampleTrades } from './stats';
+import { uid as mkId, DAY } from './format';
+
+export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean };
+export type ImportRec = { id: string; file: string; mode: string; added: number; dupes: number; at: number; undone?: boolean };
+export type Range = 'all' | '30' | '90' | 'ytd';
+
+type Ctx = {
+  ready: boolean; user: User | null; demo: boolean; profile: Profile | null; config: SiteConfig;
+  trades: Trade[]; tradesLoaded: boolean; journal: Record<string, JournalEntry>; imports: ImportRec[];
+  range: Range; setRange: (r: Range) => void; acct: string; setAcct: (a: string) => void; visible: Trade[];
+  enterDemo: () => void; logout: () => Promise<void>;
+  addTrades: (ts: Trade[], rec?: Omit<ImportRec, 'id' | 'at'>) => Promise<number>;
+  updateTrade: (t: Trade) => Promise<void>; deleteTrade: (id: string) => Promise<void>;
+  undoImport: (id: string) => Promise<void>; saveJournal: (date: string, e: JournalEntry) => Promise<void>;
+  saveProfile: (p: Partial<Profile>) => Promise<void>; createRequest: (r: Record<string, unknown>) => Promise<void>;
+  myRequests: () => Promise<any[]>;
+};
+const AppCtx = createContext<Ctx>(null as any);
+export const useApp = () => useContext(AppCtx);
+
+const monthOf = (t: Trade) => t.closeTime.slice(0, 7);
+const PART = 2000;
+
+const demoProfile = (): Profile => { const n = Date.now(); return { uid: 'demo', name: 'Demo Trader', email: 'demo@tradelogview.app', role: 'user', sub: { plan: 'pro', via: 'trial', startMs: n, endMs: n + 7 * DAY }, accounts: ['Demo'] }; };
+
+export function AppProvider({ children, initialDemo = false }: { children: ReactNode; initialDemo?: boolean }) {
+  const [ready, setReady] = useState(initialDemo);
+  const [user, setUser] = useState<User | null>(null);
+  const [demo, setDemo] = useState(initialDemo);
+  const [profile, setProfile] = useState<Profile | null>(initialDemo ? demoProfile() : null);
+  const [config, setConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
+  const [trades, setTrades] = useState<Trade[]>(() => (initialDemo ? sampleTrades() : []));
+  const [tradesLoaded, setTradesLoaded] = useState(initialDemo);
+  const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
+  const [imports, setImports] = useState<ImportRec[]>([]);
+  const [range, setRange] = useState<Range>('all');
+  const [acct, setAcct] = useState('all');
+  const parts = useRef<Record<string, string[]>>({});
+  const cfgRef = useRef(config); cfgRef.current = config;
+  const demoRef = useRef(demo); demoRef.current = demo;
+
+  useEffect(() => onSnapshot(doc(db, 'config', 'site'), (s) => setConfig(mergeConfig(s.exists() ? (s.data() as any) : null)), () => setConfig(DEFAULT_CONFIG)), []);
+
+  useEffect(() => {
+    let unsubProfile: (() => void) | null = null;
+    const off = onAuthStateChanged(auth, async (u) => {
+      if (unsubProfile) { unsubProfile(); unsubProfile = null; }
+      if (!u) { setUser(null); if (!demoRef.current) { setProfile(null); setTrades([]); } setReady(true); return; }
+      setUser(u); setTrades([]); setTradesLoaded(false); setJournal({}); setImports([]); parts.current = {};
+      setDemo(false);
+      const ref = doc(db, 'users', u.uid);
+      try {
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          const p: Profile = { uid: u.uid, name: u.displayName || (u.email || 'Trader').split('@')[0], email: u.email || '', role: 'user', sub: trialSub(cfgRef.current), accounts: ['Main'], code: newCode(), createdMs: Date.now() };
+          await setDoc(ref, p);
+        }
+      } catch (e) { console.error('profile', e); }
+      unsubProfile = onSnapshot(ref, (s) => { if (s.exists()) setProfile({ ...(s.data() as Profile), uid: u.uid }); setReady(true); }, () => setReady(true));
+      loadData(u.uid);
+    });
+    return () => { off(); if (unsubProfile) unsubProfile(); };
+  }, []);
+
+  async function loadData(id: string) {
+    try {
+      const [ts, js, im] = await Promise.all([
+        getDocs(collection(db, 'users', id, 'trades')),
+        getDocs(collection(db, 'users', id, 'journal')),
+        getDocs(collection(db, 'users', id, 'imports')),
+      ]);
+      const all: Trade[] = []; const p: Record<string, string[]> = {};
+      ts.forEach((d) => { const m = d.id.split('.')[0]; (p[m] = p[m] || []).push(d.id); all.push(...(((d.data() as any).items || []) as Trade[])); });
+      parts.current = p; setTrades(all.sort(byClose));
+      const j: Record<string, JournalEntry> = {}; js.forEach((d) => Object.assign(j, (d.data() as any).entries || {})); setJournal(j);
+      const ir: ImportRec[] = []; im.forEach((d) => ir.push({ ...(d.data() as any), id: d.id })); setImports(ir.sort((a, b) => b.at - a.at));
+    } catch (e) { console.error('load', e); }
+    setTradesLoaded(true);
+  }
+
+  const writeMonths = useCallback(async (months: Set<string>, all: Trade[]) => {
+    if (demo || !user) return;
+    for (const m of months) {
+      const items = all.filter((t) => monthOf(t) === m);
+      const chunks: Trade[][] = []; for (let i = 0; i < items.length; i += PART) chunks.push(items.slice(i, i + PART));
+      const ids = chunks.map((_, i) => (i ? `${m}.${i + 1}` : m));
+      for (let i = 0; i < chunks.length; i++) await setDoc(doc(db, 'users', user.uid, 'trades', ids[i]), { items: chunks[i].map(clean) });
+      for (const old of parts.current[m] || []) if (!ids.includes(old)) await deleteDoc(doc(db, 'users', user.uid, 'trades', old));
+      parts.current[m] = ids;
+    }
+  }, [demo, user]);
+
+  const addTrades = async (ts: Trade[], rec?: Omit<ImportRec, 'id' | 'at'>) => {
+    const importId = 'imp_' + mkId();
+    const add = ts.map((t) => ({ ...t, id: mkId(), importId: rec ? importId : t.importId || 'manual', tags: t.tags || [], mistakes: t.mistakes || [], setup: t.setup || '', notes: t.notes || '', rating: t.rating || 0 }));
+    const all = [...trades, ...add].sort(byClose); setTrades(all);
+    await writeMonths(new Set(add.map(monthOf)), all);
+    if (rec) {
+      const r: ImportRec = { ...rec, id: importId, at: Date.now() };
+      setImports((x) => [r, ...x]);
+      if (!demo && user) await setDoc(doc(db, 'users', user.uid, 'imports', importId), clean(r));
+    }
+    return add.length;
+  };
+  const updateTrade = async (t: Trade) => {
+    const old = trades.find((x) => x.id === t.id);
+    const all = trades.map((x) => (x.id === t.id ? t : x)).sort(byClose); setTrades(all);
+    await writeMonths(new Set([monthOf(t), old ? monthOf(old) : monthOf(t)]), all);
+  };
+  const deleteTrade = async (id: string) => {
+    const old = trades.find((x) => x.id === id); if (!old) return;
+    const all = trades.filter((x) => x.id !== id); setTrades(all);
+    await writeMonths(new Set([monthOf(old)]), all);
+  };
+  const undoImport = async (id: string) => {
+    const gone = trades.filter((t) => t.importId === id), all = trades.filter((t) => t.importId !== id); setTrades(all);
+    await writeMonths(new Set(gone.map(monthOf)), all);
+    setImports((x) => x.map((r) => (r.id === id ? { ...r, undone: true } : r)));
+    if (!demo && user) await updateDoc(doc(db, 'users', user.uid, 'imports', id), { undone: true });
+  };
+  const saveJournal = async (date: string, e: JournalEntry) => {
+    setJournal((j) => ({ ...j, [date]: e }));
+    if (demo || !user) return;
+    const m = date.slice(0, 7), ref = doc(db, 'users', user.uid, 'journal', m);
+    const entries: Record<string, JournalEntry> = {};
+    Object.entries({ ...journal, [date]: e }).forEach(([k, v]) => { if (k.slice(0, 7) === m) entries[k] = v; });
+    await setDoc(ref, { entries: clean(entries) });
+  };
+  const saveProfile = async (p: Partial<Profile>) => {
+    if (demo) { setProfile((x) => (x ? { ...x, ...p } : x)); return; }
+    if (!user) return;
+    const allowed: Record<string, unknown> = {};
+    (['name', 'accounts'] as const).forEach((k) => { if (p[k] !== undefined) allowed[k] = p[k]; });
+    await updateDoc(doc(db, 'users', user.uid), allowed);
+  };
+  const createRequest = async (r: Record<string, unknown>) => {
+    if (demo || !user) throw new Error('Sign up to send a request.');
+    await addDoc(collection(db, 'requests'), clean({ ...r, userId: user.uid, userEmail: user.email, userName: profile?.name || '', status: 'pending', at: Date.now() }));
+  };
+  const myRequests = async () => {
+    if (demo || !user) return [];
+    const s = await getDocs(query(collection(db, 'requests'), where('userId', '==', user.uid)));
+    const out: any[] = []; s.forEach((d) => out.push({ ...d.data(), id: d.id })); return out.sort((a, b) => b.at - a.at);
+  };
+  const enterDemo = () => {
+    setDemo(true); setUser(null); setProfile(demoProfile());
+    setTrades(sampleTrades()); setTradesLoaded(true); setJournal({}); setImports([]); setReady(true);
+  };
+  const logout = async () => { setDemo(false); setProfile(null); setTrades([]); if (auth.currentUser) await signOut(auth); };
+
+  const visible = useMemo(() => {
+    let ts = trades; const now = Date.now();
+    if (range !== 'all') { const from = range === 'ytd' ? new Date(new Date().getFullYear(), 0, 1).getTime() : now - +range * DAY; ts = ts.filter((t) => new Date(t.closeTime).getTime() >= from); }
+    if (acct !== 'all') ts = ts.filter((t) => t.account === acct);
+    return ts;
+  }, [trades, range, acct]);
+
+  return (
+    <AppCtx.Provider value={{ ready, user, demo, profile, config, trades, tradesLoaded, journal, imports, range, setRange, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests }}>
+      {children}
+    </AppCtx.Provider>
+  );
+}
+
+/* Firestore rejects undefined values */
+export function clean<T>(o: T): T {
+  return JSON.parse(JSON.stringify(o, (_k, v) => (v === undefined ? null : v)));
+}

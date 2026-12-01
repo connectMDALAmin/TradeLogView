@@ -1,0 +1,96 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useApp, Range } from '@/lib/store';
+import { LangSelect, useT } from '@/lib/i18n';
+import { access, planOf, VIA } from '@/lib/plans';
+import { fdate, initials } from '@/lib/format';
+import { Ico, LogoMark, Wordmark, Modal } from '@/components/ui';
+import { NewTradeModal } from '@/components/trades';
+
+const NAV: [string, string, string][] = [
+  ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'],
+  ['/app/import', 'Import', 'import'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
+];
+const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/admin': 'Admin' };
+const NOFILTER = ['/app/import', '/app/billing', '/app/account', '/app/admin'];
+const OPEN_WHEN_LOCKED = ['/app/billing', '/app/account'];
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const { ready, user, demo, profile, config, logout, range, setRange, acct, setAcct, imports } = useApp();
+  const { t } = useT(); const path = usePathname() || '/app'; const router = useRouter();
+  const [drawer, setDrawer] = useState(false); const [add, setAdd] = useState(false); const [manual, setManual] = useState(false);
+  const signed = !!(user || demo), isAdmin = profile?.role === 'admin', a = access(profile);
+
+  useEffect(() => { if (ready && !signed) router.replace('/login'); }, [ready, signed, router]);
+  useEffect(() => { setDrawer(false); }, [path]);
+  useEffect(() => {
+    if (!profile) return;
+    if (path.startsWith('/app/admin') && !isAdmin) router.replace('/app');
+    else if (!a.active && !OPEN_WHEN_LOCKED.includes(path) && !path.startsWith('/app/admin')) router.replace('/app/billing');
+  }, [profile, path, isAdmin, a.active, router]);
+
+  if (!ready || !signed || !profile) return <p style={{ padding: 40, textAlign: 'center' }}>Loading TradeLogView…</p>;
+
+  const plan = planOf(config, profile);
+  const label = isAdmin ? 'Admin' : a.active ? `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left` : 'Access ended';
+  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={path === n[0] ? 'on' : ''} title={t(n[1])}><Ico k={n[2]} /><span>{t(n[1])}</span></Link>;
+  const li = imports.find((x) => !x.undone);
+  const notice = (() => {
+    if (isAdmin || demo) return null;
+    const s = profile.sub;
+    if (a.active && a.via === 'trial') return <div className="trialbar"><Ico k="spark" /><span><b>Free trial: {Math.ceil(a.left)} day{Math.ceil(a.left) === 1 ? '' : 's'} left.</b> Keep going with Pro by paying, or get it free through our IB partner.</span><Link className="btn sm pri" href="/app/billing">{t('Get Pro')}</Link></div>;
+    if (a.active && a.via === 'ib') { const need = plan.ibLots || 0; if (need && (s.lots || 0) < need && a.left <= 7) return <div className="trialbar warn"><Ico k="sync" /><span><b>{(need - (s.lots || 0)).toFixed(2)} more lots needed</b> before {fdate(s.endMs)} to renew {plan.name} for free.</span><Link className="btn sm" href="/app/billing">Details</Link></div>; }
+    return null;
+  })();
+  const title = TITLES[path] || (path.startsWith('/app/admin') ? 'Admin' : '');
+
+  return (
+    <div className={'app ' + (drawer ? 'dopen' : '')}>
+      <nav className="rail" aria-label="Sections">
+        <Link href="/" className="rmark" title="Website" aria-label="Website"><LogoMark /></Link>
+        {NAV.slice(0, 7).map((x) => <Link key={x[0]} href={x[0]} className={path === x[0] ? 'on' : ''} title={t(x[1])} aria-label={t(x[1])}><Ico k={x[2]} /></Link>)}
+        {isAdmin && <Link href="/app/admin" className={path.startsWith('/app/admin') ? 'on' : ''} title="Admin" aria-label="Admin"><Ico k="admin" /></Link>}
+        <span style={{ flex: 1 }} />
+        <Link href="/app/account" className="ravatar" title={profile.name} aria-label="Account">{initials(profile.name)}</Link>
+      </nav>
+      <aside className="side">
+        <Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link>
+        <button className="btn pri addbtn" onClick={() => setAdd(true)}>{t('+ Add trade')}</button>
+        <div className="sec">{t('Journal')}</div>{NAV.slice(0, 5).map(link)}
+        <div className="sec">{t('Account')}</div>{NAV.slice(5).map(link)}
+        {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={path.startsWith('/app/admin') ? 'on' : ''}><Ico k="admin" /><span>Admin panel</span></Link></>}
+        <div className="me"><b>{profile.name}</b><span>{demo ? 'Demo mode · nothing is saved' : label}</span>
+          <button onClick={async () => { await logout(); router.push('/'); }} aria-label={t('Log out')}><Ico k="out" /><span>{t('Log out')}</span></button></div>
+      </aside>
+      <div className="scrim" onClick={() => setDrawer(false)} />
+      <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link></header>
+      <main className="main">
+        <div className="top">
+          <div className="ttl"><h1>{t(title)}</h1>{li && !NOFILTER.includes(path) && <p className="mute small" style={{ margin: '4px 0 0' }}>Last import: {fdate(li.at)} · <Link href="/app/import">Import more</Link></p>}</div>
+          {!NOFILTER.some((p) => path.startsWith(p)) && <>
+            <select value={range} onChange={(e) => setRange(e.target.value as Range)} aria-label="Date range">{[['all', 'All time'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['ytd', 'Year to date']].map((o) => <option key={o[0]} value={o[0]}>{t(o[1])}</option>)}</select>
+            <select value={acct} onChange={(e) => setAcct(e.target.value)} aria-label="Account"><option value="all">{t('All accounts')}</option>{(profile.accounts || []).map((x) => <option key={x}>{x}</option>)}</select>
+          </>}
+          <LangSelect />
+        </div>
+        {demo && <div className="trialbar"><Ico k="spark" /><span><b>You are in the demo.</b> Sample data only; nothing is saved. Create a free account to import your own trades.</span><Link className="btn sm pri" href="/signup" onClick={() => logout()}>{t('Get started')}</Link></div>}
+        {notice}
+        <div id="page">{children}</div>
+      </main>
+      <nav className="mbot" aria-label="Main">
+        {[['/app', 'Home', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/billing', 'Plan', 'card']].map((x) => <Link key={x[0]} href={x[0]} className={path === x[0] ? 'on' : ''}><Ico k={x[2]} /><span>{t(x[1])}</span></Link>)}
+        <a href="#" onClick={(e) => { e.preventDefault(); setDrawer(true); }}><Ico k="menu" /><span>{t('More')}</span></a>
+      </nav>
+      <Modal open={add} onClose={() => setAdd(false)} title="Add trades">
+        <div style={{ display: 'grid', gap: 10 }}>
+          <button className="btn pri lg" onClick={() => { setAdd(false); router.push('/app/import'); }}><Ico k="import" /> Import a broker CSV</button>
+          <button className="btn lg" onClick={() => { setAdd(false); setManual(true); }}>Add one trade by hand</button>
+        </div>
+        <p className="mute small">Direct broker sync is on the roadmap.</p>
+      </Modal>
+      <NewTradeModal open={manual} onClose={() => setManual(false)} />
+    </div>
+  );
+}

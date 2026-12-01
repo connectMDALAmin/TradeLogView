@@ -1,0 +1,105 @@
+import { DAY } from './format';
+
+export type Plan = {
+  id: string; name: string; tag: string; m: number; a: number; trialDays: number; ibLots: number;
+  accounts: number; ai: number; strategies: number; sessions: number; runs: number; invites: number;
+  seconds: boolean; replay: boolean; priority: boolean; popular: boolean; hidden: boolean; extra: string;
+};
+export type PayMethod = { name: string; acct: string; note: string; cur: 'USD' | 'BDT' };
+export type SiteConfig = {
+  plans: Plan[];
+  pay: { rate: number; methods: PayMethod[] };
+  ib: { days: number; brokers: { name: string; code: string; link: string }[] };
+  cms: {
+    siteName: string;
+    announcement: { on: boolean; text: string };
+    hero: { title: string; sub: string; cta: string; cta2: string };
+    footer: string;
+    faq: { q: string; a: string }[];
+    dev: { name: string; role: string; bio: string; email: string; website: string; github: string; linkedin: string };
+  };
+  allowSignup: boolean;
+};
+export type Sub = { plan: string; via: 'trial' | 'paid' | 'ib' | 'admin'; startMs: number; endMs: number; lots?: number; broker?: string; acct?: string; renewals?: number };
+export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin'; sub: Sub; accounts: string[]; code?: string; createdMs?: number };
+
+export const ERC20_ADDR = '0xd03909B55Cb2d3eD64D1A92F861888234e3213a3';
+
+export const DEFAULT_CONFIG: SiteConfig = {
+  plans: [
+    { id: 'free', name: 'Free', tag: '7-day trial', m: 0, a: 0, trialDays: 7, ibLots: 0, accounts: 1, ai: 20, strategies: 2, sessions: 3, runs: 0, invites: 0, seconds: false, replay: false, priority: false, popular: false, hidden: false, extra: 'CSV import and every report' },
+    { id: 'pro', name: 'Pro', tag: 'for all traders', m: 19, a: 15, trialDays: 0, ibLots: 5, accounts: 50, ai: 1500, strategies: -1, sessions: -1, runs: 10, invites: 5, seconds: true, replay: true, priority: false, popular: true, hidden: false, extra: 'AI agents\nAutomated journaling and trade analysis' },
+    { id: 'ultra', name: 'Ultra', tag: 'for power users', m: 49, a: 37, trialDays: 0, ibLots: 20, accounts: -1, ai: 3000, strategies: -1, sessions: -1, runs: 100, invites: -1, seconds: true, replay: true, priority: true, popular: false, hidden: false, extra: '' },
+  ],
+  pay: {
+    rate: 120,
+    methods: [
+      { name: 'USDT (ERC20) · Binance', acct: ERC20_ADDR, note: 'Send USDT on the Ethereum (ERC20) network only. Sending on another network such as TRC20 or BEP20 can lose the payment.', cur: 'USD' },
+      { name: 'bKash (Bangladesh)', acct: '01XXXXXXXXX (set in admin)', note: 'Use Send Money to this personal number, then paste the transaction ID.', cur: 'BDT' },
+      { name: 'Nagad (Bangladesh)', acct: '01XXXXXXXXX (set in admin)', note: 'Use Send Money, then paste the transaction ID.', cur: 'BDT' },
+    ],
+  },
+  ib: { days: 30, brokers: [{ name: 'Exness', code: 'SET-IN-ADMIN', link: '' }] },
+  cms: {
+    siteName: 'TradeLogView',
+    announcement: { on: true, text: 'Early access: CSV import is live. Broker sync and AI trade review are on the roadmap.' },
+    hero: { title: 'The open-source AI trading journal', sub: 'Import your trades from any broker CSV, see exactly where your edge is, and fix what’s costing you money. Free to self-host.', cta: 'Start free', cta2: 'Try the live demo' },
+    footer: 'TradeLogView is an open-source trading journal. Not financial advice.',
+    faq: [
+      { q: 'What is a trading journal?', a: 'A record of every trade with the reasons, results and lessons, so you can see which habits make you money and which cost you.' },
+      { q: 'Which brokers does TradeLogView support?', a: 'Any broker or platform that exports trade or execution history as a CSV file, including MetaTrader and Exness exports. Direct broker sync is on the roadmap.' },
+      { q: 'Can I journal forex, gold and crypto?', a: 'Yes. Closed-trade files with a profit column use your broker’s own profit figures, and cent accounts are detected automatically.' },
+      { q: 'What is the IB partner option?', a: 'If your trading account is under our partner code and you trade the monthly lot target, you get Pro or Ultra free. We never ask for your trading password.' },
+      { q: 'Who can see my data?', a: 'Only you. Your trades are stored in your own account and protected by database security rules.' },
+    ],
+    dev: { name: '', role: '', bio: '', email: '', website: '', github: '', linkedin: '' },
+  },
+  allowSignup: true,
+};
+
+export function mergeConfig(c: Partial<SiteConfig> | null | undefined): SiteConfig {
+  const d = DEFAULT_CONFIG;
+  if (!c) return d;
+  return {
+    plans: c.plans && c.plans.length ? c.plans : d.plans,
+    pay: c.pay || d.pay,
+    ib: c.ib || d.ib,
+    cms: { ...d.cms, ...(c.cms || {}), dev: { ...d.cms.dev, ...((c.cms && c.cms.dev) || {}) } },
+    allowSignup: c.allowSignup !== false,
+  };
+}
+
+export const lim = (v: number) => (v < 0 ? Infinity : v);
+export const VIA: Record<string, string> = { trial: 'Free trial', paid: 'Paid', ib: 'IB partner', admin: 'Set by admin' };
+
+export function access(p: Profile | null) {
+  if (!p) return { active: false, plan: 'free', via: 'trial', left: 0, endMs: 0 };
+  if (p.role === 'admin') return { active: true, plan: 'ultra', via: 'admin', left: 9999, endMs: 0 };
+  const s = p.sub || ({ plan: 'free', via: 'trial', startMs: 0, endMs: 0 } as Sub);
+  const left = (s.endMs - Date.now()) / DAY;
+  return { active: left > 0, plan: s.plan, via: s.via, left, endMs: s.endMs };
+}
+export function planOf(cfg: SiteConfig, p: Profile | null) {
+  const a = access(p);
+  return cfg.plans.find((x) => x.id === (a.active ? a.plan : 'free')) || cfg.plans[0];
+}
+export function planLines(p: Plan) {
+  const L: string[] = [];
+  if (p.trialDays && !p.m) L.push(`Try it free for ${p.trialDays} days`);
+  L.push(p.accounts < 0 ? 'Track unlimited active accounts' : p.accounts === 1 ? 'Track 1 active account' : `Track up to ${p.accounts} active accounts`);
+  L.push(`${(+p.ai).toLocaleString()} AI credits / month`);
+  (p.extra || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => L.push(s));
+  L.push(p.strategies < 0 ? 'Test unlimited strategies' : `Test ${p.strategies} strategies`);
+  L.push(p.sessions < 0 ? 'Unlimited backtesting sessions' : `${p.sessions} backtesting sessions`);
+  if (p.runs) L.push(p.runs < 0 ? 'Unlimited automated backtesting runs' : `${p.runs} automated backtesting runs / month`);
+  if (p.seconds) L.push('Seconds-speed backtesting');
+  if (p.replay) L.push('Trade replay');
+  L.push(p.invites < 0 ? 'Mentor mode: unlimited invites' : p.invites ? `Mentor mode: invite ${p.invites} and join` : 'Mentor mode: join');
+  if (p.priority) L.push('Priority support');
+  return L;
+}
+export function trialSub(cfg: SiteConfig): Sub {
+  const n = Date.now(), d = (cfg.plans.find((p) => p.id === 'free') || ({} as Plan)).trialDays || 7;
+  return { plan: 'free', via: 'trial', startMs: n, endMs: n + d * DAY, lots: 0 };
+}
+export const newCode = () => 'TLV-' + Math.random().toString(36).slice(2, 7).toUpperCase();

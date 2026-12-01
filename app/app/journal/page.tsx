@@ -1,0 +1,49 @@
+'use client';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useApp, JournalEntry } from '@/lib/store';
+import { stats, Trade } from '@/lib/stats';
+import { cls, fdate, pct, sm, ymd } from '@/lib/format';
+import { TradeDrawer, TradeTable } from '@/components/trades';
+import { useToast } from '@/components/ui';
+
+const MOODS = ['Calm', 'Focused', 'Confident', 'Tired', 'Anxious', 'Frustrated', 'Greedy'];
+
+function Journal() {
+  const { trades, journal, saveJournal, demo } = useApp(); const toast = useToast(); const qp = useSearchParams();
+  const days = useMemo(() => { const s = new Set(trades.map((t) => ymd(t.closeTime))); Object.keys(journal).forEach((k) => s.add(k)); return Array.from(s).sort().reverse(); }, [trades, journal]);
+  const [d, setD] = useState(qp.get('d') || days[0] || ymd(new Date()));
+  const [e, setE] = useState<JournalEntry>({}); const [open, setOpen] = useState<Trade | null>(null); const [page, setPage] = useState(0);
+  useEffect(() => { const q = qp.get('d'); if (q) setD(q); }, [qp]);
+  useEffect(() => { setE(journal[d] || {}); }, [d, journal]);
+  const ts = trades.filter((t) => ymd(t.closeTime) === d), s = stats(ts);
+  const PER = 30, shown = days.slice(page * PER, page * PER + PER);
+  const save = async (ev: React.FormEvent) => { ev.preventDefault(); await saveJournal(d, e); toast(demo ? 'Saved for this session (demo)' : 'Journal saved'); };
+  return (
+    <div className="row jrow" style={{ gridTemplateColumns: 'minmax(0,260px) minmax(0,1fr)' }}>
+      <div className="card"><h3>Days</h3>
+        <label className="f">Pick a date<input type="date" value={d} onChange={(x) => x.target.value && setD(x.target.value)} /></label>
+        <div className="daylist">{shown.map((k) => { const n = trades.filter((t) => ymd(t.closeTime) === k), v = n.reduce((a, t) => a + t.pnl, 0);
+          return <button key={k} className={'lrow ' + (k === d ? 'on' : '')} onClick={() => setD(k)} style={{ width: '100%', background: k === d ? 'var(--panel2)' : 'none', border: 0, borderRadius: 8, padding: '8px 10px' }}>
+            <span>{fdate(k + 'T12:00')}{journal[k] ? ' ✎' : ''}</span><b className={cls(v)}>{n.length ? sm(v) : '—'}</b></button>; })}</div>
+        {days.length > PER && <div className="pager"><button className="btn sm" disabled={!page} onClick={() => setPage(page - 1)}>‹</button><span>{page + 1}/{Math.ceil(days.length / PER)}</span><button className="btn sm" disabled={(page + 1) * PER >= days.length} onClick={() => setPage(page + 1)}>›</button></div>}
+      </div>
+      <div style={{ display: 'grid', gap: 14, alignContent: 'start' }}>
+        <div className="card"><h3>{new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</h3>
+          <div className="facts" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>
+            <div><span>Net P&L</span><b className={cls(s.net)}>{sm(s.net)}</b></div><div><span>Trades</span><b>{s.n}</b></div><div><span>Win rate</span><b>{pct(s.wr, 0)}</b></div><div><span>Fees</span><b>{sm(-s.fees)}</b></div></div>
+          {ts.length ? <TradeTable trades={ts} compact onOpen={setOpen} /> : <p className="empty">No trades closed on this day.</p>}
+        </div>
+        <form className="card" onSubmit={save}><h3>Journal entry</h3>
+          <label className="f">Pre-market plan<textarea value={e.plan || ''} onChange={(x) => setE({ ...e, plan: x.target.value })} placeholder="What will you trade, and what are your rules today?" /></label>
+          <label className="f">Post-session review<textarea value={e.review || ''} onChange={(x) => setE({ ...e, review: x.target.value })} placeholder="What went well? What will you change tomorrow?" /></label>
+          <div className="grid2"><label className="f">Mood<select value={e.mood || ''} onChange={(x) => setE({ ...e, mood: x.target.value })}><option value="">—</option>{MOODS.map((m) => <option key={m}>{m}</option>)}</select></label>
+            <div className="chk" style={{ alignSelf: 'end', paddingBottom: 14 }}><input type="checkbox" id="fp" checked={!!e.followed} onChange={(x) => setE({ ...e, followed: x.target.checked })} /><label htmlFor="fp">I followed my plan</label></div></div>
+          <button className="btn pri">Save entry</button>
+        </form>
+      </div>
+      <TradeDrawer trade={open} onClose={() => setOpen(null)} />
+    </div>
+  );
+}
+export default function Page() { return <Suspense fallback={null}><Journal /></Suspense>; }
