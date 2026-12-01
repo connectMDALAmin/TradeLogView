@@ -172,10 +172,10 @@ export function AppProvider({ children, initialDemo = false }: { children: React
     const out: any[] = []; s.forEach((d) => out.push({ ...d.data(), id: d.id })); return out.sort((a, b) => b.at - a.at);
   };
   const enterDemo = () => {
-    setDemo(true); setUser(null); setProfile(demoProfile());
+    demoRef.current = true; setDemo(true); setUser(null); setProfile(demoProfile());
     setTrades(sampleTrades()); setTradesLoaded(true); setJournal({}); setImports([]); setReady(true);
   };
-  const logout = async () => { setDemo(false); setProfile(null); setTrades([]); if (auth.currentUser) await signOut(auth); };
+  const logout = async () => { demoRef.current = false; setDemo(false); setProfile(null); setTrades([]); if (auth.currentUser) await signOut(auth); };
 
   const visible = useMemo(() => {
     let ts = trades; const now = Date.now();
