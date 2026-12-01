@@ -14,13 +14,16 @@ const NAV: [string, string, string][] = [
   ['/app/import', 'Import', 'import'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
 ];
 const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/admin': 'Admin' };
+const SOON: [string, string][] = [['AI coach', 'spark'], ['Backtesting', 'flask'], ['Mentor mode', 'users'], ['Progress tracker', 'target']];
 const NOFILTER = ['/app/import', '/app/billing', '/app/account', '/app/admin'];
 const OPEN_WHEN_LOCKED = ['/app/billing', '/app/account'];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { ready, user, demo, profile, config, logout, range, setRange, acct, setAcct, imports } = useApp();
   const { t } = useT(); const path = usePathname() || '/app'; const router = useRouter();
-  const [drawer, setDrawer] = useState(false); const [add, setAdd] = useState(false); const [manual, setManual] = useState(false);
+  const [drawer, setDrawer] = useState(false); const [collapsed, setCollapsedS] = useState(false);
+  useEffect(() => { try { setCollapsedS(localStorage.getItem('tlv.nav') === 'mini'); } catch {} }, []);
+  const setCollapsed = (v: boolean) => { setCollapsedS(v); try { localStorage.setItem('tlv.nav', v ? 'mini' : 'full'); } catch {} }; const [add, setAdd] = useState(false); const [manual, setManual] = useState(false);
   const signed = !!(user || demo), isAdmin = profile?.role === 'admin', a = access(profile);
 
   useEffect(() => { if (ready && !signed) router.replace('/login'); }, [ready, signed, router]);
@@ -35,7 +38,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const plan = planOf(config, profile);
   const label = isAdmin ? 'Admin' : a.active ? `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left` : 'Access ended';
-  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={path === n[0] ? 'on' : ''} title={t(n[1])}><Ico k={n[2]} /><span>{t(n[1])}</span></Link>;
+  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={t(n[1])}><Ico k={n[2]} /><span className="lbl">{t(n[1])}</span></Link>;
   const li = imports.find((x) => !x.undone);
   const notice = (() => {
     if (isAdmin || demo) return null;
@@ -47,22 +50,24 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const title = TITLES[path] || (path.startsWith('/app/admin') ? 'Admin' : '');
 
   return (
-    <div className={'app ' + (drawer ? 'dopen' : '')}>
-      <nav className="rail" aria-label="Sections">
-        <Link href="/" className="rmark" title="Website" aria-label="Website"><LogoMark /></Link>
-        {NAV.slice(0, 7).map((x) => <Link key={x[0]} href={x[0]} className={path === x[0] ? 'on' : ''} title={t(x[1])} aria-label={t(x[1])}><Ico k={x[2]} /></Link>)}
-        {isAdmin && <Link href="/app/admin" className={path.startsWith('/app/admin') ? 'on' : ''} title="Admin" aria-label="Admin"><Ico k="admin" /></Link>}
-        <span style={{ flex: 1 }} />
-        <Link href="/app/account" className="ravatar" title={profile.name} aria-label="Account">{initials(profile.name)}</Link>
-      </nav>
-      <aside className="side">
-        <Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link>
-        <button className="btn pri addbtn" onClick={() => setAdd(true)}>{t('+ Add trade')}</button>
+    <div className={'app v2 ' + (drawer ? 'dopen ' : '') + (collapsed ? 'navmini' : '')}>
+      <aside className={'side nav2' + (collapsed ? ' mini' : '')}>
+        <div className="nhead">
+          <Link className="nlogo" href="/" title={config.cms.siteName}><LogoMark size={28} /><span className="lbl"><Wordmark name={config.cms.siteName} /></span></Link>
+          <button className="ntoggle" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="panel" /></button>
+          <button className="nclose" onClick={() => setDrawer(false)} aria-label="Close menu"><Ico k="close" /></button>
+        </div>
+        <button className="nadd" onClick={() => setAdd(true)} title={t('+ Add trade')}><Ico k="plus" /><span className="lbl">{t('+ Add trade').replace(/^\+\s*/, '')}</span></button>
         <div className="sec">{t('Journal')}</div>{NAV.slice(0, 5).map(link)}
+        <div className="sec">{t('Improve')}</div>
+        {SOON.map((x) => <span key={x[0]} className="nitem off" title={`${t(x[0])} — coming soon`}><Ico k={x[1]} /><span className="lbl">{t(x[0])}</span><i className="badge">Soon</i></span>)}
         <div className="sec">{t('Account')}</div>{NAV.slice(5).map(link)}
-        {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={path.startsWith('/app/admin') ? 'on' : ''}><Ico k="admin" /><span>Admin panel</span></Link></>}
-        <div className="me"><b>{profile.name}</b><span>{demo ? 'Demo mode · nothing is saved' : label}</span>
-          <button onClick={async () => { await logout(); router.push('/'); }} aria-label={t('Log out')}><Ico k="out" /><span>{t('Log out')}</span></button></div>
+        {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={'nitem' + (path.startsWith('/app/admin') ? ' on' : '')} title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span></Link></>}
+        <div className="me">
+          <span className="av">{initials(profile.name)}</span>
+          <span className="lbl"><b>{profile.name}</b><span>{demo ? 'Demo · nothing is saved' : label}</span></span>
+          <button onClick={async () => { await logout(); router.push('/'); }} aria-label={t('Log out')} title={t('Log out')}><Ico k="out" /></button>
+        </div>
       </aside>
       <div className="scrim" onClick={() => setDrawer(false)} />
       <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link></header>
