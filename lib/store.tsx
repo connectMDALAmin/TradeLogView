@@ -6,6 +6,7 @@ import { auth, db } from './firebase';
 import { DEFAULT_CONFIG, SiteConfig, Profile, mergeConfig, trialSub, newCode } from './plans';
 import { Trade, byClose, sampleTrades } from './stats';
 import { uid as mkId, DAY } from './format';
+import { Playbook, SAMPLE_PLAYBOOKS } from './tags';
 
 export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean; checks?: Record<string, boolean> };
 export type ImportRec = { id: string; file: string; mode: string; added: number; dupes: number; at: number; undone?: boolean };
@@ -22,6 +23,7 @@ type Ctx = {
   saveProfile: (p: Partial<Profile>) => Promise<void>; createRequest: (r: Record<string, unknown>) => Promise<void>;
   myRequests: () => Promise<any[]>;
   deleteAccountData: (account: string | null) => Promise<number>;
+  playbooks: Playbook[]; savePlaybook: (p: Playbook) => Promise<void>; deletePlaybook: (id: string) => Promise<void>;
 };
 const AppCtx = createContext<Ctx>(null as any);
 export const useApp = () => useContext(AppCtx);
@@ -41,6 +43,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   const [tradesLoaded, setTradesLoaded] = useState(initialDemo);
   const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
   const [imports, setImports] = useState<ImportRec[]>([]);
+  const [playbooks, setPlaybooks] = useState<Playbook[]>(() => (initialDemo ? SAMPLE_PLAYBOOKS : []));
   const [range, setRange] = useState<Range>('all');
   const [acct, setAcct] = useState('all');
   const parts = useRef<Record<string, string[]>>({});
@@ -54,7 +57,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
     const off = onAuthStateChanged(auth, async (u) => {
       if (unsubProfile) { unsubProfile(); unsubProfile = null; }
       if (!u) { setUser(null); if (!demoRef.current) { setProfile(null); setTrades([]); } setReady(true); return; }
-      setUser(u); setTrades([]); setTradesLoaded(false); setJournal({}); setImports([]); parts.current = {};
+      setUser(u); setTrades([]); setTradesLoaded(false); setJournal({}); setImports([]); setPlaybooks([]); parts.current = {};
       setDemo(false);
       const ref = doc(db, 'users', u.uid);
       try {
@@ -72,11 +75,13 @@ export function AppProvider({ children, initialDemo = false }: { children: React
 
   async function loadData(id: string) {
     try {
-      const [ts, js, im] = await Promise.all([
+      const [ts, js, im, pbs] = await Promise.all([
         getDocs(collection(db, 'users', id, 'trades')),
         getDocs(collection(db, 'users', id, 'journal')),
         getDocs(collection(db, 'users', id, 'imports')),
+        getDocs(collection(db, 'users', id, 'playbooks')).catch(() => null),
       ]);
+      const pl: Playbook[] = []; if (pbs) pbs.forEach((d) => pl.push({ ...(d.data() as Playbook), id: d.id })); setPlaybooks(pl.sort((a, b) => (a.at || 0) - (b.at || 0)));
       const all: Trade[] = []; const p: Record<string, string[]> = {};
       ts.forEach((d) => { const m = d.id.split('.')[0]; (p[m] = p[m] || []).push(d.id); all.push(...(((d.data() as any).items || []) as Trade[])); });
       parts.current = p; setTrades(all.sort(byClose));
@@ -141,6 +146,15 @@ export function AppProvider({ children, initialDemo = false }: { children: React
     }
     return gone.length;
   };
+  const savePlaybook = async (p: Playbook) => {
+    const x = { ...p, at: p.at || Date.now() };
+    setPlaybooks((l) => (l.some((y) => y.id === x.id) ? l.map((y) => (y.id === x.id ? x : y)) : [...l, x]));
+    if (!demo && user) await setDoc(doc(db, 'users', user.uid, 'playbooks', x.id), clean(x));
+  };
+  const deletePlaybook = async (id: string) => {
+    setPlaybooks((l) => l.filter((y) => y.id !== id));
+    if (!demo && user) await deleteDoc(doc(db, 'users', user.uid, 'playbooks', id));
+  };
   const undoImport = async (id: string) => {
     const gone = trades.filter((t) => t.importId === id), all = trades.filter((t) => t.importId !== id); setTrades(all);
     await writeMonths(new Set(gone.map(monthOf)), all);
@@ -173,7 +187,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   };
   const enterDemo = () => {
     demoRef.current = true; setDemo(true); setUser(null); setProfile(demoProfile());
-    setTrades(sampleTrades()); setTradesLoaded(true); setJournal({}); setImports([]); setReady(true);
+    setTrades(sampleTrades()); setPlaybooks(SAMPLE_PLAYBOOKS); setTradesLoaded(true); setJournal({}); setImports([]); setReady(true);
   };
   const logout = async () => { demoRef.current = false; setDemo(false); setProfile(null); setTrades([]); if (auth.currentUser) await signOut(auth); };
 
@@ -185,7 +199,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   }, [trades, range, acct]);
 
   return (
-    <AppCtx.Provider value={{ ready, user, demo, profile, config, trades, tradesLoaded, journal, imports, range, setRange, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData }}>
+    <AppCtx.Provider value={{ ready, user, demo, profile, config, trades, tradesLoaded, journal, imports, range, setRange, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
       {children}
     </AppCtx.Provider>
   );

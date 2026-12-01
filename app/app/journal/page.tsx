@@ -36,7 +36,7 @@ function Journal() {
         <div className="card"><h3>{new Date(d + 'T12:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</h3>
           <div className="facts auto">
             <div><span>Net P&L</span><b className={cls(s.net)}>{sm(s.net)}</b></div><div><span>Trades</span><b>{s.n}</b></div><div><span>Win rate</span><b>{pct(s.wr, 0)}</b></div><div><span>Fees</span><b>{sm(-s.fees)}</b></div></div>
-          {ts.length ? <TradeTable trades={ts} compact onOpen={setOpen} /> : <p className="empty">No trades closed on this day.</p>}
+          {ts.length ? <TradeTable trades={ts} compact /> : <p className="empty">No trades closed on this day.</p>}
         </div>
         <form className="card" onSubmit={save}><h3>Journal entry</h3>
           <div className="f"><span className="small" style={{ fontWeight: 600 }}>Daily checklist <span className="mute" style={{ fontWeight: 400 }}>· {checklist.filter((c) => e.checks?.[c]).length}/{checklist.length} done</span></span>
@@ -48,7 +48,6 @@ function Journal() {
           <button className="btn pri">Save entry</button>
         </form>
       </div>
-      <TradeDrawer trade={open} onClose={() => setOpen(null)} />
     </div>
   );
 }

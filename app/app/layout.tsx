@@ -11,12 +11,12 @@ import { NewTradeModal } from '@/components/trades';
 import { ThemeToggle } from '@/components/theme';
 
 const NAV: [string, string, string][] = [
-  ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'],
+  ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/playbooks', 'Playbooks', 'play'],
   ['/app/import', 'Import', 'import'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
 ];
-const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/admin': 'Admin' };
+const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/admin': 'Admin' };
 const SOON: [string, string][] = [['AI coach', 'spark'], ['Backtesting', 'flask'], ['Mentor mode', 'users'], ['Progress tracker', 'target']];
-const NOFILTER = ['/app/import', '/app/billing', '/app/account', '/app/admin'];
+const NOFILTER = ['/app/trades/', '/app/playbooks', '/app/import', '/app/billing', '/app/account', '/app/admin'];
 const OPEN_WHEN_LOCKED = ['/app/billing', '/app/account'];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -48,7 +48,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (a.active && a.via === 'ib') { const need = plan.ibLots || 0; if (need && (s.lots || 0) < need && a.left <= 7) return <div className="trialbar warn"><Ico k="sync" /><span><b>{(need - (s.lots || 0)).toFixed(2)} more lots needed</b> before {fdate(s.endMs)} to renew {plan.name} for free.</span><Link className="btn sm" href="/app/billing">Details</Link></div>; }
     return null;
   })();
-  const title = TITLES[path] || (path.startsWith('/app/admin') ? 'Admin' : '');
+  const title = TITLES[path] || (path.startsWith('/app/admin') ? 'Admin' : path.startsWith('/app/trades/') ? 'Trade view' : '');
 
   return (
     <div className={'app v2 ' + (drawer ? 'dopen ' : '') + (collapsed ? 'navmini' : '')}>
@@ -58,10 +58,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button className="nclose" onClick={() => setDrawer(false)} aria-label="Close menu"><Ico k="close" /></button>
         </div>
         <button className="nadd" onClick={() => setAdd(true)} title={t('+ Add trade')}><Ico k="plus" /><span className="lbl">{t('+ Add trade').replace(/^\+\s*/, '')}</span></button>
-        <div className="sec">{t('Journal')}</div>{NAV.slice(0, 5).map(link)}
+        <div className="sec">{t('Journal')}</div>{NAV.slice(0, 6).map(link)}
         <div className="sec">{t('Improve')}</div>
         {SOON.map((x) => <span key={x[0]} className="nitem off" title={`${t(x[0])} — coming soon`}><Ico k={x[1]} /><span className="lbl">{t(x[0])}</span><i className="badge">Soon</i></span>)}
-        <div className="sec">{t('Account')}</div>{NAV.slice(5).map(link)}
+        <div className="sec">{t('Account')}</div>{NAV.slice(6).map(link)}
         {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={'nitem' + (path.startsWith('/app/admin') ? ' on' : '')} title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span></Link></>}
       </aside>
       <button className="nedge" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="chev" /></button>

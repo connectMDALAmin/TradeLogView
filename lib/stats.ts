@@ -24,6 +24,11 @@ export type Trade = {
   sl?: number;
   tp?: number;
   chart?: string;
+  charts?: string[];
+  pb?: string;
+  rules?: Record<string, boolean>;
+  reviewed?: boolean;
+  note?: string;
 };
 
 export const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

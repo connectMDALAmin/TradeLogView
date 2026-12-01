@@ -34,7 +34,7 @@ export default function Dashboard() {
       <div className="card"><h3>{t('Net daily P&L')}<span className="mute small">Last 40 trading days</span></h3><BarChart data={daily} /></div>
     </div>
     <div className="row rt">
-      <div className="card"><h3>{t('Recent trades')}<Link className="btn sm" href="/app/trades">{t('View all')}</Link></h3><TradeTable trades={ts.slice(-9).reverse()} compact onOpen={setOpen} /></div>
+      <div className="card"><h3>{t('Recent trades')}<Link className="btn sm" href="/app/trades">{t('View all')}</Link></h3><TradeTable trades={ts.slice(-9).reverse()} compact /></div>
       <div className="card"><Calendar trades={ts} journal={journal} onDay={(d) => router.push('/app/journal?d=' + d)} /></div>
     </div>
     <div className="row even">
@@ -44,6 +44,5 @@ export default function Dashboard() {
       </div>
       <div className="card"><h3>{t('Insights')}</h3>{ins.length ? <ul className="ins">{ins.map((i, n) => <li key={n} className={i[0] ? 'g' : ''}>{i[1]}</li>)}</ul> : <p className="empty">Add at least 8 trades to see insights.</p>}</div>
     </div>
-    <TradeDrawer trade={open} onClose={() => setOpen(null)} />
   </>);
 }

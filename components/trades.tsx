@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Trade, MISTAKES, SETUPS, holdMin, calcPnl } from '@/lib/stats';
 import { cls, dur, fdt, money, pct, px, sm } from '@/lib/format';
 import { useApp } from '@/lib/store';
@@ -11,24 +12,28 @@ import { TagField } from './tagedit';
 
 const Tagm = ({ t }: { t: Trade }) => (t.mistakes && t.mistakes.length ? <> <span className="tag bad">{t.mistakes[0]}</span></> : null);
 
-export function TradeTable({ trades, compact, onOpen }: { trades: Trade[]; compact?: boolean; onOpen: (t: Trade) => void }) {
-  const { t: tr } = useT();
+export function TradeTable({ trades, compact, onOpen }: { trades: Trade[]; compact?: boolean; onOpen?: (t: Trade) => void }) {
+  const { t: tr } = useT(); const router = useRouter();
+  const open = onOpen || ((t: Trade) => router.push('/app/trades/' + t.id));
   if (!trades.length) return <p className="empty">No trades match these filters.</p>;
   const side = (t: Trade) => <span className={'tag ' + t.side}>{tr(t.side === 'long' ? 'Long' : 'Short')}</span>;
-  const rowProps = (t: Trade) => ({ className: 'click', tabIndex: 0, onClick: () => onOpen(t), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') onOpen(t); } });
+  const status = (t: Trade) => <span className={'stat ' + (t.pnl > 0 ? 'win' : t.pnl < 0 ? 'loss' : 'be')}>{t.pnl > 0 ? 'WIN' : t.pnl < 0 ? 'LOSS' : 'BE'}</span>;
+  const rowProps = (t: Trade) => ({ className: 'click', tabIndex: 0, onClick: () => open(t), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') open(t); } });
   if (compact) return (
     <div className="scroll"><table className="ctab"><thead><tr><th>Trade</th><th>Side</th><th className="n">{tr('Net P&L')}</th></tr></thead>
-      <tbody>{trades.map((t) => (<tr key={t.id} {...rowProps(t)}><td><b>{t.symbol}</b><Tagm t={t} /><span className="ctime">{fdt(t.closeTime)}</span></td><td>{side(t)}</td><td className={'n ' + cls(t.pnl)}><b>{sm(t.pnl)}</b></td></tr>))}</tbody></table></div>
+      <tbody>{trades.map((t) => (<tr key={t.id} {...rowProps(t)}><td><b>{t.symbol}</b>{t.reviewed && <span className="revdot" title="Reviewed">✓</span>}<Tagm t={t} /><span className="ctime">{fdt(t.closeTime)}</span></td><td>{side(t)}</td><td className={'n ' + cls(t.pnl)}><b>{sm(t.pnl)}</b></td></tr>))}</tbody></table></div>
   );
-  const H = ['Closed', 'Symbol', 'Side', 'Qty', 'Entry', 'Exit', 'Hold', 'Setup', tr('Net P&L')];
   return (
-    <div className="scroll"><table className="stack"><thead><tr>{H.map((h, i) => <th key={h} className={[3, 4, 5, 8].includes(i) ? 'n' : ''}>{h}</th>)}</tr></thead>
-      <tbody>{trades.map((t) => (
+    <div className="scroll"><table className="stack tlog"><thead><tr><th title="Reviewed">✓</th><th>Closed</th><th>Symbol</th><th>Status</th><th>Side</th><th className="n">Qty</th><th className="n">Entry</th><th className="n">Exit</th><th>Hold</th><th className="n">R</th><th className="n">{tr('Net P&L')}</th><th>Setup / mistakes</th></tr></thead>
+      <tbody>{trades.map((t) => { const r = riskOf(t).r, st = tagsOf(t, 'setups'), mk = tagsOf(t, 'mistakes'); return (
         <tr key={t.id} {...rowProps(t)}>
-          <td data-l="Closed">{fdt(t.closeTime)}</td><td data-l="Symbol"><b>{t.symbol}</b><Tagm t={t} /></td><td data-l="Side">{side(t)}</td>
+          <td data-l="Reviewed"><span className={'revchk ' + (t.reviewed ? 'on' : '')} aria-label={t.reviewed ? 'Reviewed' : 'Not reviewed'}>{t.reviewed ? '✓' : ''}</span></td>
+          <td data-l="Closed">{fdt(t.closeTime)}</td><td data-l="Symbol"><b>{t.symbol}</b></td><td data-l="Status">{status(t)}</td><td data-l="Side">{side(t)}</td>
           <td data-l="Qty" className="n">{t.qty + (t.unit === 'lots' ? (t.qty === 1 ? ' lot' : ' lots') : '')}</td><td data-l="Entry" className="n">{px(t.entry)}</td><td data-l="Exit" className="n">{px(t.exit)}</td>
-          <td data-l="Hold">{dur(holdMin(t))}</td><td data-l="Setup">{t.setup || '—'}</td><td data-l={H[8]} className={'n ' + cls(t.pnl)}><b>{sm(t.pnl)}</b></td>
-        </tr>))}</tbody></table></div>
+          <td data-l="Hold">{dur(holdMin(t))}</td><td data-l="R" className={'n ' + (r === null ? 'mute' : cls(r))}>{r === null ? '—' : r.toFixed(2) + 'R'}</td>
+          <td data-l={tr('Net P&L')} className={'n ' + cls(t.pnl)}><b>{sm(t.pnl)}</b></td>
+          <td data-l="Setup / mistakes"><span className="tagrow">{st.slice(0, 1).map((x) => <span key={x} className="tg setup">{x}</span>)}{mk.slice(0, 2).map((x) => <span key={x} className="tg mist">{x}</span>)}{!st.length && !mk.length && <span className="mute">—</span>}</span></td>
+        </tr>); })}</tbody></table></div>
   );
 }
 
