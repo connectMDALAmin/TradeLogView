@@ -7,7 +7,11 @@ import { access, planLines, Plan } from '@/lib/plans';
 import { money } from '@/lib/format';
 import { Ico, Modal, useToast } from './ui';
 
-const FList = ({ ls }: { ls: string[] }) => <ul className="flist">{ls.map((l) => <li key={l}>{l}</li>)}</ul>;
+const FList = ({ ls }: { ls: string[] }) => (
+  <ul className="flist">{ls.map((l) => (
+    <li key={l}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.7 2.7L16 10" /></svg><span>{l}</span></li>
+  ))}</ul>
+);
 const isUsd = (m: { cur?: string; name: string }) => (m.cur ? m.cur === 'USD' : /usdt|usd|binance|erc20|crypto/i.test(m.name));
 
 export function PlanCards({ ctx, onDone }: { ctx: 'home' | 'billing'; onDone?: () => void }) {
