@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/store';
 import { Modal, useToast } from '@/components/ui';
+import { TagSettings } from '@/components/tagedit';
 import { fdate } from '@/lib/format';
 import { planOf, lim } from '@/lib/plans';
 import Link from 'next/link';
@@ -35,6 +36,7 @@ export default function Account() {
           <div><span>Referral code</span><b className="code">{profile.code || '—'}</b></div><div><span>Sign-in</span><b>{demo ? 'Demo' : user?.providerData[0]?.providerId === 'google.com' ? 'Google' : 'Email'}</b></div></div>
         <p className="mute small">Your trades are stored in your own private space and protected by database security rules. Export them any time from the Trades page.</p>
       </div>
+      <TagSettings />
       <div className="card"><h3>Delete trading data</h3>
         <p className="mute small" style={{ marginTop: 0 }}>Remove every trade of one trading account, or everything at once. Your login and plan stay; you can import again any time.</p>
         {allAccts.map((a) => { const n = used(a); return (

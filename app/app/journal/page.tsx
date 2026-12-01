@@ -6,12 +6,13 @@ import { stats, Trade } from '@/lib/stats';
 import { cls, fdate, pct, sm, ymd } from '@/lib/format';
 import { TradeDrawer, TradeTable } from '@/components/trades';
 import { useToast } from '@/components/ui';
+import { DEFAULT_CHECKLIST, PREMARKET_TEMPLATE, REVIEW_TEMPLATE } from '@/lib/tags';
 
 const dlabel = (k: string) => { const d = new Date(k + 'T12:00'); return d.toLocaleDateString('en-US', d.getFullYear() === new Date().getFullYear() ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); };
 const MOODS = ['Calm', 'Focused', 'Confident', 'Tired', 'Anxious', 'Frustrated', 'Greedy'];
 
 function Journal() {
-  const { trades, journal, saveJournal, demo } = useApp(); const toast = useToast(); const qp = useSearchParams();
+  const { trades, journal, saveJournal, demo, profile } = useApp(); const checklist = profile?.checklist && profile.checklist.length ? profile.checklist : DEFAULT_CHECKLIST; const toast = useToast(); const qp = useSearchParams();
   const days = useMemo(() => { const s = new Set(trades.map((t) => ymd(t.closeTime))); Object.keys(journal).forEach((k) => s.add(k)); return Array.from(s).sort().reverse(); }, [trades, journal]);
   const [d, setD] = useState(qp.get('d') || days[0] || ymd(new Date()));
   const [e, setE] = useState<JournalEntry>({}); const [open, setOpen] = useState<Trade | null>(null); const [page, setPage] = useState(0);
@@ -38,8 +39,10 @@ function Journal() {
           {ts.length ? <TradeTable trades={ts} compact onOpen={setOpen} /> : <p className="empty">No trades closed on this day.</p>}
         </div>
         <form className="card" onSubmit={save}><h3>Journal entry</h3>
-          <label className="f">Pre-market plan<textarea value={e.plan || ''} onChange={(x) => setE({ ...e, plan: x.target.value })} placeholder="What will you trade, and what are your rules today?" /></label>
-          <label className="f">Post-session review<textarea value={e.review || ''} onChange={(x) => setE({ ...e, review: x.target.value })} placeholder="What went well? What will you change tomorrow?" /></label>
+          <div className="f"><span className="small" style={{ fontWeight: 600 }}>Daily checklist <span className="mute" style={{ fontWeight: 400 }}>· {checklist.filter((c) => e.checks?.[c]).length}/{checklist.length} done</span></span>
+            <div className="checklist">{checklist.map((c) => <label key={c} className={e.checks?.[c] ? 'done' : ''}><input type="checkbox" checked={!!e.checks?.[c]} onChange={(x) => setE({ ...e, checks: { ...(e.checks || {}), [c]: x.target.checked } })} />{c}</label>)}</div></div>
+          <div className="f"><span className="small" style={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between', gap: 8 }}>Pre-market plan{!e.plan && <button type="button" className="linkbtn small" style={{ textDecoration: 'underline' }} onClick={() => setE({ ...e, plan: PREMARKET_TEMPLATE })}>Use template</button>}</span><textarea value={e.plan || ''} onChange={(x) => setE({ ...e, plan: x.target.value })} placeholder="What will you trade, and what are your rules today?" style={{ minHeight: 120 }} /></div>
+          <div className="f"><span className="small" style={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between', gap: 8 }}>Post-session review{!e.review && <button type="button" className="linkbtn small" style={{ textDecoration: 'underline' }} onClick={() => setE({ ...e, review: REVIEW_TEMPLATE })}>Use template</button>}</span><textarea value={e.review || ''} onChange={(x) => setE({ ...e, review: x.target.value })} placeholder="What went well? What will you change tomorrow?" style={{ minHeight: 120 }} /></div>
           <div className="grid2"><label className="f">Mood<select value={e.mood || ''} onChange={(x) => setE({ ...e, mood: x.target.value })}><option value="">—</option>{MOODS.map((m) => <option key={m}>{m}</option>)}</select></label>
             <div className="chk" style={{ alignSelf: 'end', paddingBottom: 14 }}><input type="checkbox" id="fp" checked={!!e.followed} onChange={(x) => setE({ ...e, followed: x.target.checked })} /><label htmlFor="fp">I followed my plan</label></div></div>
           <button className="btn pri">Save entry</button>

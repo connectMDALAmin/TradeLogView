@@ -7,7 +7,7 @@ import { DEFAULT_CONFIG, SiteConfig, Profile, mergeConfig, trialSub, newCode } f
 import { Trade, byClose, sampleTrades } from './stats';
 import { uid as mkId, DAY } from './format';
 
-export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean };
+export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean; checks?: Record<string, boolean> };
 export type ImportRec = { id: string; file: string; mode: string; added: number; dupes: number; at: number; undone?: boolean };
 export type Range = 'all' | '30' | '90' | 'ytd';
 
@@ -159,7 +159,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
     if (demo) { setProfile((x) => (x ? { ...x, ...p } : x)); return; }
     if (!user) return;
     const allowed: Record<string, unknown> = {};
-    (['name', 'accounts'] as const).forEach((k) => { if (p[k] !== undefined) allowed[k] = p[k]; });
+    (['name', 'accounts', 'tagCats', 'checklist'] as const).forEach((k) => { if (p[k] !== undefined) allowed[k] = p[k]; });
     await updateDoc(doc(db, 'users', user.uid), allowed);
   };
   const createRequest = async (r: Record<string, unknown>) => {

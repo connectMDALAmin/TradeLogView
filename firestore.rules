@@ -23,7 +23,7 @@ service cloud.firestore {
         && request.resource.data.sub.endMs <= request.time.toMillis() + 31 * 86400000;
       // Users may change only their name and account list. Role, plan and access are admin-only.
       allow update: if (signedIn() && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'accounts']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'accounts', 'tagCats', 'checklist']))
         || isAdmin();
       allow delete: if isAdmin();
 

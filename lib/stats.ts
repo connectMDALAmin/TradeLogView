@@ -20,6 +20,10 @@ export type Trade = {
   importId?: string;
   ext?: string;
   unit?: string;
+  tg?: Record<string, string[]>;
+  sl?: number;
+  tp?: number;
+  chart?: string;
 };
 
 export const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
