@@ -5,6 +5,7 @@ import { Trade, SETUPS, holdMin } from '@/lib/stats';
 import { cls, sm } from '@/lib/format';
 import { TradeDrawer, TradeTable } from '@/components/trades';
 import { EmptyState } from '@/components/empty';
+import { useNarrow } from '@/components/ui';
 
 const PER = 50;
 function exportCsv(ts: Trade[]) {
@@ -17,7 +18,7 @@ function exportCsv(ts: Trade[]) {
 export default function Trades() {
   const { trades, visible } = useApp();
   const [f, setF] = useState({ q: '', side: '', res: '', setup: '', sort: 'date', dir: -1 }); const [page, setPage] = useState(0);
-  const [open, setOpen] = useState<Trade | null>(null);
+  const [open, setOpen] = useState<Trade | null>(null); const narrow = useNarrow();
   const list = useMemo(() => {
     const q = f.q.trim().toLowerCase();
     let ts = visible.filter((t) => (!q || t.symbol.toLowerCase().includes(q) || (t.notes || '').toLowerCase().includes(q) || (t.tags || []).some((x) => x.toLowerCase().includes(q)))
@@ -43,7 +44,7 @@ export default function Trades() {
         <button className="btn sm" onClick={() => exportCsv(list)}>Export CSV</button>
       </div>
       <p className="mute small" style={{ margin: '0 0 10px' }}>{list.length.toLocaleString()} trades · net <b className={cls(net)}>{sm(net)}</b></p>
-      <TradeTable trades={list.slice(p * PER, p * PER + PER)} onOpen={setOpen} />
+      <TradeTable trades={list.slice(p * PER, p * PER + PER)} compact={narrow} onOpen={setOpen} />
       {pages > 1 && <div className="pager"><button className="btn sm" disabled={p === 0} onClick={() => setPage(p - 1)}>‹ Previous</button><span>Page {p + 1} of {pages}</span><button className="btn sm" disabled={p >= pages - 1} onClick={() => setPage(p + 1)}>Next ›</button></div>}
       <TradeDrawer trade={open} onClose={() => setOpen(null)} />
     </div>

@@ -454,3 +454,4 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .cal .c span{white-space:nowrap}
 .kpi .kh{flex-wrap:wrap}
 .daylist .lrow.on{box-shadow:inset 3px 0 0 var(--brand2)}
+@media(max-width:900px){.jrow>:first-child{order:2}.daylist{max-height:300px}}

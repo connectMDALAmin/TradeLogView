@@ -211,3 +211,9 @@ export function Calendar({ trades, journal = {}, onDay, mini }: { trades: Trade[
     <div className={'cal ' + (mini ? 'mini' : '')}>{DOW.map((d) => <div className="h" key={d}>{d}</div>)}<div className="h wkh">Week</div>{cells}</div>
   </>);
 }
+
+export function useNarrow(q = '(max-width: 600px)') {
+  const [m, setM] = useState(false);
+  useEffect(() => { const mq = window.matchMedia(q); const f = () => setM(mq.matches); f(); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, [q]);
+  return m;
+}
