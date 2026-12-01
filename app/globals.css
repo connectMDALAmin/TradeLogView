@@ -575,3 +575,9 @@ html{scroll-behavior:smooth}
 .pdrop .pout .ico{color:var(--down)}
 .mtop .themebtn{width:36px;height:36px}.mtop .pbtn .ico{display:none}.mtop .pbtn{padding:2px}
 @media(max-width:900px){.top .topright{display:none}}
+.app.v2 .top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px 12px}
+.app.v2 .top .ttl{grid-column:1;grid-row:1;margin:0}
+.app.v2 .top .tctl{grid-column:2;grid-row:1;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.app.v2 .top .topright{grid-column:3;grid-row:1;margin:0}
+@media(max-width:1250px){.app.v2 .top .tctl{grid-column:1/-1;grid-row:2;justify-content:flex-start}}
+@media(max-width:900px){.app.v2 .top{grid-template-columns:minmax(0,1fr)}.app.v2 .top .tctl select{flex:1 1 40%}}

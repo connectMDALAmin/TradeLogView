@@ -70,11 +70,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <main className="main">
         <div className="top">
           <div className="ttl"><h1>{t(title)}</h1>{li && !NOFILTER.includes(path) && <p className="mute small" style={{ margin: '4px 0 0' }}>Last import: {fdate(li.at)} · <Link href="/app/import">Import more</Link></p>}</div>
+          <div className="tctl">
           {!NOFILTER.some((p) => path.startsWith(p)) && <>
             <select value={range} onChange={(e) => setRange(e.target.value as Range)} aria-label="Date range">{[['all', 'All time'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['ytd', 'Year to date']].map((o) => <option key={o[0]} value={o[0]}>{t(o[1])}</option>)}</select>
             <select value={acct} onChange={(e) => setAcct(e.target.value)} aria-label="Account"><option value="all">{t('All accounts')}</option>{(profile.accounts || []).map((x) => <option key={x}>{x}</option>)}</select>
           </>}
-          <LangSelect />
+            <LangSelect />
+          </div>
           <div className="topright"><ThemeToggle /><ProfileMenu profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>
         </div>
         {demo && <div className="trialbar"><Ico k="spark" /><span><b>You are in the demo.</b> Sample data only; nothing is saved. Create a free account to import your own trades.</span><Link className="btn sm pri" href="/signup" onClick={() => logout()}>{t('Get started')}</Link></div>}
