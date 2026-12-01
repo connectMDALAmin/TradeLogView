@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useApp, JournalEntry } from '@/lib/store';
 import { stats, Trade } from '@/lib/stats';
@@ -7,6 +7,7 @@ import { cls, fdate, pct, sm, ymd } from '@/lib/format';
 import { TradeDrawer, TradeTable } from '@/components/trades';
 import { useToast } from '@/components/ui';
 
+const dlabel = (k: string) => { const d = new Date(k + 'T12:00'); return d.toLocaleDateString('en-US', d.getFullYear() === new Date().getFullYear() ? { weekday: 'short', month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }); };
 const MOODS = ['Calm', 'Focused', 'Confident', 'Tired', 'Anxious', 'Frustrated', 'Greedy'];
 
 function Journal() {
@@ -17,6 +18,8 @@ function Journal() {
   useEffect(() => { const q = qp.get('d'); if (q) setD(q); }, [qp]);
   useEffect(() => { setE(journal[d] || {}); }, [d, journal]);
   const ts = trades.filter((t) => ymd(t.closeTime) === d), s = stats(ts);
+  const scrolled = useRef(false);
+  useEffect(() => { scrolled.current = false; const i = days.indexOf(d); if (i >= 0) setPage(Math.floor(i / 30)); }, [d, days]);
   const PER = 30, shown = days.slice(page * PER, page * PER + PER);
   const save = async (ev: React.FormEvent) => { ev.preventDefault(); await saveJournal(d, e); toast(demo ? 'Saved for this session (demo)' : 'Journal saved'); };
   return (
@@ -24,8 +27,8 @@ function Journal() {
       <div className="card"><h3>Days</h3>
         <label className="f">Pick a date<input type="date" value={d} onChange={(x) => x.target.value && setD(x.target.value)} /></label>
         <div className="daylist">{shown.map((k) => { const n = trades.filter((t) => ymd(t.closeTime) === k), v = n.reduce((a, t) => a + t.pnl, 0);
-          return <button key={k} className={'lrow ' + (k === d ? 'on' : '')} onClick={() => setD(k)} style={{ width: '100%', background: k === d ? 'var(--panel2)' : 'none', border: 0, borderRadius: 8, padding: '8px 10px' }}>
-            <span>{fdate(k + 'T12:00')}{journal[k] ? ' ✎' : ''}</span><b className={cls(v)}>{n.length ? sm(v) : '—'}</b></button>; })}</div>
+          return <button key={k} ref={k === d ? (el) => { if (el && !scrolled.current) { scrolled.current = true; el.scrollIntoView({ block: 'nearest' }); } } : undefined} className={'lrow ' + (k === d ? 'on' : '')} onClick={() => setD(k)} style={{ width: '100%', background: k === d ? 'var(--panel2)' : 'none', border: 0, borderRadius: 8, padding: '8px 10px' }}>
+            <span>{dlabel(k)}{journal[k] ? ' ✎' : ''}</span><b className={cls(v)}>{n.length ? sm(v) : '—'}</b></button>; })}</div>
         {days.length > PER && <div className="pager"><button className="btn sm" disabled={!page} onClick={() => setPage(page - 1)}>‹</button><span>{page + 1}/{Math.ceil(days.length / PER)}</span><button className="btn sm" disabled={(page + 1) * PER >= days.length} onClick={() => setPage(page + 1)}>›</button></div>}
       </div>
       <div style={{ display: 'grid', gap: 14, alignContent: 'start' }}>

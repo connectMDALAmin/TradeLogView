@@ -450,3 +450,7 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .filters select{width:auto;flex:1 1 140px}
 .payinfo{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 14px;background:var(--panel2)}
 .warnbox{border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0 0}
+@media(max-width:600px){.cal .c{min-height:50px;padding:14px 1px 3px}.cal .c b{font-size:10.5px;letter-spacing:-.2px;text-overflow:clip}.cal .c .dd{top:2px;right:4px;font-size:9.5px}.calnav b{min-width:0!important}}
+.cal .c span{white-space:nowrap}
+.kpi .kh{flex-wrap:wrap}
+.daylist .lrow.on{box-shadow:inset 3px 0 0 var(--brand2)}

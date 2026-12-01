@@ -195,7 +195,7 @@ export function Calendar({ trades, journal = {}, onDay, mini }: { trades: Trade[
             <span className="dd">{d.getDate()}</span><b>{kf(x.v)}</b><span>{x.n} trade{x.n > 1 ? 's' : ''}</span>{!mini && <span>{pct(x.w / x.n, 0)}</span>}{note}</button>
         : <div key={k} className={`c ${inM ? '' : 'out'} ${k === today ? 'today' : ''}`}><span className="dd">{d.getDate()}</span>{note}</div>);
     }
-    cells.push(<div key={'w' + w} className="c wk"><span>Week {w + 1}</span><b className={cls(wk)}>{kf(wk)}</b><span>{wd} day{wd === 1 ? '' : 's'}</span></div>);
+    cells.push(<div key={'w' + w} className="c wk"><span>Week {w + 1}</span><b className={cls(wk)}>{wd ? kf(wk) : '—'}</b><span>{wd} day{wd === 1 ? '' : 's'}</span></div>);
     const nx = new Date(start); nx.setDate(start.getDate() + (w + 1) * 7); if (nx.getMonth() !== M - 1 && nx > first) break;
   }
   const shift = (n: number) => { const d = new Date(Y, M - 1 + n, 1); setCal(d.getFullYear() + '-' + pad(d.getMonth() + 1)); };
@@ -206,7 +206,7 @@ export function Calendar({ trades, journal = {}, onDay, mini }: { trades: Trade[
       <button className="btn sm" onClick={() => shift(1)} aria-label="Next month">›</button>
       <button className="btn sm" onClick={() => { const n = new Date(); setCal(n.getFullYear() + '-' + pad(n.getMonth() + 1)); }}>{t('This month')}</button>
       <span className="mute small" style={{ marginLeft: 'auto' }}>{t('Monthly stats:')}</span>
-      <span className={'tag ' + (mNet >= 0 ? 'ok' : 'bad')}>{sm(mNet)}</span><span className="tag">{mD} days</span>
+      <span className={'tag ' + (mNet >= 0 ? 'ok' : 'bad')}>{sm(mNet)}</span><span className="tag">{mD} day{mD === 1 ? '' : 's'}</span>
     </div>
     <div className={'cal ' + (mini ? 'mini' : '')}>{DOW.map((d) => <div className="h" key={d}>{d}</div>)}<div className="h wkh">Week</div>{cells}</div>
   </>);
