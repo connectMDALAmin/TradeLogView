@@ -7,6 +7,9 @@ import { access, Profile, SiteConfig, Sub, Plan, VIA } from '@/lib/plans';
 import { DAY, fdate, fdt, money } from '@/lib/format';
 import { useToast } from '@/components/ui';
 import { useTickets } from '@/lib/tickets';
+import { logAccess, useAccessLog } from '@/lib/history';
+import { AccessTimeline } from '@/components/history';
+import { Modal } from '@/components/ui';
 import { TicketThread, StatusTag } from '@/components/tickets';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
@@ -37,12 +40,26 @@ export default function Admin() {
   const setSub = async (uid: string, sub: Sub) => { await updateDoc(doc(db, 'users', uid), { sub }); };
   const act = async (fn: () => Promise<void>, msg: string) => { try { await fn(); toast(msg); await load(); } catch (e: any) { toast('Failed: ' + (e.message || e)); } };
 
+  const me = profile?.name || 'Admin';
   const approve = (r: Req) => act(async () => {
     const u = byId(r.userId); if (!u) throw new Error('User not found');
     const sub = r.type === 'pay' ? grant(u, r.plan, 'paid', r.cycle === 'annual' ? 365 : 30) : grant(u, r.plan, 'ib', config.ib.days, { broker: r.broker, acct: r.acct });
     await setSub(u.uid, sub); await updateDoc(doc(db, 'requests', r.id), { status: 'approved', doneAt: Date.now() });
+    await logAccess({ userId: u.uid, userEmail: u.email, action: 'approved', plan: r.plan, via: r.type === 'pay' ? 'paid' : 'ib', toEndMs: sub.endMs, fromPlan: access(u).active ? access(u).plan : undefined, fromEndMs: access(u).active ? u.sub?.endMs : undefined, requestId: r.id, by: me, at: Date.now() });
   }, `Approved. ${pn(r.plan)} is on.`);
-  const reject = (r: Req) => { const note = prompt('Reason shown to the user (optional)') ?? ''; act(async () => { await updateDoc(doc(db, 'requests', r.id), { status: 'rejected', note, doneAt: Date.now() }); }, 'Request rejected'); };
+  const reject = (r: Req) => { const note = prompt('Reason shown to the user (optional)'); if (note === null) return; act(async () => { await updateDoc(doc(db, 'requests', r.id), { status: 'rejected', note, doneAt: Date.now() }); await logAccess({ userId: r.userId, userEmail: r.userEmail, action: 'rejected', plan: r.plan, via: r.type === 'pay' ? 'paid' : 'ib', reason: note, requestId: r.id, by: me, at: Date.now() }); }, 'Request rejected'); };
+  /** Cancel an approval: the request shows "Cancelled" with the reason, access from it ends, and the change is logged. */
+  const cancelApproval = (r: Req) => {
+    const reason = prompt('Why are you cancelling this approval? The user will see this reason.'); if (reason === null) return;
+    if (!reason.trim()) { toast('Please write a reason'); return; }
+    act(async () => {
+      const u = byId(r.userId), s = u?.sub, via = r.type === 'pay' ? 'paid' : 'ib', n = Date.now();
+      const fromThis = !!(u && s && s.via === via && s.plan === r.plan && s.endMs > n);
+      if (fromThis && u) await updateDoc(doc(db, 'users', u.uid), { 'sub.endMs': n - 1000 });
+      await updateDoc(doc(db, 'requests', r.id), { status: 'cancelled', note: reason.trim(), cancelledAt: n });
+      await logAccess({ userId: r.userId, userEmail: r.userEmail, action: 'cancelled', plan: r.plan, via, reason: reason.trim(), toEndMs: fromThis ? n - 1000 : undefined, fromEndMs: fromThis ? s?.endMs : undefined, fromPlan: fromThis ? s?.plan : undefined, requestId: r.id, by: me, at: n });
+    }, 'Approval cancelled');
+  };
 
   const pend = reqs.filter((r) => r.status === 'pending'), mem = users.filter((u) => u.role !== 'admin').map((u) => ({ u, a: access(u) }));
   const kp: [string, number | string, string][] = [
@@ -62,12 +79,13 @@ export default function Admin() {
         <tr key={r.id}><td data-l="Requested">{fdt(r.at)}</td><td data-l="User"><b>{r.userName || byId(r.userId)?.name || '—'}</b><br /><span className="mute small">{r.userEmail}</span></td>
           <td data-l="Type"><span className="tag">{r.type === 'pay' ? 'Manual payment' : 'IB claim'}</span></td><td data-l="Plan">{pn(r.plan)}{r.type === 'pay' ? ' · ' + r.cycle : ''}</td>
           <td data-l="Details" className="small">{r.type === 'pay' ? <>{r.method} · from {r.sender}<br />Txn <b style={{ overflowWrap: 'anywhere' }}>{r.txn}</b> · {r.amount} ({money(r.usd || 0, 0)})</> : <>{r.broker} · account <b>{r.acct}</b><br />{r.email}</>}</td>
-          <td data-l="Status" className="n" style={{ whiteSpace: 'nowrap' }}>{r.status === 'pending' ? <><button className="btn sm pri" onClick={() => approve(r)}>Approve</button> <button className="btn sm dng" onClick={() => reject(r)}>Reject</button></> : <span className={'tag ' + (r.status === 'approved' ? 'ok' : 'bad')}>{r.status}</span>}</td></tr>))}</tbody></table></div>
+          <td data-l="Status" className="n" style={{ whiteSpace: 'nowrap' }}>{r.status === 'pending' ? <><button className="btn sm pri" onClick={() => approve(r)}>Approve</button> <button className="btn sm dng" onClick={() => reject(r)}>Reject</button></>
+            : <><span className={'tag ' + (r.status === 'approved' ? 'ok' : 'bad')}>{r.status}</span>{r.status === 'approved' && <> <button className="btn sm dng" onClick={() => cancelApproval(r)}>Cancel approval</button></>}{r.note && <><br /><span className="mute small" style={{ whiteSpace: 'normal' }}>{r.note}</span></>}</>}</td></tr>))}</tbody></table></div>
         : <p className="empty">No requests yet.</p>}</div>}
 
     {tab === 'refs' && <AdminRefs users={users} onAct={act} />}
     {tab === 'support' && <AdminSupport me={profile.name} uid={profile.uid} />}
-    {tab === 'members' && <Members users={users} config={config} onAct={act} me={profile.uid} />}
+    {tab === 'members' && <Members users={users} config={config} onAct={act} me={profile.uid} meName={me} reqs={reqs} />}
     {tab === 'plans' && <PlansEditor config={config} onAct={act} />}
     {tab === 'pay' && <PayEditor config={config} onAct={act} />}
     {tab === 'site' && <SiteEditor config={config} onAct={act} />}
@@ -76,8 +94,16 @@ export default function Admin() {
 
 const saveCfg = (c: SiteConfig) => setDoc(doc(db, 'config', 'site'), clean(c));
 
-function Members({ users, config, onAct, me }: { users: Profile[]; config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void; me: string }) {
-  const [q, setQ] = useState(''); const [lots, setLots] = useState<Record<string, string>>({});
+function Members({ users, config, onAct, me, meName, reqs }: { users: Profile[]; config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void; me: string; meName: string; reqs: Req[] }) {
+  const [q, setQ] = useState(''); const [lots, setLots] = useState<Record<string, string>>({}); const [hist, setHist] = useState<Profile | null>(null);
+  /** When a paid/IB plan is replaced or ended, the request that gave it is marked cancelled. */
+  const closeReq = async (u: Profile, reason: string) => {
+    const s = u.sub; if (!s || !['paid', 'ib'].includes(s.via) || s.endMs < Date.now()) return undefined;
+    const r = reqs.find((x) => x.userId === u.uid && x.status === 'approved' && x.plan === s.plan && (x.type === 'pay' ? 'paid' : 'ib') === s.via);
+    if (r) await updateDoc(doc(db, 'requests', r.id), { status: 'cancelled', note: reason, cancelledAt: Date.now() });
+    return r?.id;
+  };
+  const ask = (msg: string) => { const x = prompt(msg); return x === null ? null : x.trim(); };
   const list = users.filter((u) => !q || (u.name + ' ' + u.email + ' ' + (u.lastIp || '') + ' ' + (u.signupIp || '')).toLowerCase().includes(q.toLowerCase()));
   const need = (u: Profile) => (config.plans.find((p) => p.id === u.sub?.plan) || ({} as Plan)).ibLots || 0;
   const ipCount: Record<string, Set<string>> = {}; users.forEach((u) => [u.lastIp, u.signupIp].filter(Boolean).forEach((ip) => (ipCount[ip as string] = ipCount[ip as string] || new Set()).add(u.uid)));
@@ -92,17 +118,36 @@ function Members({ users, config, onAct, me }: { users: Profile[]; config: SiteC
           {dupIp(u) > 0 && <><br /><span className="tag bad" title="Other accounts used the same IP address">Same IP as {dupIp(u)} other{dupIp(u) > 1 ? 's' : ''}</span></>}</td>
         <td data-l="Access">{u.role === 'admin' ? 'Full' : <><span className={'tag ' + (a.active ? 'ok' : 'bad')}>{(config.plans.find((p) => p.id === s.plan) || { name: s.plan }).name}</span> <span className="mute small">{VIA[s.via] || s.via}</span>{ib && <><br /><span className="mute small">{s.broker} {s.acct}</span></>}</>}</td>
         <td data-l="Ends">{u.role === 'admin' ? '—' : <>{fdate(s.endMs)}<br /><span className="mute small">{a.active ? Math.ceil(a.left) + ' days left' : 'Ended'}</span></>}</td>
-        <td data-l="IB lots">{ib ? <form onSubmit={(e) => { e.preventDefault(); const v = +(lots[u.uid] ?? s.lots ?? 0); onAct(() => updateDoc(doc(db, 'users', u.uid), { 'sub.lots': v }), 'Lots saved'); }} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+        <td data-l="IB lots">{ib ? <form onSubmit={(e) => { e.preventDefault(); const v = +(lots[u.uid] ?? s.lots ?? 0); onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { 'sub.lots': v }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'lots', plan: s.plan, via: 'ib', days: v, by: meName, at: Date.now() }); }, 'Lots saved'); }} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <input className="tiny" type="number" step="0.01" min="0" value={lots[u.uid] ?? String(s.lots || 0)} onChange={(e) => setLots({ ...lots, [u.uid]: e.target.value })} aria-label="Lots this cycle" style={{ width: 90 }} /><button className="btn sm">Save</button>
           <span className={'tag ' + (ok ? 'ok' : 'bad')}>{ok ? 'On target' : `Target ${n}`}</span></form> : <span className="mute">—</span>}</td>
-        <td data-l="Actions" style={{ whiteSpace: 'nowrap' }}>{u.uid !== me && <>
-          {ib && <button className="btn sm pri" disabled={!ok} onClick={() => onAct(() => updateDoc(doc(db, 'users', u.uid), { sub: clean({ ...s, startMs: Math.max(Date.now(), s.endMs), endMs: Math.max(Date.now(), s.endMs) + config.ib.days * DAY, lots: 0, renewals: (s.renewals || 0) + 1 }) }), 'Renewed')}>Renew {config.ib.days}d</button>}{' '}
-          <select aria-label="Grant plan" value="" onChange={(e) => { const [plan, days] = e.target.value.split(':'); if (!plan) return; onAct(() => updateDoc(doc(db, 'users', u.uid), { sub: grant(u, plan, plan === 'free' ? 'trial' : 'admin', +days) }), 'Access updated'); }} style={{ width: 'auto' }}>
+        <td data-l="Actions" style={{ whiteSpace: 'nowrap' }}><button className="btn sm" onClick={() => setHist(u)}>History</button>{' '}{u.uid !== me && <>
+          {ib && <button className="btn sm pri" disabled={!ok} onClick={() => onAct(async () => { const n = Date.now(), end = Math.max(n, s.endMs) + config.ib.days * DAY; await updateDoc(doc(db, 'users', u.uid), { sub: clean({ ...s, startMs: Math.max(n, s.endMs), endMs: end, lots: 0, renewals: (s.renewals || 0) + 1 }) }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'renewed', plan: s.plan, via: 'ib', toEndMs: end, fromEndMs: s.endMs, reason: `Lot target met (${s.lots || 0} lots)`, by: meName, at: n }); }, 'Renewed')}>Renew {config.ib.days}d</button>}{' '}
+          <select aria-label="Grant plan" value="" onChange={(e) => {
+            const [plan, days] = e.target.value.split(':'); if (!plan) return;
+            const reason = ask(`Reason for this change (shown to the user)${s.via === 'paid' || s.via === 'ib' ? ' — this replaces their current ' + s.via + ' plan' : ''}:`); if (reason === null) return;
+            onAct(async () => { const sub = grant(u, plan, plan === 'free' ? 'trial' : 'admin', +days); const rid = await closeReq(u, reason || 'Replaced by admin'); await updateDoc(doc(db, 'users', u.uid), { sub });
+              await logAccess({ userId: u.uid, userEmail: u.email, action: 'granted', plan, via: sub.via, days: +days, toEndMs: sub.endMs, fromPlan: a.active ? s.plan : undefined, fromEndMs: a.active ? s.endMs : undefined, reason, requestId: rid, by: meName, at: Date.now() }); }, 'Access updated'); }} style={{ width: 'auto' }}>
             <option value="">Grant…</option><option value="free:7">Trial +7 days</option><option value="pro:30">Pro 30 days</option><option value="pro:365">Pro 1 year</option><option value="ultra:30">Ultra 30 days</option><option value="ultra:365">Ultra 1 year</option><option value="ultra:36500">Ultra lifetime (contributor)</option></select>{' '}
-          <button className="btn sm dng" onClick={() => { if (confirm('End access now?')) onAct(() => updateDoc(doc(db, 'users', u.uid), { 'sub.endMs': Date.now() - 1000 }), 'Access ended'); }}>End</button>{' '}
-          <button className="btn sm" onClick={() => { if (confirm(u.role === 'admin' ? 'Remove admin rights?' : 'Make this user an admin? They will be able to manage everything.')) onAct(() => updateDoc(doc(db, 'users', u.uid), { role: u.role === 'admin' ? 'user' : 'admin' }), 'Role updated'); }}>{u.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>
+          <button className="btn sm dng" onClick={() => { const reason = ask('End access now? Write the reason (the user will see it):'); if (reason === null) return; if (!reason) { alert('Please write a reason.'); return; }
+            onAct(async () => { const n = Date.now(); const rid = await closeReq(u, reason); await updateDoc(doc(db, 'users', u.uid), { 'sub.endMs': n - 1000 });
+              await logAccess({ userId: u.uid, userEmail: u.email, action: 'ended', plan: s.plan, via: s.via, toEndMs: n - 1000, fromEndMs: s.endMs, fromPlan: s.plan, reason, requestId: rid, by: meName, at: n }); }, 'Access ended'); }}>End</button>{' '}
+          <button className="btn sm" onClick={() => { if (confirm(u.role === 'admin' ? 'Remove admin rights?' : 'Make this user an admin? They will be able to manage everything.')) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { role: u.role === 'admin' ? 'user' : 'admin' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: u.role === 'admin' ? 'Admin rights removed' : 'Made admin', by: meName, at: Date.now() }); }, 'Role updated'); }}>{u.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>
         </>}</td></tr>);
-    })}</tbody></table></div></div>);
+    })}</tbody></table></div>
+    {hist && <MemberHistory u={hist} reqs={reqs.filter((r) => r.userId === hist.uid)} config={config} onClose={() => setHist(null)} />}
+  </div>);
+}
+
+function MemberHistory({ u, reqs, config, onClose }: { u: Profile; reqs: Req[]; config: SiteConfig; onClose: () => void }) {
+  const log = useAccessLog(u.uid);
+  return (<Modal open onClose={onClose} title={`${u.name} — access history`}>
+    <p className="mute small" style={{ marginTop: 0 }}>{u.email} · now: {access(u).active ? `${(config.plans.find((p) => p.id === access(u).plan) || { name: access(u).plan }).name} until ${fdate(access(u).endMs)}` : 'no active plan'}</p>
+    <h4 style={{ margin: '10px 0 10px' }}>Timeline</h4>
+    <AccessTimeline list={log} plans={config.plans} admin />
+    <h4 style={{ margin: '18px 0 8px' }}>Requests</h4>
+    {reqs.length ? <div className="tlist">{reqs.map((r) => <div key={r.id} className="trow" style={{ cursor: 'default' }}><span className="tsub"><b>{r.type === 'pay' ? `${r.plan} · ${r.method}` : `${r.plan} via IB · ${r.broker} ${r.acct}`}</b><span className="mute small">{fdt(r.at)}{r.note ? ' · ' + r.note : ''}</span></span><span className={'tag ' + (r.status === 'approved' ? 'ok' : r.status === 'pending' ? '' : 'bad')}>{r.status}</span></div>)}</div> : <p className="empty">No requests.</p>}
+  </Modal>);
 }
 
 function PlansEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void }) {

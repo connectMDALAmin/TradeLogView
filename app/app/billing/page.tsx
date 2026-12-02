@@ -6,12 +6,15 @@ import { useT } from '@/lib/i18n';
 import { access, VIA, planOf } from '@/lib/plans';
 import { DAY, fdate } from '@/lib/format';
 import { PlanCards } from '@/components/plans';
+import { useAccessLog } from '@/lib/history';
+import { AccessTimeline } from '@/components/history';
 
-const REQST: Record<string, string> = { pending: 'Waiting for check', approved: 'Approved', rejected: 'Rejected' };
+const REQST: Record<string, string> = { pending: 'Waiting for check', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled' };
 
 export default function Billing() {
   const { profile, config, myRequests, trades, demo } = useApp(); const { t } = useT();
   const [reqs, setReqs] = useState<any[]>([]);
+  const log = useAccessLog(demo ? null : profile?.uid);
   const load = useCallback(() => { myRequests().then(setReqs).catch(() => setReqs([])); }, [myRequests]);
   useEffect(() => { load(); }, [profile?.uid]); // eslint-disable-line
   if (!profile) return null;
@@ -37,10 +40,11 @@ export default function Billing() {
       <div className="card"><h3>{t('Your requests')}</h3>
         {reqs.length ? <div className="scroll"><table className="stack"><thead><tr><th>Date</th><th>Request</th><th>Status</th></tr></thead><tbody>{reqs.map((r) => (
           <tr key={r.id}><td data-l="Date">{fdate(r.at)}</td><td data-l="Request">{r.type === 'pay' ? `${pn(r.plan)} · ${r.method} · ${r.txn}` : `${pn(r.plan)} via IB · ${r.broker} ${r.acct}`}</td>
-            <td data-l="Status"><span className={'tag ' + (r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : '')}>{REQST[r.status] || r.status}</span>{r.note && <><br /><span className="small mute">{r.note}</span></>}</td></tr>))}</tbody></table></div>
+            <td data-l="Status"><span className={'tag ' + (r.status === 'approved' ? 'ok' : r.status === 'rejected' || r.status === 'cancelled' ? 'bad' : '')}>{REQST[r.status] || r.status}</span>{r.note && <><br /><span className="small mute">{r.note}</span></>}</td></tr>))}</tbody></table></div>
           : <p className="empty">{demo ? 'Create an account to send payment or IB requests.' : 'No payment or IB requests yet.'}</p>}
       </div>
     </div>
+    <div className="card" style={{ marginTop: 14 }}><h3>Access history<span className="mute small">Every change to your plan, with the reason</span></h3><AccessTimeline list={log} plans={config.plans} /></div>
     <h2 style={{ margin: '18px 0 0' }}>{t('Choose your plan')}</h2>
     <PlanCards ctx="billing" onDone={load} />
     <div className="card refband" style={{ marginTop: 14 }}><span className="gift" aria-hidden="true">🎁</span><div><h3 style={{ margin: 0 }}>Get Pro free by inviting friends</h3><p className="mute" style={{ margin: '4px 0 0' }}>Each friend who joins with your link and adds a trade gives you 1 extra month of Pro.</p></div><Link className="btn pri" href="/app/referrals">Refer & earn</Link></div>
