@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useT } from '@/lib/i18n';
 import { useApp } from '@/lib/store';
 import { GT } from '@/lib/guide-i18n';
-import { CHECKLIST, TIPS, TOUR } from '@/lib/guide';
+import { CHECKLIST, PRO_TIPS, TIPS, TOUR } from '@/lib/guide';
+import { LogoMark, Wordmark } from '@/components/ui';
 import { Ico } from '@/components/ui';
 
 /* Translate onboarding text: guide dictionary first, then the site dictionary, then English. */
@@ -138,6 +139,26 @@ export function GetStarted({ force = false }: { force?: boolean }) {
       </div>
       <div className="gsbar" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={n}><i style={{ width: (n / items.length) * 100 + '%' }} /></div>
       <ul className="gsl">{items.map((x) => <li key={x.k} className={x.ok ? 'ok' : ''}><Link href={x.href}><span className="gsc" aria-hidden="true">{x.ok ? '✓' : ''}</span><span>{g(x.label)}</span>{!x.ok && <Ico k="chevr" />}</Link></li>)}</ul>
+    </div>
+  );
+}
+
+/* ---------- loading screen with a rotating one-line pro tip ---------- */
+export function LoadingTip() {
+  const g = useG(); const [n, setN] = useState(-1);
+  useEffect(() => {
+    let i = Math.floor(Math.random() * PRO_TIPS.length);
+    try { const last = Number(sessionStorage.getItem('tlv.tipn')); if (i === last) i = (i + 1) % PRO_TIPS.length; sessionStorage.setItem('tlv.tipn', String(i)); } catch {}
+    setN(i);
+    const id = setInterval(() => setN((v) => (v + 1) % PRO_TIPS.length), 5000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <div className="lscreen" role="status" aria-live="polite">
+      <div className="lbrand"><LogoMark size={34} /><Wordmark /></div>
+      <div className="lspin" aria-hidden="true" />
+      <p className="mute small" style={{ margin: 0 }}>{g('Loading your journal…')}</p>
+      <div className="ltip" style={{ visibility: n < 0 ? 'hidden' : 'visible' }} key={n}><b>{g('Pro tip')}</b><span>{n >= 0 ? g(PRO_TIPS[n]) : ''}</span></div>
     </div>
   );
 }

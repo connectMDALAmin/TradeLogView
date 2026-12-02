@@ -861,3 +861,10 @@ td[data-l="IB lots"] input{width:70px!important}
 .faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";color:var(--mute);font-weight:400;font-size:18px;line-height:1}
 .faq details[open] summary::after{content:"–"}.faq details p{margin:0 4px 14px;color:var(--mute);line-height:1.55}
 .gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.gloss div{padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}.gloss b{display:block;margin-bottom:3px}.gloss span{color:var(--mute);font-size:13.5px;line-height:1.5}
+.lscreen{min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}
+.lbrand{display:flex;align-items:center;gap:10px;font-size:22px}
+.lspin{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand2);animation:lspin .8s linear infinite}
+@keyframes lspin{to{transform:rotate(360deg)}}
+.ltip{max-width:420px;display:grid;gap:6px;margin-top:10px;padding:14px 18px;border-radius:16px;background:var(--panel);border:1px solid var(--edge);box-shadow:var(--sh);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);animation:qin .4s ease-out}
+.ltip b{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--brand2)}.ltip span{font-size:15px;line-height:1.5}
+@media (prefers-reduced-motion:reduce){.lspin{animation-duration:2.4s}}

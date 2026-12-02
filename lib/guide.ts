@@ -68,3 +68,23 @@ export const START_STEPS: [string, string, string][] = [
   ['Keep a journal', 'A short plan before the market and a review after.', '/app/journal'],
   ['Read your reports', 'Find your best setups and your costliest mistakes.', '/app/reports'],
 ];
+
+/* One-line pro tips shown while the app loads */
+export const PRO_TIPS: string[] = [
+  'Decide your stop loss before you enter, not after.',
+  'Risk the same small amount on every trade, like 1% of your account.',
+  'A losing trade that followed your rules is a good trade.',
+  'Review your worst day every week. Mistakes repeat until you name them.',
+  'Tag every mistake. Reports will show which one costs you the most.',
+  'Fewer, better trades usually beat more trades.',
+  'Stop trading for the day after 3 losses in a row.',
+  'Write tomorrow’s plan tonight, when the market is closed and you are calm.',
+  'If you can’t explain why you entered, you shouldn’t have entered.',
+  'Profit factor above 1.5 with steady drawdowns is a strong edge.',
+  'Your best setup deserves a playbook. Write its rules once.',
+  'Don’t move your stop loss further away. Ever.',
+  'Check your P&L by hour. Many traders lose most in one time window.',
+  'A green day isn’t the goal. Following your plan is.',
+  'Import trades daily so your journal stays honest and fresh.',
+  'Mark each trade reviewed. Unreviewed trades teach you nothing.',
+];

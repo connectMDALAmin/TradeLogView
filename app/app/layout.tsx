@@ -10,7 +10,7 @@ import { Ico, LogoMark, Wordmark, Modal } from '@/components/ui';
 import { NewTradeModal } from '@/components/trades';
 import { ThemeToggle } from '@/components/theme';
 import { useTickets } from '@/lib/tickets';
-import { Tour, startTour, useG } from '@/components/guide';
+import { LoadingTip, Tour, startTour, useG } from '@/components/guide';
 
 const NAV: [string, string, string][] = [
   ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/referrals', 'Refer & earn', 'gift'],
@@ -39,7 +39,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     else if (!a.active && !OPEN_WHEN_LOCKED.includes(path) && !path.startsWith('/app/admin')) router.replace('/app/billing');
   }, [profile, refsReady, demo, path, isAdmin, a.active, router]);
 
-  if (!ready || !signed || !profile) return <p style={{ padding: 40, textAlign: 'center' }}>Loading TradeLogView…</p>;
+  if (!ready || !signed || !profile) return <LoadingTip />;
 
   const plan = planOf(config, profile);
   const label = isAdmin ? 'Admin' : a.active ? `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left` : 'Access ended';
