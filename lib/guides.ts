@@ -1,0 +1,165 @@
+// Educational guides that answer common trader questions. Plain data so pages, sitemap and JSON-LD share it.
+export type Guide = {
+  slug: string; title: string; desc: string; h1: string; date: string; minutes: number;
+  intro: string; sections: { h: string; p: string[]; list?: string[] }[];
+  takeaways: string[]; related: string[];
+};
+
+export const GUIDES: Guide[] = [
+  {
+    slug: 'how-to-keep-a-trading-journal',
+    title: 'How to Keep a Trading Journal (Step-by-Step, With Examples)',
+    desc: 'A practical guide to keeping a trading journal: what to record for every trade, how to tag setups and mistakes, and how to run a weekly review that improves your results.',
+    h1: 'How to keep a trading journal that actually improves your trading',
+    date: '2026-12-02', minutes: 7,
+    intro: 'A trading journal is only useful if you keep it consistently and review it honestly. This guide shows what to record, how to keep it quick, and how to turn the data into rules you follow next week.',
+    sections: [
+      { h: 'What to record for every trade', p: ['Some details come straight from your broker; others only you can add. The second group is where the learning happens.'], list: [
+        'From the broker: symbol, side, size, entry and exit price, open and close time, commission, swap and net profit',
+        'Your plan: stop loss and target before entry, so every result can be measured in R',
+        'Setup: the pattern or reason you entered, such as breakout, pullback or range reversal',
+        'Mistakes: anything you did against your plan, such as FOMO entry, moved stop or oversized position',
+        'Emotion and confidence: calm, rushed, revenge, bored — a one-word tag is enough',
+        'A screenshot or chart link and two lines of notes: why you took it and what you would do differently',
+      ] },
+      { h: 'Keep it fast or you will stop', p: ['The best journal is the one you still keep after three months. Import the numbers from your broker instead of typing them, and limit manual work to tags and a short note. Two minutes per trade is enough. If you take many trades a day, review the day as a whole and tag only the trades that broke a rule.'] },
+      { h: 'Use tags, not long essays', p: ['Tags turn notes into statistics. When every losing trade caused by a moved stop carries the tag “Moved stop”, you can later see exactly how much that habit cost you. Keep your tag list short — five to ten setups and five to ten mistakes — so you use the same words every time.'] },
+      { h: 'The weekly review', p: ['Set a fixed time each week, for example Saturday morning. Go through these questions:'], list: [
+        'What was my net result, win rate and profit factor this week?',
+        'Which setup made the most money, and which lost the most?',
+        'Which mistake tag appears most often, and what did it cost?',
+        'At which hours or on which days did I lose most?',
+        'What one rule will I add or change for next week?',
+      ] },
+      { h: 'Turn findings into rules', p: ['A review that ends without a decision is just reading. End every review with one concrete rule, write it into your checklist, and check it before each trade next week. Examples: “No new trades after two losses in a row”, “No gold trades in the first 15 minutes of New York”, “Stop loss is set before entry and never widened”.'] },
+    ],
+    takeaways: ['Import numbers automatically; add tags and short notes by hand', 'Always record your stop loss so results can be measured in R', 'Review weekly and end with one rule to change'],
+    related: ['trading-mistakes-to-track', 'r-multiple-explained', 'trading-journal'],
+  },
+  {
+    slug: 'profit-factor-explained',
+    title: 'Profit Factor Explained: Formula, Examples and What Is a Good Value',
+    desc: 'What profit factor means in trading, how to calculate it, what counts as a good profit factor, and how it relates to win rate and risk-reward.',
+    h1: 'Profit factor: what it is and what a good value looks like',
+    date: '2026-12-02', minutes: 5,
+    intro: 'Profit factor is one of the quickest ways to see whether a trading approach makes money over many trades. It is simple to calculate and hard to fool with a few lucky wins.',
+    sections: [
+      { h: 'The formula', p: ['Profit factor = gross profit ÷ gross loss. Add up the money from all winning trades, add up the money lost on all losing trades (as a positive number), and divide the first by the second.', 'Example: 30 winning trades made $4,500 and 20 losing trades lost $3,000. Profit factor = 4,500 ÷ 3,000 = 1.5. For every dollar you lost, you made $1.50.'] },
+      { h: 'How to read it', p: [''], list: [
+        'Below 1.0: the approach loses money over this sample',
+        'Around 1.0: break-even — fees and swap usually tip it into a loss',
+        '1.2 to 1.5: profitable, with modest room for error',
+        '1.5 to 2.0: a solid edge for most discretionary traders',
+        'Above 2.0: strong, but check the sample size — a handful of trades can mislead',
+      ] },
+      { h: 'Profit factor, win rate and risk-reward', p: ['A high win rate does not guarantee a good profit factor. A trader who wins 70% of the time but loses three times more on losers than they make on winners ends up with a profit factor below 1. The reverse is also true: a 40% win rate is fine if the average win is clearly larger than the average loss.', 'That is why it helps to watch profit factor together with average win, average loss and R-multiples rather than win rate alone.'] },
+      { h: 'Use enough trades', p: ['A profit factor from 10 trades says very little. Look at at least 30 to 50 trades, and compare periods: if your profit factor drops month after month, something in your execution or the market has changed.'] },
+    ],
+    takeaways: ['Profit factor = gross profit ÷ gross loss', 'Above 1.5 over 50+ trades is a healthy edge', 'Read it together with average win and loss, not win rate alone'],
+    related: ['r-multiple-explained', 'how-to-keep-a-trading-journal', 'trading-journal'],
+  },
+  {
+    slug: 'r-multiple-explained',
+    title: 'R-Multiple in Trading: How to Calculate and Use It',
+    desc: 'Learn what an R-multiple is, how to calculate planned and realized R from your stop loss, and why measuring trades in R makes your results comparable across markets.',
+    h1: 'R-multiples: measure every trade by the risk you took',
+    date: '2026-12-02', minutes: 6,
+    intro: 'Dollars make results hard to compare: a $100 win on gold and a $100 win on EURUSD may come from very different risks. R-multiples fix that by measuring each trade in units of the risk you planned to take.',
+    sections: [
+      { h: 'What is 1R?', p: ['1R is the distance between your entry and your stop loss — the amount you planned to lose if the trade failed. If you buy at 2000 with a stop at 1990, 1R is 10 points of price. In money, 1R is what you would have lost at the stop.'] },
+      { h: 'Realized R', p: ['Realized R = actual profit or loss ÷ 1R. If the trade above closed at 2020, you made 20 points, which is +2R. If it hit the stop, the result is −1R. If you closed early at 1995, the result is −0.5R.'] },
+      { h: 'Planned R (risk-reward)', p: ['Planned R = distance to target ÷ distance to stop. A target at 2030 with the stop at 1990 and entry at 2000 gives a planned 3R, often written as 1:3 risk-reward. Comparing planned and realized R shows whether you let winners reach their target or cut them early.'] },
+      { h: 'Why traders use R', p: [''], list: [
+        'Results are comparable across symbols, account sizes and position sizes',
+        'Expectancy in R tells you how much you earn per unit of risk: average R across all trades',
+        'Losses bigger than −1R immediately show a moved or missing stop',
+        'It keeps attention on risk management instead of on dollar amounts',
+      ] },
+      { h: 'A simple target', p: ['Many traders aim for an average win of at least 1.5R with losses kept at −1R. With that profile, even a 45% win rate is profitable. Your journal tells you whether you are actually close to that.'] },
+    ],
+    takeaways: ['1R = entry to stop loss distance', 'Realized R = result ÷ 1R; planned R = target distance ÷ stop distance', 'Losses beyond −1R point to stop-loss discipline problems'],
+    related: ['profit-factor-explained', 'trading-mistakes-to-track', 'forex-trading-journal'],
+  },
+  {
+    slug: 'export-mt5-trade-history',
+    title: 'How to Export Trade History from MT5 and MT4 (to CSV)',
+    desc: 'Step-by-step: export your closed trades from MetaTrader 5 or MetaTrader 4, convert the report to CSV, and import it into a trading journal.',
+    h1: 'How to export your MT5 and MT4 trade history to CSV',
+    date: '2026-12-02', minutes: 4,
+    intro: 'To journal your MetaTrader trades you first need your trade history as a file. MetaTrader saves history as a report; a spreadsheet program turns that report into CSV, which a journal can import.',
+    sections: [
+      { h: 'MetaTrader 5 (desktop)', p: [''], list: [
+        'Open the Toolbox window (Ctrl+T) and select the History tab',
+        'Right-click inside the list and choose the period, for example All History or Last 3 Months',
+        'Right-click again, choose Report, and save it (Open XML works best with spreadsheets; HTML also works)',
+        'Open the saved file in Excel or Google Sheets',
+        'Delete summary rows above and below the trade list if there are any, then save or download the sheet as CSV',
+      ] },
+      { h: 'MetaTrader 4 (desktop)', p: [''], list: [
+        'Open the Terminal window (Ctrl+T) and select the Account History tab',
+        'Right-click, choose All History (or a custom period)',
+        'Right-click again and choose Save as Report or Save as Detailed Report (HTML)',
+        'Open the HTML file in Excel or Google Sheets and save it as CSV',
+      ] },
+      { h: 'From your broker’s website', p: ['Many brokers, including Exness, let you download account statements or trade history from the client area. If a CSV option is offered, use it — it skips the conversion step. This is also the easiest way if you only trade on the MetaTrader mobile app, which cannot export history itself.'] },
+      { h: 'Import into TradeLogView', p: ['Go to Import, choose the trading account the trades belong to, and upload the CSV. TradeLogView recognises common MetaTrader column names, uses your broker’s profit figures and skips trades already imported. If the numbers look 100 times too big, the account is a cent account: choose Cents and import again.'] },
+    ],
+    takeaways: ['MT5: Toolbox → History → right-click → Report', 'Convert the report to CSV in Excel or Google Sheets', 'Mobile-only traders: download history from the broker’s client area'],
+    related: ['mt5-trading-journal', 'forex-trading-journal', 'how-to-keep-a-trading-journal'],
+  },
+  {
+    slug: 'trading-mistakes-to-track',
+    title: '10 Trading Mistakes to Track in Your Journal (and How to Fix Them)',
+    desc: 'The most common and costly trading mistakes — FOMO, revenge trading, moving stops, oversizing and more — and how tagging them in your journal shows what they really cost.',
+    h1: '10 trading mistakes worth tracking in your journal',
+    date: '2026-12-02', minutes: 6,
+    intro: 'Most traders already know their mistakes in theory. What they rarely know is the price. Tagging each mistake in your journal turns a vague feeling into a number, and a number is much easier to act on.',
+    sections: [
+      { h: 'The list', p: ['Use these as mistake tags. Keep the wording identical every time so the reports add them up correctly.'], list: [
+        'FOMO entry — chasing a move after it already ran',
+        'Revenge trade — entering to win back a loss',
+        'Moved stop — widening the stop loss after entry',
+        'No stop — trading without a stop loss',
+        'Oversized — position larger than your risk rule',
+        'Early exit — closing a good trade before the target out of fear',
+        'Late entry — entering far from the planned price',
+        'Outside plan — a setup that is not in your playbook',
+        'Overtrading — trades taken after your daily limit or out of boredom',
+        'News gamble — entering just before a high-impact release without a plan for it',
+      ] },
+      { h: 'How to measure the cost', p: ['After a month of tagging, open your tag report and sort by P&L. Usually two or three mistakes account for most of the losses. Compare their average R with your clean trades; the difference is what the habit costs you on every occurrence.'] },
+      { h: 'Fixes that work', p: [''], list: [
+        'Write one rule per costly mistake into your pre-trade checklist',
+        'Set a daily loss limit and a maximum number of trades',
+        'Decide stop loss and position size before entry, and do not touch the stop except to reduce risk',
+        'After two losses in a row, step away for at least 30 minutes',
+        'Review tagged mistakes weekly and track whether the count is falling',
+      ] },
+    ],
+    takeaways: ['Tag mistakes with the same words every time', 'Two or three mistakes usually cause most losses', 'Turn each costly mistake into one checklist rule'],
+    related: ['how-to-keep-a-trading-journal', 'r-multiple-explained', 'trading-journal'],
+  },
+  {
+    slug: 'win-rate-vs-risk-reward',
+    title: 'Win Rate vs Risk-Reward: Which Matters More in Trading?',
+    desc: 'How win rate and risk-reward work together, the break-even win rate for each risk-reward ratio, and how to use your journal to find the right balance for your style.',
+    h1: 'Win rate vs risk-reward: how they work together',
+    date: '2026-12-02', minutes: 5,
+    intro: 'Traders often chase a higher win rate, but win rate on its own says nothing about profit. What matters is win rate combined with how big your wins are compared with your losses.',
+    sections: [
+      { h: 'Break-even win rates', p: ['If you always risk 1R and your winners average a fixed reward, the win rate you need just to break even (before fees) is 1 ÷ (1 + reward). Some examples:'], list: [
+        '1:1 risk-reward — 50% win rate to break even',
+        '1:1.5 — 40%',
+        '1:2 — about 33%',
+        '1:3 — 25%',
+      ] },
+      { h: 'Why high win rates can still lose', p: ['Strategies that take small profits and allow large losses often win most trades, yet a few big losers erase weeks of gains. Your journal shows this quickly: compare your average win with your average loss, and look for losses larger than −1R.'] },
+      { h: 'Find your balance', p: ['There is no single best combination. Scalpers often run high win rates with smaller rewards; swing traders accept lower win rates for bigger winners. Use your own data: look at win rate, average R and profit factor per setup, keep the setups where the combination is clearly positive, and drop the rest.'] },
+      { h: 'Expectancy ties it together', p: ['Expectancy = (win rate × average win) − (loss rate × average loss). Measured in R, it tells you how much you make per unit of risk on average. A positive expectancy over 50 or more trades is the clearest sign of an edge.'] },
+    ],
+    takeaways: ['Break-even win rate = 1 ÷ (1 + reward)', 'Watch average win vs average loss, not win rate alone', 'Positive expectancy over many trades means a real edge'],
+    related: ['profit-factor-explained', 'r-multiple-explained', 'trading-journal'],
+  },
+];
+
+export const guide = (slug: string) => GUIDES.find((g) => g.slug === slug);

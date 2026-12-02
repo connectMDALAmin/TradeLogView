@@ -1,4 +1,5 @@
 'use client';
+import { appLd, faqLd, ld } from '@/lib/seo';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { PublicShell, useDemo } from '@/components/public';
@@ -37,7 +38,8 @@ export default function Home() {
     <PublicShell>
       <section className="hero2"><div className="wrap">
         <div className="htext">
-          <span className="kick">{t('Free · Community-built')}</span>
+          <span className="kick">{t('Trading journal · Community-built')}</span>
+          <script type="application/ld+json" dangerouslySetInnerHTML={ld([appLd, ...(c.faq.length ? [faqLd(c.faq.map((f) => ({ q: t(f.q), a: t(f.a) })))] : [])])} />
           <h1>{t(c.hero.title)}</h1>
           <p className="sub">{t(c.hero.sub)}</p>
           <div className="ctas"><Link className="btn pri lg" href="/signup">{t(c.hero.cta)} →</Link><button className="btn lg" onClick={demo}>{t(c.hero.cta2)}</button></div>

@@ -910,3 +910,23 @@ td[data-l="IB lots"] input{width:70px!important}
 .lplist button:hover{background:var(--panel2)}.lplist button.on{background:color-mix(in srgb,var(--brand2) 14%,transparent);font-weight:600}
 .lplist small{color:var(--mute);font-size:11px;letter-spacing:.04em}
 @media (max-width:640px){.topstrip .ann{padding-right:72px;font-size:13px;text-align:left}}
+/* SEO content pages (landings and guides) */
+.seo{max-width:820px}.seo h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;margin:6px 0 14px}
+.seo h2{font-size:clamp(21px,2.6vw,27px);margin:34px 0 10px}.seo p,.seo li{font-size:17px;line-height:1.7}
+.seolead{font-size:19px!important;color:var(--mute)}
+.crumbs{font-size:13px;color:var(--mute);margin-bottom:14px}.crumbs a{color:var(--mute)}
+.seoctab{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 6px}
+.seolist{padding-left:20px}.seolist li{margin:6px 0}
+.seosteps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;counter-reset:s}
+.seosteps li{counter-increment:s;display:grid;gap:4px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);font-size:15px!important}
+.seosteps li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--brand2);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.seosteps span{color:var(--mute)}
+.seokey{border:1px solid var(--line);border-left:4px solid var(--brand2);border-radius:0;padding:12px 16px;background:var(--panel2);margin:16px 0}.seokey ul{margin:6px 0 0;padding-left:20px}
+.seo .faq details{border-bottom:1px solid var(--line)}.seo .faq summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:17px}.seo .faq details p{margin:0 0 14px;color:var(--mute)}
+.seocta{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:40px 0 10px;padding:22px 24px;border-radius:18px;background:var(--brand);color:#fff}
+.seocta h2{margin:0 0 4px;color:#fff;font-size:22px}.seocta p{margin:0;color:#d8eee2;font-size:15px}.seocta .btn:not(.pri){background:rgb(255 255 255/.12);color:#fff;border-color:rgb(255 255 255/.3)}
+.seorel{margin-top:30px}.seorel h2{font-size:20px}.seorel ul{list-style:none;padding:0;display:grid;gap:8px}.seorel a{font-weight:600}
+.seogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin:12px 0 20px}
+.seocard{display:grid;gap:6px;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
+.seocard:hover{border-color:var(--brand2);transform:translateY(-2px)}.seocard span{color:var(--mute);font-size:14px;line-height:1.5}.seocard small{color:var(--brand2);font-weight:600}
+.foot-seo{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;align-items:center;max-width:900px}.foot-seo b{width:100%;margin-top:6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;opacity:.7}

@@ -3,25 +3,33 @@ import { Inter, Inter_Tight, Poppins } from 'next/font/google';
 import './globals.css';
 import Providers from './providers';
 import { THEME_SCRIPT } from '@/components/theme';
+import { BRAND, DEFAULT_DESC, DEFAULT_TITLE, SITE_URL, ld, orgLd, siteLd } from '@/lib/seo';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const poppins = Poppins({ subsets: ['latin'], weight: ['700'], variable: '--font-brand', display: 'swap' });
 const interTight = Inter_Tight({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-tight', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'TradeLogView - Track All Trades',
-  applicationName: 'TradeLogView',
-  description: 'Track all your trades. Import any broker CSV, see where your edge is, and fix what costs you money. Free, community-built trading journal.',
+  metadataBase: new URL(SITE_URL),
+  title: { default: DEFAULT_TITLE, template: '%s | TradeLogView' },
+  applicationName: BRAND,
+  description: DEFAULT_DESC,
+  keywords: ['trading journal', 'forex trading journal', 'MT5 trading journal', 'MT4 trading journal', 'trade journal app', 'TradeZella alternative', 'trading performance analytics', 'profit factor', 'R-multiple', 'Exness trading journal'],
+  alternates: { canonical: '/' },
   icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/favicon.ico', sizes: 'any' }], apple: '/apple-touch-icon.png' },
   manifest: '/manifest.webmanifest',
-  openGraph: { title: 'TradeLogView - Track All Trades', siteName: 'TradeLogView', description: 'Track all your trades, find your edge. A free, community-built trading journal.', type: 'website' },
+  openGraph: { title: DEFAULT_TITLE, siteName: BRAND, description: DEFAULT_DESC, type: 'website', url: '/', locale: 'en_US' },
+  twitter: { card: 'summary_large_image', title: DEFAULT_TITLE, description: DEFAULT_DESC },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined, other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined },
+  category: 'finance',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b7a62' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${interTight.variable} ${poppins.variable}`} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script type="application/ld+json" dangerouslySetInnerHTML={ld([orgLd, siteLd])} /></head>
       <body><Providers>{children}</Providers></body>
     </html>
   );

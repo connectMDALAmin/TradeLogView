@@ -1,0 +1,27 @@
+// Shared SEO settings. Set NEXT_PUBLIC_SITE_URL in Vercel when you move to a custom domain.
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tradelogview.vercel.app').replace(/\/$/, '');
+export const BRAND = 'TradeLogView';
+export const DEFAULT_TITLE = 'TradeLogView – Trading Journal for Forex, Gold, MT4/MT5 & Crypto';
+export const DEFAULT_DESC = 'TradeLogView is a community-built trading journal. Import trades from any broker CSV or MT4/MT5, see your win rate, profit factor and R-multiples, tag mistakes and find your edge. Start with a 7-day free trial.';
+export const GITHUB = 'https://github.com/connectMDALAmin/TradeLogView';
+
+/** JSON-LD script tag content (escaped so it cannot break out of the script). */
+export const ld = (data: unknown) => ({ __html: JSON.stringify(data).replace(/</g, '\\u003c') });
+
+export const orgLd = {
+  '@context': 'https://schema.org', '@type': 'Organization', name: BRAND, url: SITE_URL, logo: `${SITE_URL}/icon-512.png`,
+  email: 'ConnectMDALamin@gmail.com', sameAs: [GITHUB],
+};
+export const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND, url: SITE_URL, inLanguage: 'en' };
+export const appLd = {
+  '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: BRAND, url: SITE_URL, applicationCategory: 'FinanceApplication', operatingSystem: 'Web, Android, iOS (browser)',
+  description: DEFAULT_DESC, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', description: '7-day free trial' },
+};
+export const faqLd = (items: { q: string; a: string }[]) => ({
+  '@context': 'https://schema.org', '@type': 'FAQPage',
+  mainEntity: items.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+});
+export const crumbsLd = (items: [string, string][]) => ({
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE_URL + path })),
+});

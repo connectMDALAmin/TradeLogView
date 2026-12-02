@@ -1,0 +1,18 @@
+import type { MetadataRoute } from 'next';
+import { GUIDES } from '@/lib/guides';
+import { LANDINGS } from '@/lib/landings';
+import { SITE_URL } from '@/lib/seo';
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date();
+  const page = (path: string, priority: number, freq: 'weekly' | 'monthly' | 'yearly' = 'monthly', lastModified: Date = now) => ({ url: SITE_URL + path, lastModified, changeFrequency: freq, priority });
+  return [
+    page('', 1, 'weekly'),
+    ...LANDINGS.map((l) => page('/' + l.slug, 0.9)),
+    page('/guides', 0.8, 'weekly'),
+    ...GUIDES.map((g) => page('/guides/' + g.slug, 0.7, 'monthly', new Date(g.date + 'T00:00:00Z'))),
+    page('/signup', 0.6),
+    page('/developer', 0.5),
+    page('/terms', 0.2, 'yearly'), page('/privacy', 0.2, 'yearly'), page('/license', 0.2, 'yearly'),
+  ];
+}
