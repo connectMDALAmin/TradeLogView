@@ -372,7 +372,7 @@ function AdminErrors() {
         {groups.sort((a, b) => b.items[0].at - a.items[0].at).map((g) => <Fragment key={g.msg}>
           <tr><td style={{ maxWidth: 380, wordBreak: 'break-word' }}><b>{g.msg}</b></td><td className="n">{g.items.length}</td><td>{fdt(new Date(g.items[0].at).toISOString())}</td><td className="mute small">{[...new Set(g.items.map((e) => e.url))].slice(0, 3).join(', ')}</td>
             <td><span className="mact"><button className="btn sm" onClick={() => setOpen(open === g.msg ? null : g.msg)}>{open === g.msg ? 'Hide' : 'Details'}</button><button className="btn sm" onClick={() => clear(g.items)}>Fixed</button></span></td></tr>
-          {open === g.msg && <tr><td colSpan={5}><div className="mute small">Version {g.items[0].v} · {g.items[0].where} · {deviceOf(g.items[0].ua)} · {g.items.filter((e) => e.uid).length} signed-in reports</div><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 260, overflow: 'auto', background: 'var(--panel2)', padding: 10, borderRadius: 10 }}>{g.items[0].stack || 'No stack trace'}</pre></td></tr>}
+          {open === g.msg && <tr><td colSpan={5}><div className="mute small">Version {g.items[0].v} · {g.items[0].where} · {(({ device, os, browser }) => `${browser} on ${os} (${device})`)(deviceOf(g.items[0].ua))} · {g.items.filter((e) => e.uid).length} signed-in reports</div><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 260, overflow: 'auto', background: 'var(--panel2)', padding: 10, borderRadius: 10 }}>{g.items[0].stack || 'No stack trace'}</pre></td></tr>}
         </Fragment>)}
       </tbody></table></div>}
     </div>
