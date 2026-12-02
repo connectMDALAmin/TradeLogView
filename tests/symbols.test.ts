@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { baseSymbol, findSym, usesLots } from '../lib/symbols';
+import { riskOf } from '../lib/tags';
+import { ipBlocked } from '../lib/security';
+import { CHECKLIST, TIPS, TOUR } from '../lib/guide';
+import { GT } from '../lib/guide-i18n';
+
+test('broker suffixes are stripped for charts', () => {
+  assert.equal(baseSymbol('XAUUSDm'), 'XAUUSD');
+  assert.equal(baseSymbol('EURUSD.pro'), 'EURUSD');
+  assert.ok(findSym('XAUUSD'));
+  assert.equal(usesLots('EURUSD'), true);
+});
+
+test('R-multiple from stop loss', () => {
+  const r = riskOf({ side: 'long', entry: 100, exit: 110, sl: 95, tp: 115, pnl: 10, qty: 1, symbol: 'ZZZ' } as any);
+  assert.equal(r.risk, 5); assert.equal(r.planned, 3); assert.equal(r.r, 2);
+  assert.equal(riskOf({ side: 'long', entry: 1, exit: 2, pnl: 1 } as any).r, null);
+});
+
+test('IP block list supports wildcards', () => {
+  assert.equal(ipBlocked('10.0.0.5', ['10.0.*']), true);
+  assert.equal(ipBlocked('10.1.0.5', ['10.0.*']), false);
+});
+
+test('onboarding content: checklist logic and Bangla translations are complete', () => {
+  const ctx = { trades: [{ setup: 'Breakout', reviewed: true }] as any, journal: {}, playbooks: [], refs: [] };
+  assert.deepEqual(CHECKLIST.filter((c) => c.done(ctx)).map((c) => c.k), ['trades', 'tag', 'review']);
+  const need = [...TOUR.flatMap((s) => [s.title, s.body]), ...CHECKLIST.map((c) => c.label), ...Object.values(TIPS).flat()];
+  const missing = need.filter((s) => !GT.bn[s]);
+  assert.deepEqual(missing, []);
+});

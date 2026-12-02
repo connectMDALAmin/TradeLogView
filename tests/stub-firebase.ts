@@ -1,0 +1,4 @@
+// Tests never talk to Firebase: every SDK function used by lib/ is a harmless stub.
+const noop = (..._a: unknown[]): any => ({});
+export const initializeApp = noop, getApps = () => [], getApp = noop, getAuth = noop, getFirestore = noop;
+export const doc = noop, getDoc = async () => ({ exists: () => false, data: () => ({}) }), setDoc = async () => {}, updateDoc = async () => {};
