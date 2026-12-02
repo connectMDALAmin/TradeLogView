@@ -23,10 +23,10 @@ service cloud.firestore {
             || (request.resource.data.sub.plan == 'pro' && request.resource.data.refBy is string
                 && exists(/databases/$(database)/documents/refcodes/$(request.resource.data.refBy))))
         && request.resource.data.sub.endMs <= request.time.toMillis() + 31 * 86400000
-        // The sign-up time must be real (it decides whether email verification applies), and only admins can mark an email verified.
+        // New accounts cannot claim to be older than the email-verification start (2 Dec 2026 08:00 UTC),
+        // and only admins can mark an email verified. (No tight clock check: phones with a wrong clock must still sign up.)
         && request.resource.data.createdMs is number
-        && request.resource.data.createdMs > request.time.toMillis() - 600000
-        && request.resource.data.createdMs < request.time.toMillis() + 600000
+        && request.resource.data.createdMs >= 1796198400000
         && !('emailOk' in request.resource.data) && !('blocked' in request.resource.data);
       // Users may change only their name and account list. Role, plan and access are admin-only.
       allow update: if (signedIn() && request.auth.uid == uid

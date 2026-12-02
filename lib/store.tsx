@@ -1,4 +1,6 @@
 'use client';
+import { reportError } from './errors';
+import { VERIFY_FROM } from './verify';
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode, useCallback, useRef } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc, updateDoc, addDoc, query, where } from 'firebase/firestore';
@@ -26,7 +28,7 @@ type Ctx = {
   saveProfile: (p: Partial<Profile>) => Promise<void>; createRequest: (r: Record<string, unknown>) => Promise<void>;
   myRequests: () => Promise<any[]>;
   deleteAccountData: (account: string | null) => Promise<number>;
-  refs: Referral[]; refsReady: boolean;
+  refs: Referral[]; refsReady: boolean; profileErr: string;
   playbooks: Playbook[]; savePlaybook: (p: Playbook) => Promise<void>; deletePlaybook: (id: string) => Promise<void>;
 };
 const AppCtx = createContext<Ctx>(null as any);
@@ -56,7 +58,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   const [ready, setReady] = useState(initialDemo);
   const [user, setUser] = useState<User | null>(null);
   const [demo, setDemo] = useState(initialDemo);
-  const [profile, setProfile] = useState<Profile | null>(initialDemo ? demoProfile() : null);
+  const [profile, setProfile] = useState<Profile | null>(initialDemo ? demoProfile() : null); const [profileErr, setProfileErr] = useState('');
   const [config, setConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
   const [trades, setTrades] = useState<Trade[]>(() => (initialDemo ? sampleTrades() : []));
   const [tradesLoaded, setTradesLoaded] = useState(initialDemo);
@@ -95,14 +97,14 @@ export function AppProvider({ children, initialDemo = false }: { children: React
         if (!snap.exists()) {
           // Invite link: Pro for the configured number of days instead of the normal trial
           const rc = storedRef(); const owner = rc ? await resolveRef(rc) : null; const invited = !!(owner && owner !== u.uid);
-          const p: Profile = { uid: u.uid, name: u.displayName || (u.email || 'Trader').split('@')[0], email: u.email || '', role: 'user', sub: trialSub(cfgRef.current), accounts: [], provider: u.providerData.some((x) => x.providerId === 'google.com') ? 'google' : 'password', code: newCode(), createdMs: Date.now(), noTips: (() => { try { return sessionStorage.getItem('tlv.noTips') === '1'; } catch { return false; } })(), signupIp: net.ip, ipCountry: net.country, lastIp: net.ip, lastSeenMs: Date.now(), termsVersion: TERMS_VERSION, termsAcceptedMs: (() => { try { return +(sessionStorage.getItem('tlv.consent') || 0) || Date.now(); } catch { return Date.now(); } })() } as Profile;
+          const p: Profile = { uid: u.uid, name: u.displayName || (u.email || 'Trader').split('@')[0], email: u.email || '', role: 'user', sub: trialSub(cfgRef.current), accounts: [], provider: u.providerData.some((x) => x.providerId === 'google.com') ? 'google' : 'password', code: newCode(), createdMs: Math.max(Date.now(), VERIFY_FROM), noTips: (() => { try { return sessionStorage.getItem('tlv.noTips') === '1'; } catch { return false; } })(), signupIp: net.ip, ipCountry: net.country, lastIp: net.ip, lastSeenMs: Date.now(), termsVersion: TERMS_VERSION, termsAcceptedMs: (() => { try { return +(sessionStorage.getItem('tlv.consent') || 0) || Date.now(); } catch { return Date.now(); } })() } as Profile;
           if (invited) { p.sub = { plan: 'pro', via: 'trial', startMs: Date.now(), endMs: Date.now() + Math.min(MAX_REF_DAYS, cfgRef.current.ref.inviteDays) * DAY, lots: 0 }; p.refBy = rc as string; }
           await setDoc(ref, p);
           await claimCode(p.code as string, u.uid);
           if (invited) { try { await setDoc(doc(db, 'referrals', u.uid), { referrerUid: owner, code: rc, at: Date.now(), ip: net.ip, country: net.country, refereeName: p.name, qualifiedAt: null, days: Math.min(MAX_REF_DAYS, cfgRef.current.ref.rewardDays) }); } catch (e) { console.warn('referral', e); } }
           clearRef();
         }
-      } catch (e) { console.error('profile', e); }
+      } catch (e) { console.error('profile', e); reportError(e, 'profile-setup'); setProfileErr((e as any)?.code || (e as any)?.message || 'error'); }
       logSignIn(u.uid, net, { email: u.email || '', name: u.displayName || (u.email || '').split('@')[0], isNew });
       unsubProfile = onSnapshot(ref, (s) => { if (s.exists()) setProfile({ ...(s.data() as Profile), uid: u.uid }); setReady(true); }, () => setReady(true));
       loadData(u.uid);
@@ -257,7 +259,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   }, [trades, range, acct, custom]);
 
   return (
-    <AppCtx.Provider value={{ ready, user, demo, profile: profileX, config, refs, refsReady, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
+    <AppCtx.Provider value={{ ready, user, demo, profile: profileX, profileErr, config, refs, refsReady, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
       {children}
     </AppCtx.Provider>
   );

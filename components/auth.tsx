@@ -1,4 +1,5 @@
 'use client';
+import { CONTACT_EMAIL } from '@/lib/plans';
 import { daysText } from '@/lib/plans';
 import { useEffect, useState } from 'react';
 import { rememberRef, storedRef } from '@/lib/referral';
@@ -32,7 +33,7 @@ const Eye = ({ off }: { off: boolean }) => (<svg width="20" height="20" viewBox=
 
 export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const lg = mode === 'login'; const { t } = useT(); const router = useRouter(); const demo = useDemo(); const toast = useToast();
-  const { user, profile, config } = useApp();
+  const { user, profile, config, profileErr, logout } = useApp();
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [show, setShow] = useState(false);
   const [inv, setInv] = useState<string | null>(null);
   useEffect(() => { const q = new URLSearchParams(location.search).get('ref'); if (q && /^[A-Za-z0-9-]{4,20}$/.test(q)) rememberRef(q); setInv(storedRef()); }, []);
@@ -41,6 +42,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const ipOk = async () => { try { const [r, s] = await Promise.all([fetch('/api/ip', { cache: 'no-store' }).then((x) => x.json()), getDoc(doc(db, 'config', 'security'))]); return !(s.exists() && ipBlocked(r.ip, ((s.data() as any).ips || []))); } catch { return true; } };
   const [noTips, setNoTips] = useState(false); const [agree, setAgree] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   useEffect(() => { if (user && profile) router.replace(profile.role === 'admin' ? '/app/admin' : '/app'); }, [user, profile, router]);
+  useEffect(() => { if (profileErr) setBusy(false); }, [profileErr]);
   const fail = (e: any) => { setErr(ERR[e?.code] || e?.message || 'Something went wrong.'); setBusy(false); };
   const ok = RULES.every(([, f]) => f(pw));
   const remember = () => { try { sessionStorage.setItem('tlv.noTips', noTips ? '1' : '0'); sessionStorage.setItem('tlv.consent', String(Date.now())); } catch {} };
@@ -77,6 +79,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           {!lg && <ul className="arules">{RULES.map(([l, f]) => { const y = f(pw); return <li key={l} className={y ? 'ok' : ''}><span aria-hidden="true">{y ? '✓' : '•'}</span>{l}</li>; })}</ul>}
           {lg && <div style={{ textAlign: 'right', margin: '-4px 0 12px' }}><button type="button" className="linkbtn small alink" onClick={reset}>Forgot password?</button></div>}
           {err && <p className="err" role="alert" style={{ margin: '0 0 10px' }}>{err}</p>}
+          {user && !profile && profileErr && <div className="err" role="alert" style={{ margin: '0 0 10px' }}>We couldn’t finish setting up your account. Check that your device’s date and time are correct and turn off any ad blocker for this site, then try again. If it still fails, email {CONTACT_EMAIL}.<div style={{ display: 'flex', gap: 8, marginTop: 8 }}><button type="button" className="btn sm" onClick={() => location.reload()}>Try again</button><button type="button" className="btn sm" onClick={() => logout()}>Use another account</button></div></div>}
           {!lg && <SlideCaptcha onChange={setHuman} />}
           {!lg && <div className="aconsent">
             <label className="achk"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /><span>I am 18 or older and I agree to the <Link href="/terms" target="_blank">Terms and Conditions</Link> and <Link href="/privacy" target="_blank">Privacy Policy</Link>, including the recording of my IP address for security. I understand this is not financial advice.</span></label>
