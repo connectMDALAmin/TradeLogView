@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512"><defs>
+  <linearGradient id="ringi" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#FFA24C"/><stop offset=".38" stop-color="#2FB4FF"/><stop offset=".7" stop-color="#9B5CFF"/><stop offset="1" stop-color="#FF3D9A"/>
+  </linearGradient>
+  <linearGradient id="bodyi" x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#24272F"/><stop offset="1" stop-color="#101217"/></linearGradient>
+  <linearGradient id="metali" x1="16" y1="18" x2="50" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8D9099"/><stop offset=".55" stop-color="#D9DBE0"/><stop offset="1" stop-color="#F4F5F7"/></linearGradient>
+  <filter id="bluri" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2"/></filter>
+</defs><rect x="8" y="8" width="48" height="48" rx="13" fill="none" stroke="url(#ringi)" stroke-width="3.4" filter="url(#bluri)" opacity=".95"/><rect x="8" y="8" width="48" height="48" rx="13" fill="url(#bodyi)"/>
+<rect x="8.6" y="8.6" width="46.8" height="46.8" rx="12.4" fill="none" stroke="url(#ringi)" stroke-width="1.2"/><path d="M22.5 14.5h14.2l8.8 8.8v23.2a4 4 0 0 1-4 4h-19a4 4 0 0 1-4-4v-28a4 4 0 0 1 4-4z" fill="url(#metali)"/>
+<path d="M36.7 14.5v6.8a2 2 0 0 0 2 2h6.8" fill="#B9BCC4"/>
+<path d="M14.5 43.5L27 31.5l8 6.5L49.5 22.5" fill="none" stroke="#14161B" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="27" cy="31.5" r="3.6" fill="#14161B"/><circle cx="35" cy="38" r="3.6" fill="#14161B"/></svg>

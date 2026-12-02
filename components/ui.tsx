@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, ReactNode } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { ICON } from './icons';
@@ -11,17 +11,27 @@ export const Ico = ({ k, c = 'ico' }: { k: string; c?: string }) => (
   <svg className={c} viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[k] || ''} /></svg>
 );
 
-export const LogoMark = ({ size = 30 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" style={{ flex: 'none' }}>
-    <rect width="32" height="32" rx="8.5" fill="#0b7a62" />
-    <path d="M32 8.5V23.5A8.5 8.5 0 0 1 23.5 32H8.5L32 8.5z" fill="#00463c" opacity=".55" />
-    <path d="M8.5 11v9.5M12.8 14v7" stroke="#e6f5c8" strokeWidth="2.6" strokeLinecap="round" />
-    <path d="M15.8 15.2l3.4 5.6 5.9-11.3" fill="none" stroke="#fff" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="25.2" cy="8.6" r="2.3" fill="#ff6f59" />
-  </svg>
-);
-export const Wordmark = ({ name = 'TradeLogView' }: { name?: string }) =>
-  name === 'TradeLogView' ? <span>TradeLog<span className="wv">View</span></span> : <span>{name}</span>;
+export function LogoMark({ size = 30, glow = true }: { size?: number; glow?: boolean }) {
+  const u = useId().replace(/[^a-zA-Z0-9]/g, '');
+  return (
+    <svg width={size} height={size} viewBox="4 4 56 56" aria-hidden="true" style={{ flex: 'none', overflow: 'visible' }} className="lmark">
+      <defs>
+        <linearGradient id={'r' + u} x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#FFA24C" /><stop offset=".38" stopColor="#2FB4FF" /><stop offset=".7" stopColor="#9B5CFF" /><stop offset="1" stopColor="#FF3D9A" /></linearGradient>
+        <linearGradient id={'b' + u} x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#24272F" /><stop offset="1" stopColor="#101217" /></linearGradient>
+        <linearGradient id={'m' + u} x1="16" y1="18" x2="50" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#8D9099" /><stop offset=".55" stopColor="#D9DBE0" /><stop offset="1" stopColor="#F4F5F7" /></linearGradient>
+        <filter id={'g' + u} x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2" /></filter>
+      </defs>
+      {glow && <rect x="8" y="8" width="48" height="48" rx="13" fill="none" stroke={`url(#r${u})`} strokeWidth="3.4" filter={`url(#g${u})`} opacity=".9" />}
+      <rect x="8" y="8" width="48" height="48" rx="13" fill={`url(#b${u})`} />
+      <rect x="8.6" y="8.6" width="46.8" height="46.8" rx="12.4" fill="none" stroke={`url(#r${u})`} strokeWidth="1.2" />
+      <path d="M22.5 14.5h14.2l8.8 8.8v23.2a4 4 0 0 1-4 4h-19a4 4 0 0 1-4-4v-28a4 4 0 0 1 4-4z" fill={`url(#m${u})`} />
+      <path d="M36.7 14.5v6.8a2 2 0 0 0 2 2h6.8" fill="#B9BCC4" />
+      <path d="M14.5 43.5L27 31.5l8 6.5L49.5 22.5" fill="none" stroke="#14161B" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="27" cy="31.5" r="3.6" fill="#14161B" /><circle cx="35" cy="38" r="3.6" fill="#14161B" />
+    </svg>
+  );
+}
+export const Wordmark = ({ name = 'TradeLogView' }: { name?: string }) => <span className="wm">{name}</span>;
 export const Logo = ({ href = '/', name }: { href?: string; name?: string }) => (
   <Link className="logo" href={href}><LogoMark /><Wordmark name={name} /></Link>
 );

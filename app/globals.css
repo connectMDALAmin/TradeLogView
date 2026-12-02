@@ -761,3 +761,7 @@ footer{flex-wrap:wrap}
 .plang .ico{width:18px;height:18px;color:var(--mute);flex:none}.plang select{flex:1;min-height:36px}
 .mtop{z-index:55}
 @media(max-width:900px){.app.v2{align-content:start;grid-template-rows:auto 1fr}.app.v2 .top .tctl{display:flex;flex-wrap:wrap}.app.v2 .top .tctl>select,.app.v2 .top .tctl .crange{flex:1 1 45%}.mtop .pdrop{position:fixed;top:64px;right:10px;left:auto;max-width:calc(100vw - 20px)}}
+/* ---- brand v2 ---- */
+.wm{font-family:var(--font-brand),Poppins,var(--font-tight),sans-serif;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.logo .wm,.nav2 .nlogo .wm,.alogo .wm{color:var(--ink)}
+.wv{color:inherit}
