@@ -4,6 +4,7 @@ import { PublicShell } from '@/components/public';
 import { useApp } from '@/lib/store';
 import { useT } from '@/lib/i18n';
 import { initials } from '@/lib/format';
+import { CONTACT_EMAIL } from '@/lib/plans';
 
 const REPO = 'https://github.com/connectMDALAmin/TradeLogView';
 const safeUrl = (u: string) => (/^https?:\/\/[^\s"<>]+$/i.test(u || '') ? u : '');
@@ -49,7 +50,7 @@ export default function Developer() {
 
         <h2 style={{ margin: '42px 0 14px' }}>{t('How it works')}</h2>
         <div className="steps">{STEPS.map(([h, p], i) => <div key={h}><b>{i + 1}</b><h3>{t(h)}</h3><p className="mute" style={{ margin: '6px 0 0' }}>{t(p)}</p></div>)}</div>
-        <p className="mute small" style={{ marginTop: 12 }}>{t('After your PR is merged, open a support ticket with your GitHub username and the PR link to activate lifetime Ultra.')}</p>
+        <p className="mute small" style={{ marginTop: 12 }}>{t('After your PR is merged, open a support ticket with your GitHub username and the PR link to activate lifetime Ultra.')} Questions: <a href={'mailto:' + CONTACT_EMAIL}>{CONTACT_EMAIL}</a></p>
 
         <h2 style={{ margin: '42px 0 14px' }}>{t('What we need help with')}</h2>
         <div className="wanted">{WANTED.map(([h, p]) => <div className="card" key={h}><b>{t(h)}</b><p className="mute small" style={{ margin: '4px 0 0' }}>{t(p)}</p></div>)}</div>
@@ -77,7 +78,7 @@ export default function Developer() {
             <h3 style={{ margin: 0 }}>{d.name}</h3>{d.role && <p className="mute" style={{ margin: '4px 0 12px' }}>{d.role}</p>}
             {d.bio && <p style={{ whiteSpace: 'pre-line' }}>{d.bio}</p>}
             {links.length > 0 && <div className="chips">{links.map((x) => <a key={x[0]} className="chip" href={x[1]} target="_blank" rel="noopener noreferrer">{x[0]}</a>)}</div>}
-            {d.email && <p className="small" style={{ margin: '12px 0 0' }}>Email: <b>{d.email}</b></p>}
+            <p className="small" style={{ margin: '12px 0 0' }}>Email: <a href={'mailto:' + CONTACT_EMAIL}><b>{CONTACT_EMAIL}</b></a></p>
           </div></div>}
         <p className="mute small" style={{ marginTop: 22 }}>The code is source-available under the <Link href="/license">TradeLogView Community License</Link>: you can read it, run it locally to develop, and send pull requests, but please don’t host your own copy — there is one free, official site for everyone.</p>
       </div></section>

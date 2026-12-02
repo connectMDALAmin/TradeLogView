@@ -43,6 +43,10 @@ Look for issues labelled **good first issue** or **help wanted**, or open a new 
 2. Open a **support ticket** (topic: *Other*) with your GitHub username and the PR link.
 3. We turn on **lifetime Ultra** for your account and add you to the **Developer** page.
 
+## Contact
+
+Questions about contributing: **ConnectMDALamin@gmail.com** or a GitHub issue.
+
 ## Rules
 
 - Be respectful. No harassment or spam.

@@ -25,6 +25,8 @@ export type Contributor = { name: string; github: string; role: string; work: st
 export type Sub = { plan: string; via: 'trial' | 'paid' | 'ib' | 'admin'; startMs: number; endMs: number; lots?: number; broker?: string; acct?: string; renewals?: number };
 export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin'; sub: Sub; accounts: string[]; code?: string; createdMs?: number; tagCats?: import('./tags').TagCat[]; checklist?: string[]; noTips?: boolean; signupIp?: string; lastIp?: string; ipCountry?: string; lastSeenMs?: number; termsVersion?: string; termsAcceptedMs?: number };
 
+/** Official contact email used everywhere on the site. */
+export const CONTACT_EMAIL = 'ConnectMDALamin@gmail.com';
 export const ERC20_ADDR = '0xd03909B55Cb2d3eD64D1A92F861888234e3213a3';
 
 export const DEFAULT_CONFIG: SiteConfig = {
@@ -54,7 +56,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
       { q: 'What is the IB partner option?', a: 'If your trading account is under our partner code and you trade the monthly lot target, you get Pro or Ultra free. We never ask for your trading password.' },
       { q: 'Who can see my data?', a: 'Only you. Your trades are stored in your own account and protected by database security rules.' },
     ],
-    dev: { name: '', role: '', bio: '', email: '', website: '', github: '', linkedin: '' },
+    dev: { name: '', role: '', bio: '', email: CONTACT_EMAIL, website: '', github: '', linkedin: '' },
     contributors: [
       { name: 'Your name here', github: '', role: 'Broker import', work: 'Added a CSV importer for a new broker', example: true },
       { name: 'Your name here', github: '', role: 'Translation', work: 'Improved the Bangla translation', example: true },
@@ -71,7 +73,7 @@ const OLD: Record<string, string> = {
 };
 function migrateCms(c: SiteConfig['cms']): SiteConfig['cms'] {
   const hero = { ...c.hero, title: OLD[c.hero.title] || c.hero.title, sub: c.hero.sub.replace(/\s*Free to self-host\.?/i, ' Free to use, built by the trading community.') };
-  return { ...c, hero, footer: OLD[c.footer] || c.footer, faq: c.faq.map((f) => ({ ...f, a: f.a.replace(/Free to self-host\.?/i, '').trim() })) };
+  return { ...c, dev: { ...c.dev, email: CONTACT_EMAIL }, hero, footer: OLD[c.footer] || c.footer, faq: c.faq.map((f) => ({ ...f, a: f.a.replace(/Free to self-host\.?/i, '').trim() })) };
 }
 
 export function mergeConfig(c: Partial<SiteConfig> | null | undefined): SiteConfig {

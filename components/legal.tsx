@@ -2,13 +2,14 @@
 import Link from 'next/link';
 import { PublicShell } from './public';
 import { useApp } from '@/lib/store';
+import { CONTACT_EMAIL } from '@/lib/plans';
 import { LEGAL_UPDATED, Section, terms, privacy, license } from '@/lib/legal';
 
 const DOCS = { terms: ['Terms and Conditions', terms], privacy: ['Privacy Policy', privacy], license: ['Copyright and License', license] } as const;
 
 export function Legal({ doc }: { doc: keyof typeof DOCS }) {
   const { config } = useApp(); const c = config.cms;
-  const ctx = { site: c.siteName || 'TradeLogView', owner: c.dev.name || `the ${c.siteName || 'TradeLogView'} team`, email: c.dev.email };
+  const ctx = { site: c.siteName || 'TradeLogView', owner: c.dev.name || `the ${c.siteName || 'TradeLogView'} team`, email: CONTACT_EMAIL };
   const [title, fn] = DOCS[doc]; const secs: Section[] = fn(ctx);
   return (<PublicShell><section className="band"><div className="wrap legal">
     <nav className="legalnav">{(Object.keys(DOCS) as (keyof typeof DOCS)[]).map((k) => <Link key={k} href={'/' + k} className={k === doc ? 'on' : ''}>{DOCS[k][0]}</Link>)}</nav>

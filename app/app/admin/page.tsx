@@ -165,7 +165,7 @@ function SiteEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Pr
         <div className="chk"><input type="checkbox" id="su" checked={signup} onChange={(e) => setSignup(e.target.checked)} /><label htmlFor="su">Allow new sign-ups</label></div>
       </div>
       <div className="card"><h3>Developer info<span className="mute small">Shown on the Developer page</span></h3>
-        {(['name', 'role', 'email', 'website', 'github', 'linkedin'] as const).map((k) => <label className="f" key={k}>{k[0].toUpperCase() + k.slice(1)}<input value={c.dev[k]} onChange={(e) => dv(k, e.target.value)} /></label>)}
+        {(['name', 'role', 'website', 'github', 'linkedin'] as const).map((k) => <label className="f" key={k}>{k[0].toUpperCase() + k.slice(1)}<input value={c.dev[k]} onChange={(e) => dv(k, e.target.value)} /></label>)}
         <label className="f">Bio<textarea value={c.dev.bio} onChange={(e) => dv('bio', e.target.value)} /></label>
       </div>
     </div>

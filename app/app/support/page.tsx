@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import { useTickets, createTicket, TICKET_CATS } from '@/lib/tickets';
 import { fdt } from '@/lib/format';
+import { CONTACT_EMAIL } from '@/lib/plans';
 import { TicketThread, StatusTag } from '@/components/tickets';
 import { useToast } from '@/components/ui';
 
@@ -23,7 +24,7 @@ export default function Support() {
   if (cur && profile) return <TicketThread t={cur} asAdmin={false} me={profile.name} onBack={() => setOpen(null)} />;
   return (<>
     <div className="card" style={{ marginBottom: 14, display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-      <div><h3 style={{ margin: 0 }}>Need help?</h3><p className="mute small" style={{ margin: '4px 0 0' }}>Open a ticket and our team replies here. You also see the reply as a badge on Support in the menu.{config.cms.dev.email ? <> Email: <b>{config.cms.dev.email}</b></> : null}</p></div>
+      <div><h3 style={{ margin: 0 }}>Need help?</h3><p className="mute small" style={{ margin: '4px 0 0' }}>Open a ticket and our team replies here. You also see the reply as a badge on Support in the menu.{' '}Email: <a href={'mailto:' + CONTACT_EMAIL}><b>{CONTACT_EMAIL}</b></a></p></div>
       <button className="btn pri" onClick={() => setForm(!form)}>{form ? 'Cancel' : '+ New ticket'}</button>
     </div>
     {form && <form className="card" onSubmit={submit} style={{ marginBottom: 14 }}>

@@ -58,4 +58,6 @@ TradeLogView is **source-available** under the [TradeLogView Community License](
 - The TradeLogView name and logo are reserved — see [TRADEMARK.md](TRADEMARK.md).
 - Users of the official site are covered by its Terms and Conditions (`/terms`) and Privacy Policy (`/privacy`).
 
+Contact: **ConnectMDALamin@gmail.com**
+
 Not financial advice. Trading carries a high risk of loss.
