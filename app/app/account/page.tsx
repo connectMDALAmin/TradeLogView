@@ -1,4 +1,5 @@
 'use client';
+import { downloadCSV, downloadJSON } from '@/lib/backup';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/store';
 import { Modal, useToast } from '@/components/ui';
@@ -8,7 +9,7 @@ import { planOf, lim } from '@/lib/plans';
 import Link from 'next/link';
 
 export default function Account() {
-  const { profile, saveProfile, trades, user, demo, deleteAccountData, config } = useApp(); const toast = useToast();
+  const { profile, saveProfile, trades, user, demo, deleteAccountData, config, journal, playbooks, imports } = useApp(); const toast = useToast();
   const [del, setDel] = useState<string | null | undefined>(undefined); const [word, setWord] = useState(''); const [busy, setBusy] = useState(false);
   const [name, setName] = useState(''); const [accts, setAccts] = useState<string[]>([]); const [na, setNa] = useState('');
   useEffect(() => { if (profile) { setName(profile.name); setAccts(profile.accounts || ['Main']); } }, [profile]);
@@ -34,7 +35,11 @@ export default function Account() {
         <div className="facts" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
           <div><span>Trades</span><b>{trades.length.toLocaleString()}</b></div><div><span>Member since</span><b>{profile.createdMs ? fdate(profile.createdMs) : '—'}</b></div>
           <div><span>Referral code</span><b className="code">{profile.code || '—'}</b></div><div><span>Sign-in</span><b>{demo ? 'Demo' : user?.providerData[0]?.providerId === 'google.com' ? 'Google' : 'Email'}</b></div></div>
-        <p className="mute small">Your trades are stored in your own private space and protected by database security rules. Export them any time from the Trades page.</p>
+        <p className="mute small">Your trades are stored in your own private space and protected by database security rules. Download a copy now and then as your own backup.</p>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <button type="button" className="btn sm" disabled={!trades.length} onClick={() => downloadCSV(trades, `tradelogview-trades-${new Date().toISOString().slice(0, 10)}.csv`)}>Download trades (CSV)</button>
+          <button type="button" className="btn sm" onClick={() => downloadJSON({ exportedAt: new Date().toISOString(), profile: { name: profile.name, email: profile.email, accounts: profile.accounts, tagCats: profile.tagCats, checklist: profile.checklist }, trades, journal, playbooks: demo ? [] : playbooks, imports }, `tradelogview-backup-${new Date().toISOString().slice(0, 10)}.json`)}>Download my data (full backup)</button>
+        </div>
       </div>
       <TagSettings />
       <div className="card"><h3>Delete trading data</h3>

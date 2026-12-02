@@ -75,6 +75,18 @@ service cloud.firestore {
     }
 
     // Sign-in / sign-up log for the admin user log. Users add their own entries; only admins read them.
+    match /errorLog/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['msg', 'stack', 'url', 'ua', 'uid', 'at', 'where', 'v'])
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && request.resource.data.stack is string && request.resource.data.stack.size() <= 1500
+        && request.resource.data.url is string && request.resource.data.url.size() <= 200
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 200
+        && request.resource.data.where is string && request.resource.data.where.size() <= 40
+        && request.resource.data.v is string && request.resource.data.v.size() <= 12 && request.resource.data.at is number
+        && (request.resource.data.uid == '' || (signedIn() && request.resource.data.uid == request.auth.uid));
+      allow read, delete: if isAdmin();
+    }
+
     match /loginLog/{id} {
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
       allow read, update, delete: if isAdmin();

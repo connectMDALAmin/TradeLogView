@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 
 // Firebase web config is public by design; access is protected by Firestore security rules.
 const firebaseConfig = {
@@ -15,3 +16,13 @@ const firebaseConfig = {
 export const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+// Bot protection: Firebase App Check with reCAPTCHA v3. Turns on when NEXT_PUBLIC_RECAPTCHA_KEY is set in Vercel.
+// Real browsers get a token automatically; scripts and bots without one are refused once App Check is enforced in Firebase.
+const RECAPTCHA_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_KEY;
+if (typeof window !== 'undefined' && RECAPTCHA_KEY) {
+  try {
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true });
+  } catch (e) { console.warn('App Check', e); }
+}

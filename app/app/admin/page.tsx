@@ -1,6 +1,8 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
-import { collection, doc, getDocs, setDoc, updateDoc, query, orderBy, limit } from 'firebase/firestore';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { collection, doc, getDocs, setDoc, updateDoc, deleteDoc, query, orderBy, limit } from 'firebase/firestore';
+import type { ErrorRec } from '@/lib/errors';
+import { downloadJSON } from '@/lib/backup';
 import { db } from '@/lib/firebase';
 import { useApp, clean } from '@/lib/store';
 import { access, Profile, SiteConfig, Sub, Plan, VIA } from '@/lib/plans';
@@ -14,7 +16,7 @@ import { flag, countryName, deviceOf, ipBlocked } from '@/lib/security';
 import { TicketThread, StatusTag } from '@/components/tickets';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
-const TABS = [['req', 'Requests'], ['support', 'Support'], ['refs', 'Referrals'], ['log', 'User log'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment & IB'], ['site', 'Site content']] as const;
+const TABS = [['req', 'Requests'], ['support', 'Support'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment & IB'], ['site', 'Site content']] as const;
 
 function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
   const a = access(u), n = Date.now(), keep = u.sub || ({} as Sub);
@@ -85,6 +87,8 @@ export default function Admin() {
         : <p className="empty">No requests yet.</p>}</div>}
 
     {tab === 'log' && <UserLog users={users} onAct={act} me={me} />}
+    {tab === 'errors' && <AdminErrors />}
+    {tab === 'backup' && <AdminBackup users={users} config={config} />}
     {tab === 'refs' && <AdminRefs users={users} onAct={act} />}
     {tab === 'support' && <AdminSupport me={profile.name} uid={profile.uid} />}
     {tab === 'members' && <Members users={users} config={config} onAct={act} me={profile.uid} meName={me} reqs={reqs} />}
@@ -342,4 +346,55 @@ function LoginList({ uid }: { uid: string }) {
   const [l, setL] = useState<any[]>([]);
   useEffect(() => { getDocs(query(collection(db, 'users', uid, 'logins'), orderBy('at', 'desc'), limit(20))).then((s) => { const o: any[] = []; s.forEach((d) => o.push(d.data())); setL(o); }).catch(() => setL([])); }, [uid]);
   return l.length ? <div className="tlist">{l.map((x, i) => { const d = deviceOf(x.ua); return <div key={i} className="trow" style={{ cursor: 'default' }}><span className="tsub"><b>{fdt(x.at)}</b><span className="mute small">{x.ip} · {flag(x.country)} {countryName(x.country)}{x.city ? ', ' + x.city : ''} · {d.device} {d.os} {d.browser}</span></span></div>; })}</div> : <p className="empty">No logins recorded.</p>;
+}
+
+/* Errors users hit in their browser (reported automatically). Grouped by message. */
+function AdminErrors() {
+  const toast = useToast(); const [list, setList] = useState<ErrorRec[] | null>(null); const [open, setOpen] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    try { const q = await getDocs(query(collection(db, 'errorLog'), orderBy('at', 'desc'), limit(300))); setList(q.docs.map((d) => ({ ...(d.data() as ErrorRec), id: d.id }))); }
+    catch (e: any) { setList([]); toast('Could not load errors: ' + (e?.code || e?.message || e)); }
+  }, [toast]);
+  useEffect(() => { load(); }, [load]);
+  if (!list) return <div className="card"><p className="mute">Loading errors…</p></div>;
+  const groups = Object.values(list.reduce((m, e) => { (m[e.msg] ||= { msg: e.msg, items: [] as ErrorRec[] }).items.push(e); return m; }, {} as Record<string, { msg: string; items: ErrorRec[] }>));
+  const day = list.filter((e) => e.at > Date.now() - DAY).length, users = new Set(list.filter((e) => e.uid).map((e) => e.uid)).size;
+  const clear = async (items: ErrorRec[]) => { await Promise.all(items.map((e) => deleteDoc(doc(db, 'errorLog', e.id as string)).catch(() => {}))); toast(`Removed ${items.length} error${items.length === 1 ? '' : 's'}`); load(); };
+  return (<>
+    <div className="kpis" style={{ marginBottom: 14 }}>
+      <div className="kpi"><span>Last 24 hours</span><b>{day}</b><small>errors reported</small></div>
+      <div className="kpi"><span>Different errors</span><b>{groups.length}</b><small>in the last {list.length} reports</small></div>
+      <div className="kpi"><span>Users affected</span><b>{users}</b><small>signed-in users</small></div>
+    </div>
+    <div className="card"><h3>Errors<span style={{ display: 'flex', gap: 8 }}><button className="btn sm" onClick={load}>Refresh</button>{list.length > 0 && <button className="btn sm" onClick={() => { if (confirm('Remove all ' + list.length + ' error reports?')) clear(list); }}>Clear all</button>}</span></h3>
+      {!groups.length ? <p className="empty">No errors reported. When a user’s browser hits an error, it shows up here automatically.</p> :
+      <div className="scroll"><table className="stack"><thead><tr><th>Error</th><th className="n">Times</th><th>Last seen</th><th>Pages</th><th /></tr></thead><tbody>
+        {groups.sort((a, b) => b.items[0].at - a.items[0].at).map((g) => <Fragment key={g.msg}>
+          <tr><td style={{ maxWidth: 380, wordBreak: 'break-word' }}><b>{g.msg}</b></td><td className="n">{g.items.length}</td><td>{fdt(new Date(g.items[0].at).toISOString())}</td><td className="mute small">{[...new Set(g.items.map((e) => e.url))].slice(0, 3).join(', ')}</td>
+            <td><span className="mact"><button className="btn sm" onClick={() => setOpen(open === g.msg ? null : g.msg)}>{open === g.msg ? 'Hide' : 'Details'}</button><button className="btn sm" onClick={() => clear(g.items)}>Fixed</button></span></td></tr>
+          {open === g.msg && <tr><td colSpan={5}><div className="mute small">Version {g.items[0].v} · {g.items[0].where} · {deviceOf(g.items[0].ua)} · {g.items.filter((e) => e.uid).length} signed-in reports</div><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 260, overflow: 'auto', background: 'var(--panel2)', padding: 10, borderRadius: 10 }}>{g.items[0].stack || 'No stack trace'}</pre></td></tr>}
+        </Fragment>)}
+      </tbody></table></div>}
+    </div>
+  </>);
+}
+
+/* Download a backup of everything an admin can read. */
+function AdminBackup({ users, config }: { users: Profile[]; config: SiteConfig }) {
+  const toast = useToast(); const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const out: Record<string, unknown> = { exportedAt: new Date().toISOString(), config, users };
+      for (const c of ['requests', 'refcodes', 'referrals', 'accessLog', 'loginLog', 'tickets', 'errorLog']) {
+        try { const q = await getDocs(collection(db, c)); out[c] = q.docs.map((d) => ({ id: d.id, ...d.data() })); } catch { out[c] = 'not readable'; }
+      }
+      downloadJSON(out, `tradelogview-admin-backup-${new Date().toISOString().slice(0, 10)}.json`); toast('Backup downloaded');
+    } finally { setBusy(false); }
+  };
+  return (<div className="card"><h3>Backup</h3>
+    <p className="mute" style={{ marginTop: 0 }}>Download site settings, members, requests, referrals, access history, login log, support tickets and error log as one JSON file. Keep it somewhere safe, like Google Drive. Do this once a week.</p>
+    <button className="btn pri" onClick={run} disabled={busy}>{busy ? 'Preparing…' : 'Download admin backup'}</button>
+    <p className="mute small">Users’ trades and journals are private to each user, so they are not in this file. Each user can download their own data from Account → Download my data. A full automatic database backup needs Firebase’s paid Blaze plan.</p>
+  </div>);
 }

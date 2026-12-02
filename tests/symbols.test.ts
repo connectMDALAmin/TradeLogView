@@ -31,3 +31,12 @@ test('onboarding content: checklist logic and Bangla translations are complete',
   const missing = need.filter((s) => !GT.bn[s]);
   assert.deepEqual(missing, []);
 });
+
+import { tradesCSV } from '../lib/backup';
+test('trades CSV backup quotes commas and joins tag lists', () => {
+  const csv = tradesCSV([{ account: 'Main', symbol: 'EURUSD', side: 'long', qty: 1, entry: 1, exit: 2, openTime: 'a', closeTime: 'b', fees: 0, pnl: 1, notes: 'good, clean', mistakes: ['FOMO', 'Late entry'] } as any]);
+  const [head, row] = csv.split('\n');
+  assert.ok(head.startsWith('account,symbol,side'));
+  assert.ok(row.includes('"good, clean"'));
+  assert.ok(row.includes('"FOMO; Late entry"'));
+});

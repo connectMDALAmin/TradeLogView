@@ -10,7 +10,7 @@ rmSync(out, { recursive: true, force: true });
 const stub = './tests/stub-firebase.ts';
 await build({
   entryPoints: files, bundle: true, platform: 'node', format: 'esm', outdir: out, outExtension: { '.js': '.mjs' }, logLevel: 'error',
-  alias: { 'firebase/app': stub, 'firebase/auth': stub, 'firebase/firestore': stub }, external: ['node:*'],
+  alias: { 'firebase/app': stub, 'firebase/auth': stub, 'firebase/firestore': stub, 'firebase/app-check': stub }, external: ['node:*'],
 });
 const r = spawnSync(process.execPath, ['--test', ...files.map((f) => `${out}/${basename(f, '.ts')}.mjs`)], { stdio: 'inherit' });
 process.exit(r.status ?? 1);
