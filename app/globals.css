@@ -896,3 +896,17 @@ td[data-l="IB lots"] input{width:70px!important}
 .mlab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);padding:6px 10px 2px}
 .msep{height:1px;background:var(--line);margin:5px 4px}
 @media (max-width:900px){.mrow{grid-template-columns:1fr;gap:10px}.mact2{justify-content:flex-start}.mdrop{left:0;right:auto}}
+
+/* top strip with the language picker in the top-right corner */
+.topstrip{position:relative;display:flex;align-items:center;justify-content:flex-end;min-height:38px;padding:0 max(5vw,16px)}
+.topstrip.has-ann{background:var(--lime)}
+.topstrip .ann{flex:1;background:none!important;padding:9px 88px 9px 0}
+.lpick{position:absolute;right:max(5vw,16px);top:50%;transform:translateY(-50%);z-index:60}
+.lpbtn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:light-dark(rgb(255 255 255/.85),rgb(20 30 26/.85));color:var(--ink);font:600 12px/1 var(--font-inter),Inter,sans-serif;letter-spacing:.03em;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.lpbtn:hover{border-color:var(--brand2)}.lpbtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.topstrip.has-ann .lpbtn{background:rgb(255 255 255/.75);color:#123326;border-color:rgb(18 51 38/.18)}
+.lplist{position:absolute;right:0;top:calc(100% + 6px);list-style:none;margin:0;padding:5px;min-width:190px;max-height:min(70vh,380px);overflow:auto;border-radius:12px;background:light-dark(#fff,#13211b);border:1px solid var(--edge);box-shadow:0 18px 40px -12px rgb(0 0 0/.35)}
+.lplist button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.lplist button:hover{background:var(--panel2)}.lplist button.on{background:color-mix(in srgb,var(--brand2) 14%,transparent);font-weight:600}
+.lplist small{color:var(--mute);font-size:11px;letter-spacing:.04em}
+@media (max-width:640px){.topstrip .ann{padding-right:72px;font-size:13px;text-align:left}}

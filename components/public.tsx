@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
-import { LangSelect, useT } from '@/lib/i18n';
+import { LangPicker, useT } from '@/lib/i18n';
 import { Logo } from './ui';
 import { fillRef } from '@/lib/plans';
 import { ThemeToggle } from './theme';
@@ -11,14 +11,16 @@ export function PublicNav() {
   const { config, user, profile, demo } = useApp(); const { t } = useT(); const c = config.cms;
   const signed = !!(user || demo);
   return (<>
-    {c.announcement.on && c.announcement.text && <div className="ann">{fillRef(t(c.announcement.text), config)}</div>}
+    <div className={'topstrip' + (c.announcement.on && c.announcement.text ? ' has-ann' : '')}>
+      {c.announcement.on && c.announcement.text ? <div className="ann">{fillRef(t(c.announcement.text), config)}</div> : <span />}
+      <LangPicker />
+    </div>
     <header className="pnav">
       <Logo name={c.siteName} />
       <nav>
         <Link className="l" href="/#features">{t('Features')}</Link>
         <Link className="l" href="/#pricing">{t('Pricing')}</Link>
         <Link className="l" href="/developer">{t('Contribute')}</Link>
-        <LangSelect />
         <ThemeToggle />
         {signed ? <Link className="btn pri sm" href={profile?.role === 'admin' ? '/app/admin' : '/app'}>{t('Open app')}</Link>
           : <><Link className="btn sm" href="/login">{t('Log in')}</Link><Link className="btn pri sm" href="/signup">{t('Get started')}</Link></>}
