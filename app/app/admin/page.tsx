@@ -13,6 +13,9 @@ import { logAccess, useAccessLog } from '@/lib/history';
 import { AccessTimeline } from '@/components/history';
 import { Modal } from '@/components/ui';
 import { flag, countryName, deviceOf, ipBlocked } from '@/lib/security';
+import { VERIFY_FROM } from '@/lib/verify';
+import { initials } from '@/lib/format';
+import { Ico } from '@/components/ui';
 import { TicketThread, StatusTag } from '@/components/tickets';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
@@ -26,7 +29,7 @@ function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: P
 
 export default function Admin() {
   const { config, profile, demo } = useApp(); const toast = useToast();
-  const [tab, setTab] = useState<string>('req'); const [users, setUsers] = useState<Profile[]>([]); const [reqs, setReqs] = useState<Req[]>([]); const [err, setErr] = useState('');
+  const [tab, setTab] = useState<string>('req'); const [memFilter, setMemFilter] = useState<MemFilter>('all'); const [users, setUsers] = useState<Profile[]>([]); const [reqs, setReqs] = useState<Req[]>([]); const [err, setErr] = useState('');
   const load = useCallback(async () => {
     if (demo || profile?.role !== 'admin') return;
     try {
@@ -65,16 +68,18 @@ export default function Admin() {
   };
 
   const pend = reqs.filter((r) => r.status === 'pending'), mem = users.filter((u) => u.role !== 'admin').map((u) => ({ u, a: access(u) }));
-  const kp: [string, number | string, string][] = [
-    ['Users', users.length, `${mem.filter((x) => x.a.active).length} with access`], ['Active Pro', mem.filter((x) => x.a.active && x.a.plan === 'pro').length, 'Paid, IB or admin'],
-    ['Active Ultra', mem.filter((x) => x.a.active && x.a.plan === 'ultra').length, 'Paid, IB or admin'], ['IB members', mem.filter((x) => x.a.active && x.a.via === 'ib').length, 'Through the partner'],
-    ['Trials', mem.filter((x) => x.a.active && x.a.via === 'trial').length, mem.filter((x) => !x.a.active).length + ' ended'], ['Pending', pend.length, 'Waiting for you'],
+  const kp: [string, number | string, string, MemFilter | 'req'][] = [
+    ['Users', users.length, `${mem.filter((x) => x.a.active).length} with access`, 'all'], ['Active Pro', mem.filter((x) => x.a.active && x.a.plan === 'pro').length, 'Paid, IB or admin', 'pro'],
+    ['Active Ultra', mem.filter((x) => x.a.active && x.a.plan === 'ultra').length, 'Paid, IB or admin', 'ultra'], ['IB members', mem.filter((x) => x.a.active && x.a.via === 'ib').length, 'Through the partner', 'ib'],
+    ['Trials', mem.filter((x) => x.a.active && x.a.via === 'trial').length, mem.filter((x) => !x.a.active).length + ' ended', 'trial'], ['Pending', pend.length, 'Waiting for you', 'req'],
   ];
+  const openKpi = (f: MemFilter | 'req') => { if (f === 'req') setTab('req'); else { setMemFilter(f); setTab('members'); } };
+  const kpOn = (f: MemFilter | 'req') => (f === 'req' ? tab === 'req' : tab === 'members' && memFilter === f);
 
   return (<>
     {demo && <div className="trialbar"><span>The admin panel works only with a real admin account.</span></div>}
     {err && <div className="trialbar warn"><span>{err}</span></div>}
-    <div className="kpis">{kp.map((k) => <div className="kpi" key={k[0]}><span>{k[0]}</span><b>{k[1]}</b><small>{k[2]}</small></div>)}</div>
+    <div className="kpis">{kp.map((k) => <button type="button" className={'kpi kbtn' + (kpOn(k[3]) ? ' on' : '')} key={k[0]} onClick={() => openKpi(k[3])} title={k[3] === 'req' ? 'Open requests' : `Show ${k[0].toLowerCase()} in Members`}><span>{k[0]}</span><b>{k[1]}</b><small>{k[2]}</small></button>)}</div>
     <div className="tabs" role="tablist" style={{ margin: '4px 0 14px' }}>{TABS.map((x) => <button key={x[0]} role="tab" aria-selected={tab === x[0]} className={tab === x[0] ? 'on' : ''} onClick={() => setTab(x[0])}>{x[1]}{x[0] === 'req' && pend.length ? ` (${pend.length})` : ''}</button>)}</div>
 
     {tab === 'req' && <div className="card"><h3>Requests<span className="mute small">Check the payment or the IB report, then approve</span></h3>
@@ -91,7 +96,7 @@ export default function Admin() {
     {tab === 'backup' && <AdminBackup users={users} config={config} />}
     {tab === 'refs' && <AdminRefs users={users} onAct={act} />}
     {tab === 'support' && <AdminSupport me={profile.name} uid={profile.uid} />}
-    {tab === 'members' && <Members users={users} config={config} onAct={act} me={profile.uid} meName={me} reqs={reqs} />}
+    {tab === 'members' && <Members users={users} config={config} onAct={act} me={profile.uid} meName={me} reqs={reqs} filter={memFilter} setFilter={setMemFilter} />}
     {tab === 'plans' && <PlansEditor config={config} onAct={act} />}
     {tab === 'pay' && <PayEditor config={config} onAct={act} />}
     {tab === 'site' && <SiteEditor config={config} onAct={act} />}
@@ -100,8 +105,33 @@ export default function Admin() {
 
 const saveCfg = (c: SiteConfig) => setDoc(doc(db, 'config', 'site'), clean(c));
 
-function Members({ users, config, onAct, me, meName, reqs }: { users: Profile[]; config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void; me: string; meName: string; reqs: Req[] }) {
-  const [q, setQ] = useState(''); const [lots, setLots] = useState<Record<string, string>>({}); const [hist, setHist] = useState<Profile | null>(null);
+export type MemFilter = 'all' | 'pro' | 'ultra' | 'ib' | 'trial' | 'ended' | 'admin' | 'blocked';
+const MF: [MemFilter, string][] = [['all', 'All'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['ib', 'IB partner'], ['trial', 'Trial'], ['ended', 'Ended'], ['admin', 'Admins'], ['blocked', 'Blocked']];
+const memMatch = (u: Profile, f: MemFilter) => {
+  const a = access(u), isAdmin = u.role === 'admin';
+  switch (f) {
+    case 'pro': return !isAdmin && a.active && a.plan === 'pro';
+    case 'ultra': return !isAdmin && a.active && a.plan === 'ultra';
+    case 'ib': return !isAdmin && a.active && a.via === 'ib';
+    case 'trial': return !isAdmin && a.active && a.via === 'trial';
+    case 'ended': return !isAdmin && !a.active;
+    case 'admin': return isAdmin;
+    case 'blocked': return !!u.blocked;
+    default: return true;
+  }
+};
+const needsEmailOk = (u: Profile) => u.role !== 'admin' && !u.emailOk && (u as any).provider !== 'google' && (u.createdMs || 0) >= VERIFY_FROM;
+
+export function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: { users: Profile[]; config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void; me: string; meName: string; reqs: Req[]; filter: MemFilter; setFilter: (f: MemFilter) => void }) {
+  const [q, setQ] = useState(''); const [sort, setSort] = useState<'new' | 'ends' | 'name'>('new');
+  const [lots, setLots] = useState<Record<string, string>>({}); const [hist, setHist] = useState<Profile | null>(null); const [menu, setMenu] = useState<string | null>(null);
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.mmenu')) setMenu(null); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(null); };
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [menu]);
   /** When a paid/IB plan is replaced or ended, the request that gave it is marked cancelled. */
   const closeReq = async (u: Profile, reason: string) => {
     const s = u.sub; if (!s || !['paid', 'ib'].includes(s.via) || s.endMs < Date.now()) return undefined;
@@ -110,38 +140,81 @@ function Members({ users, config, onAct, me, meName, reqs }: { users: Profile[];
     return r?.id;
   };
   const ask = (msg: string) => { const x = prompt(msg); return x === null ? null : x.trim(); };
-  const list = users.filter((u) => !q || (u.name + ' ' + u.email + ' ' + (u.lastIp || '') + ' ' + (u.signupIp || '')).toLowerCase().includes(q.toLowerCase()));
   const need = (u: Profile) => (config.plans.find((p) => p.id === u.sub?.plan) || ({} as Plan)).ibLots || 0;
   const ipCount: Record<string, Set<string>> = {}; users.forEach((u) => [u.lastIp, u.signupIp].filter(Boolean).forEach((ip) => (ipCount[ip as string] = ipCount[ip as string] || new Set()).add(u.uid)));
   const dupIp = (u: Profile) => { const o = new Set<string>(); [u.lastIp, u.signupIp].filter(Boolean).forEach((ip) => ipCount[ip as string]?.forEach((x) => x !== u.uid && o.add(x))); return o.size; };
+  const planName = (id: string) => (config.plans.find((p) => p.id === id) || { name: id }).name;
+  const searched = users.filter((u) => !q || (u.name + ' ' + u.email + ' ' + (u.lastIp || '') + ' ' + (u.signupIp || '')).toLowerCase().includes(q.toLowerCase()));
+  const list = searched.filter((u) => memMatch(u, filter)).sort((x, y) => sort === 'name' ? x.name.localeCompare(y.name) : sort === 'ends' ? (x.role === 'admin' ? 1 : y.role === 'admin' ? -1 : access(x).endMs - access(y).endMs) : (y.createdMs || 0) - (x.createdMs || 0));
+
+  const doGrant = (u: Profile, plan: string, days: number) => {
+    const s = u.sub || ({} as Sub), a = access(u);
+    const reason = ask(`Reason for this change (shown to the user)${s.via === 'paid' || s.via === 'ib' ? ' — this replaces their current ' + s.via + ' plan' : ''}:`); if (reason === null) return;
+    onAct(async () => { const sub = grant(u, plan, plan === 'free' ? 'trial' : 'admin', days); const rid = await closeReq(u, reason || 'Replaced by admin'); await updateDoc(doc(db, 'users', u.uid), { sub });
+      await logAccess({ userId: u.uid, userEmail: u.email, action: 'granted', plan, via: sub.via, days, toEndMs: sub.endMs, fromPlan: a.active ? s.plan : undefined, fromEndMs: a.active ? s.endMs : undefined, reason, requestId: rid, by: meName, at: Date.now() }); }, 'Access updated');
+  };
+  const doEnd = (u: Profile) => {
+    const s = u.sub || ({} as Sub);
+    const reason = ask('End access now? Write the reason (the user will see it):'); if (reason === null) return; if (!reason) { alert('Please write a reason.'); return; }
+    onAct(async () => { const n = Date.now(); const rid = await closeReq(u, reason); await updateDoc(doc(db, 'users', u.uid), { 'sub.endMs': n - 1000 });
+      await logAccess({ userId: u.uid, userEmail: u.email, action: 'ended', plan: s.plan, via: s.via, toEndMs: n - 1000, fromEndMs: s.endMs, fromPlan: s.plan, reason, requestId: rid, by: meName, at: n }); }, 'Access ended');
+  };
+  const doRenew = (u: Profile) => {
+    const s = u.sub || ({} as Sub);
+    onAct(async () => { const n = Date.now(), end = Math.max(n, s.endMs) + config.ib.days * DAY; await updateDoc(doc(db, 'users', u.uid), { sub: clean({ ...s, startMs: Math.max(n, s.endMs), endMs: end, lots: 0, renewals: (s.renewals || 0) + 1 }) }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'renewed', plan: s.plan, via: 'ib', toEndMs: end, fromEndMs: s.endMs, reason: `Lot target met (${s.lots || 0} lots)`, by: meName, at: n }); }, 'Renewed');
+  };
+  const doVerify = (u: Profile) => { if (confirm(`Mark ${u.email} as verified? They can use the app without clicking the email link.`)) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { emailOk: true }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: 'Email marked verified by admin', by: meName, at: Date.now() }); }, 'Email marked verified'); };
+  const doRole = (u: Profile) => { if (confirm(u.role === 'admin' ? 'Remove admin rights?' : 'Make this user an admin? They will be able to manage everything.')) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { role: u.role === 'admin' ? 'user' : 'admin' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: u.role === 'admin' ? 'Admin rights removed' : 'Made admin', by: meName, at: Date.now() }); }, 'Role updated'); };
+  const doBlock = (u: Profile) => { const blocked = !u.blocked; const reason = blocked ? prompt('Block this account? Reason (kept in history):') : ''; if (blocked && reason === null) return; onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { blocked, blockReason: reason || '' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: blocked ? 'Account blocked: ' + reason : 'Account unblocked', by: meName, at: Date.now() }); }, blocked ? 'Account blocked' : 'Account unblocked'); };
+  const GRANTS: [string, number, string][] = [['free', 7, 'Trial +7 days'], ['pro', 30, 'Pro 30 days'], ['pro', 365, 'Pro 1 year'], ['ultra', 30, 'Ultra 30 days'], ['ultra', 365, 'Ultra 1 year'], ['ultra', 36500, 'Ultra lifetime (contributor)']];
+  const act = (f: () => void) => () => { setMenu(null); f(); };
+
   return (<div className="card">
-    <div className="filters"><input type="search" placeholder="Search name, email or IP" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 220px' }} /><span className="mute small">{list.length} users</span></div>
-    <div className="scroll"><table className="stack"><thead><tr><th>User</th><th>Access</th><th>Ends</th><th>IB lots</th><th>Actions</th></tr></thead><tbody>{list.map((u) => {
-      const a = access(u), s = u.sub || ({} as Sub), ib = s.via === 'ib', n = need(u), ok = (s.lots || 0) >= n;
-      return (<tr key={u.uid}>
-        <td data-l="User"><b>{u.name}</b>{u.role === 'admin' && <> <span className="tag ok">Admin</span></>}<br /><span className="mute small">{u.email}</span>{u.createdMs ? <><br /><span className="mute small">Joined {fdate(u.createdMs)}</span></> : null}
-          {(u.lastIp || u.signupIp) && <><br /><span className="mute small" title={`Sign-up IP: ${u.signupIp || '—'}`}>IP {u.lastIp || u.signupIp}{u.ipCountry ? ' · ' + u.ipCountry : ''}{u.lastSeenMs ? ' · seen ' + fdate(u.lastSeenMs) : ''}</span></>}
-          {dupIp(u) > 0 && <><br /><span className="tag bad" title="Other accounts used the same IP address">Same IP as {dupIp(u)} other{dupIp(u) > 1 ? 's' : ''}</span></>}</td>
-        <td data-l="Access">{u.role === 'admin' ? 'Full' : <><span className={'tag ' + (a.active ? 'ok' : 'bad')}>{(config.plans.find((p) => p.id === s.plan) || { name: s.plan }).name}</span> <span className="mute small">{VIA[s.via] || s.via}</span>{ib && <><br /><span className="mute small">{s.broker} {s.acct}</span></>}</>}</td>
-        <td data-l="Ends" style={{ whiteSpace: 'nowrap' }}>{u.role === 'admin' ? '—' : <>{fdate(s.endMs)}<br /><span className="mute small">{a.active ? Math.ceil(a.left) + ' days left' : 'Ended'}</span></>}</td>
-        <td data-l="IB lots">{ib ? <form onSubmit={(e) => { e.preventDefault(); const v = +(lots[u.uid] ?? s.lots ?? 0); onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { 'sub.lots': v }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'lots', plan: s.plan, via: 'ib', days: v, by: meName, at: Date.now() }); }, 'Lots saved'); }} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input className="tiny" type="number" step="0.01" min="0" value={lots[u.uid] ?? String(s.lots || 0)} onChange={(e) => setLots({ ...lots, [u.uid]: e.target.value })} aria-label="Lots this cycle" style={{ width: 90 }} /><button className="btn sm">Save</button>
-          <span className={'tag ' + (ok ? 'ok' : 'bad')}>{ok ? 'On target' : `Target ${n}`}</span></form> : <span className="mute">—</span>}</td>
-        <td data-l="Actions"><div className="mact"><button className="btn sm" onClick={() => setHist(u)}>History</button>{u.uid !== me && <>
-          {u.role !== 'admin' && !u.emailOk && <button className="btn sm" title="Let this user in without clicking the email link" onClick={() => { if (confirm(`Mark ${u.email} as verified? They can use the app without clicking the email link.`)) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { emailOk: true }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: 'Email marked verified by admin', by: meName, at: Date.now() }); }, 'Email marked verified'); }}>Mark email verified</button>}
-          {ib && <button className="btn sm pri" disabled={!ok} onClick={() => onAct(async () => { const n = Date.now(), end = Math.max(n, s.endMs) + config.ib.days * DAY; await updateDoc(doc(db, 'users', u.uid), { sub: clean({ ...s, startMs: Math.max(n, s.endMs), endMs: end, lots: 0, renewals: (s.renewals || 0) + 1 }) }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'renewed', plan: s.plan, via: 'ib', toEndMs: end, fromEndMs: s.endMs, reason: `Lot target met (${s.lots || 0} lots)`, by: meName, at: n }); }, 'Renewed')}>Renew {config.ib.days}d</button>}{' '}
-          <select aria-label="Grant plan" value="" onChange={(e) => {
-            const [plan, days] = e.target.value.split(':'); if (!plan) return;
-            const reason = ask(`Reason for this change (shown to the user)${s.via === 'paid' || s.via === 'ib' ? ' — this replaces their current ' + s.via + ' plan' : ''}:`); if (reason === null) return;
-            onAct(async () => { const sub = grant(u, plan, plan === 'free' ? 'trial' : 'admin', +days); const rid = await closeReq(u, reason || 'Replaced by admin'); await updateDoc(doc(db, 'users', u.uid), { sub });
-              await logAccess({ userId: u.uid, userEmail: u.email, action: 'granted', plan, via: sub.via, days: +days, toEndMs: sub.endMs, fromPlan: a.active ? s.plan : undefined, fromEndMs: a.active ? s.endMs : undefined, reason, requestId: rid, by: meName, at: Date.now() }); }, 'Access updated'); }} style={{ width: 'auto' }}>
-            <option value="">Grant…</option><option value="free:7">Trial +7 days</option><option value="pro:30">Pro 30 days</option><option value="pro:365">Pro 1 year</option><option value="ultra:30">Ultra 30 days</option><option value="ultra:365">Ultra 1 year</option><option value="ultra:36500">Ultra lifetime (contributor)</option></select>{' '}
-          <button className="btn sm dng" onClick={() => { const reason = ask('End access now? Write the reason (the user will see it):'); if (reason === null) return; if (!reason) { alert('Please write a reason.'); return; }
-            onAct(async () => { const n = Date.now(); const rid = await closeReq(u, reason); await updateDoc(doc(db, 'users', u.uid), { 'sub.endMs': n - 1000 });
-              await logAccess({ userId: u.uid, userEmail: u.email, action: 'ended', plan: s.plan, via: s.via, toEndMs: n - 1000, fromEndMs: s.endMs, fromPlan: s.plan, reason, requestId: rid, by: meName, at: n }); }, 'Access ended'); }}>End</button>{' '}
-          <button className="btn sm" onClick={() => { if (confirm(u.role === 'admin' ? 'Remove admin rights?' : 'Make this user an admin? They will be able to manage everything.')) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { role: u.role === 'admin' ? 'user' : 'admin' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: u.role === 'admin' ? 'Admin rights removed' : 'Made admin', by: meName, at: Date.now() }); }, 'Role updated'); }}>{u.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>
-        </>}</div></td></tr>);
-    })}</tbody></table></div>
+    <div className="mbar">
+      <input type="search" placeholder="Search name, email or IP" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" />
+      <select value={sort} onChange={(e) => setSort(e.target.value as any)} aria-label="Sort members"><option value="new">Newest first</option><option value="ends">Access ends soonest</option><option value="name">Name A–Z</option></select>
+    </div>
+    <div className="chips mchips" role="tablist" aria-label="Filter members">{MF.map(([k, l]) => { const n = searched.filter((u) => memMatch(u, k)).length; return <button key={k} role="tab" aria-selected={filter === k} className={'chip' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{l}<i>{n}</i></button>; })}</div>
+    {!list.length ? <p className="empty">No members match this filter.</p> : <div className="mlist">{list.map((u) => {
+      const a = access(u), s = u.sub || ({} as Sub), ib = a.via === 'ib' || s.via === 'ib', n = need(u), ok = (s.lots || 0) >= n, isAdmin = u.role === 'admin', d = dupIp(u), self = u.uid === me;
+      const total = Math.max(1, (s.endMs - (s.startMs || s.endMs - 30 * DAY)) / DAY), pctLeft = a.active ? Math.max(4, Math.min(100, (a.left / total) * 100)) : 0;
+      return (<div className={'mrow' + (u.blocked ? ' blk' : '')} key={u.uid}>
+        <div className="mwho">
+          <span className="av">{initials(u.name)}</span>
+          <div>
+            <div className="mname"><b>{u.name}</b>{isAdmin && <span className="tag ok">Admin</span>}{u.blocked && <span className="tag bad">Blocked</span>}</div>
+            <div className="mute small">{u.email}</div>
+            <div className="mute small mmeta">{u.createdMs ? <span>Joined {fdate(u.createdMs)}</span> : null}{u.ipCountry && <span>{flag(u.ipCountry)} {u.ipCountry}</span>}{u.lastSeenMs ? <span>Seen {fdate(u.lastSeenMs)}</span> : null}{(u.lastIp || u.signupIp) && <span title={`Sign-up IP: ${u.signupIp || '—'}`}>IP {u.lastIp || u.signupIp}</span>}</div>
+            {d > 0 && <span className="tag bad" style={{ marginTop: 6 }} title="Other accounts used the same IP address">Same IP as {d} other{d > 1 ? 's' : ''}</span>}
+          </div>
+        </div>
+        <div className="macc">
+          {isAdmin ? <><span className="pp admin">Full access</span><span className="mute small">Admin account</span></> : <>
+            <div><span className={'pp ' + (a.active ? a.plan : 'ended')}>{a.active ? planName(a.plan) : 'Ended'}</span> <span className="mute small">{VIA[a.via] || a.via}{ib && s.broker ? ` · ${s.broker} ${s.acct || ''}` : ''}</span></div>
+            <div className="mute small">{a.active ? <>Until {fdate(a.endMs)} · <b style={{ color: 'var(--ink)' }}>{Math.ceil(a.left)} days left</b></> : <>Ended {fdate(s.endMs)}</>}</div>
+            {a.active && <div className="mbarline"><i style={{ width: pctLeft + '%' }} className={a.left <= 3 ? 'low' : ''} /></div>}
+            {ib && <form className="mlots" onSubmit={(e) => { e.preventDefault(); const v = +(lots[u.uid] ?? s.lots ?? 0); onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { 'sub.lots': v }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'lots', plan: s.plan, via: 'ib', days: v, by: meName, at: Date.now() }); }, 'Lots saved'); }}>
+              <span className="mute small">Lots</span><input className="tiny" type="number" step="0.01" min="0" value={lots[u.uid] ?? String(s.lots || 0)} onChange={(e) => setLots({ ...lots, [u.uid]: e.target.value })} aria-label="Lots this cycle" /><span className="mute small">/ {n}</span><button className="btn sm">Save</button><span className={'tag ' + (ok ? 'ok' : 'bad')}>{ok ? 'On target' : 'Below target'}</span></form>}
+          </>}
+        </div>
+        <div className="mact2">
+          {ib && ok && !self && <button className="btn sm pri" onClick={() => doRenew(u)}>Renew {config.ib.days}d</button>}
+          <button className="btn sm" onClick={() => setHist(u)}>History</button>
+          {!self && <div className="mmenu">
+            <button className="btn sm" aria-haspopup="menu" aria-expanded={menu === u.uid} onClick={() => setMenu(menu === u.uid ? null : u.uid)}>Manage <Ico k="chevd" /></button>
+            {menu === u.uid && <div className="mdrop" role="menu">
+              {!isAdmin && <><div className="mlab">Give access</div>{GRANTS.map(([pl, dd, l]) => <button key={l} role="menuitem" onClick={act(() => doGrant(u, pl, dd))}>{l}</button>)}
+                {a.active && <button role="menuitem" className="dng" onClick={act(() => doEnd(u))}>End access now</button>}
+                <div className="msep" /></>}
+              {needsEmailOk(u) && <button role="menuitem" onClick={act(() => doVerify(u))}>Mark email verified</button>}
+              <button role="menuitem" onClick={act(() => doRole(u))}>{isAdmin ? 'Remove admin rights' : 'Make admin'}</button>
+              {!isAdmin && <button role="menuitem" className={u.blocked ? '' : 'dng'} onClick={act(() => doBlock(u))}>{u.blocked ? 'Unblock account' : 'Block account'}</button>}
+            </div>}
+          </div>}
+        </div>
+      </div>);
+    })}</div>}
+    <p className="mute small" style={{ margin: '12px 0 0' }}>{list.length} of {users.length} members shown.</p>
     {hist && <MemberHistory u={hist} reqs={reqs.filter((r) => r.userId === hist.uid)} config={config} onClose={() => setHist(null)} />}
   </div>);
 }
