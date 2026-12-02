@@ -119,11 +119,11 @@ function Members({ users, config, onAct, me, meName, reqs }: { users: Profile[];
           {(u.lastIp || u.signupIp) && <><br /><span className="mute small" title={`Sign-up IP: ${u.signupIp || '—'}`}>IP {u.lastIp || u.signupIp}{u.ipCountry ? ' · ' + u.ipCountry : ''}{u.lastSeenMs ? ' · seen ' + fdate(u.lastSeenMs) : ''}</span></>}
           {dupIp(u) > 0 && <><br /><span className="tag bad" title="Other accounts used the same IP address">Same IP as {dupIp(u)} other{dupIp(u) > 1 ? 's' : ''}</span></>}</td>
         <td data-l="Access">{u.role === 'admin' ? 'Full' : <><span className={'tag ' + (a.active ? 'ok' : 'bad')}>{(config.plans.find((p) => p.id === s.plan) || { name: s.plan }).name}</span> <span className="mute small">{VIA[s.via] || s.via}</span>{ib && <><br /><span className="mute small">{s.broker} {s.acct}</span></>}</>}</td>
-        <td data-l="Ends">{u.role === 'admin' ? '—' : <>{fdate(s.endMs)}<br /><span className="mute small">{a.active ? Math.ceil(a.left) + ' days left' : 'Ended'}</span></>}</td>
+        <td data-l="Ends" style={{ whiteSpace: 'nowrap' }}>{u.role === 'admin' ? '—' : <>{fdate(s.endMs)}<br /><span className="mute small">{a.active ? Math.ceil(a.left) + ' days left' : 'Ended'}</span></>}</td>
         <td data-l="IB lots">{ib ? <form onSubmit={(e) => { e.preventDefault(); const v = +(lots[u.uid] ?? s.lots ?? 0); onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { 'sub.lots': v }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'lots', plan: s.plan, via: 'ib', days: v, by: meName, at: Date.now() }); }, 'Lots saved'); }} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <input className="tiny" type="number" step="0.01" min="0" value={lots[u.uid] ?? String(s.lots || 0)} onChange={(e) => setLots({ ...lots, [u.uid]: e.target.value })} aria-label="Lots this cycle" style={{ width: 90 }} /><button className="btn sm">Save</button>
           <span className={'tag ' + (ok ? 'ok' : 'bad')}>{ok ? 'On target' : `Target ${n}`}</span></form> : <span className="mute">—</span>}</td>
-        <td data-l="Actions" style={{ whiteSpace: 'nowrap' }}><button className="btn sm" onClick={() => setHist(u)}>History</button>{' '}{u.uid !== me && <>
+        <td data-l="Actions"><div className="mact"><button className="btn sm" onClick={() => setHist(u)}>History</button>{u.uid !== me && <>
           {ib && <button className="btn sm pri" disabled={!ok} onClick={() => onAct(async () => { const n = Date.now(), end = Math.max(n, s.endMs) + config.ib.days * DAY; await updateDoc(doc(db, 'users', u.uid), { sub: clean({ ...s, startMs: Math.max(n, s.endMs), endMs: end, lots: 0, renewals: (s.renewals || 0) + 1 }) }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'renewed', plan: s.plan, via: 'ib', toEndMs: end, fromEndMs: s.endMs, reason: `Lot target met (${s.lots || 0} lots)`, by: meName, at: n }); }, 'Renewed')}>Renew {config.ib.days}d</button>}{' '}
           <select aria-label="Grant plan" value="" onChange={(e) => {
             const [plan, days] = e.target.value.split(':'); if (!plan) return;
@@ -135,7 +135,7 @@ function Members({ users, config, onAct, me, meName, reqs }: { users: Profile[];
             onAct(async () => { const n = Date.now(); const rid = await closeReq(u, reason); await updateDoc(doc(db, 'users', u.uid), { 'sub.endMs': n - 1000 });
               await logAccess({ userId: u.uid, userEmail: u.email, action: 'ended', plan: s.plan, via: s.via, toEndMs: n - 1000, fromEndMs: s.endMs, fromPlan: s.plan, reason, requestId: rid, by: meName, at: n }); }, 'Access ended'); }}>End</button>{' '}
           <button className="btn sm" onClick={() => { if (confirm(u.role === 'admin' ? 'Remove admin rights?' : 'Make this user an admin? They will be able to manage everything.')) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { role: u.role === 'admin' ? 'user' : 'admin' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: u.role === 'admin' ? 'Admin rights removed' : 'Made admin', by: meName, at: Date.now() }); }, 'Role updated'); }}>{u.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>
-        </>}</td></tr>);
+        </>}</div></td></tr>);
     })}</tbody></table></div>
     {hist && <MemberHistory u={hist} reqs={reqs.filter((r) => r.userId === hist.uid)} config={config} onClose={() => setHist(null)} />}
   </div>);

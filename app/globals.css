@@ -822,3 +822,9 @@ footer{flex-wrap:wrap}
 .dau .bars i{display:block;width:40%;min-height:2px;background:var(--up);border-radius:3px 3px 0 0}
 .dau .bars i.nu{background:#3a8dde}
 .dau small{font-size:10px;color:var(--mute)}
+/* admin members: keep actions inside the card */
+.mact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:170px;max-width:290px}
+.mact select{width:auto;flex:1 1 130px;min-height:34px;padding:4px 30px 4px 10px;font-size:13.5px}
+.mact .btn{white-space:nowrap}
+td[data-l="IB lots"] form{flex-wrap:wrap}
+td[data-l="IB lots"] input{width:70px!important}
