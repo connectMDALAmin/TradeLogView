@@ -3,9 +3,10 @@ import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { DAY } from './format';
 
-export const REF_DAYS = 30;            // invitee: 1 month Pro free; referrer: +1 month Pro per successful referral
+/** Days for referrals made before the reward was configurable (they keep their original 30 days). */
+export const LEGACY_REF_DAYS = 30;
 export const SITE = 'https://tradelogview.vercel.app';
-export type Referral = { id: string; referrerUid: string; code: string; at: number; ip?: string; country?: string; refereeName?: string; qualifiedAt?: number | null; revoked?: boolean };
+export type Referral = { id: string; referrerUid: string; code: string; at: number; ip?: string; country?: string; refereeName?: string; qualifiedAt?: number | null; revoked?: boolean; days?: number };
 export const refLink = (code: string) => `${SITE}/r/${code}`;
 
 /** Remember an invite code for 30 days so it survives the sign-up flow. */
@@ -28,11 +29,13 @@ export async function qualifyReferral(uid: string) { try { await updateDoc(doc(d
 /** A referral counts when the invitee used the app, it was not revoked, and it did not come from the referrer's own network. */
 export const counts = (r: Referral, myIps: string[]) => !!r.qualifiedAt && !r.revoked && !(r.ip && myIps.includes(r.ip));
 
-/** Bonus Pro time: each counted referral adds one month, chained after the previous bonus or after the current plan ends. */
+export const refDaysOf = (r: Referral) => r.days || LEGACY_REF_DAYS;
+
+/** Bonus Pro time: each counted referral adds its own number of days (saved when the friend joined), chained after the previous bonus or after the current plan ends. */
 export function bonusEnd(refs: Referral[], myIps: string[], startAfter: number): number {
-  const ok = refs.filter((r) => counts(r, myIps)).map((r) => r.qualifiedAt as number).sort((a, b) => a - b);
+  const ok = refs.filter((r) => counts(r, myIps)).sort((a, b) => (a.qualifiedAt as number) - (b.qualifiedAt as number));
   let end = 0;
-  for (const q of ok) end = Math.max(end, q, startAfter) + REF_DAYS * DAY;
+  for (const r of ok) end = Math.max(end, r.qualifiedAt as number, startAfter) + (r.days || LEGACY_REF_DAYS) * DAY;
   return end;
 }
 export const mask = (name = '') => { const n = name.trim() || 'Trader'; return n.length <= 2 ? n[0] + '*' : n.slice(0, 2) + '•'.repeat(Math.min(5, n.length - 2)); };

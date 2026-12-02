@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { access } from '../lib/plans';
-import { bonusEnd, counts, REF_DAYS } from '../lib/referral';
+import { bonusEnd, counts, LEGACY_REF_DAYS } from '../lib/referral';
+import { daysText, fillRef, mergeConfig, refText } from '../lib/plans';
 import { DAY } from '../lib/format';
 
 const now = Date.now();
@@ -37,9 +38,22 @@ test('referrals count only when qualified, not revoked and not from the same IP'
   assert.equal(counts({ ...r, qualifiedAt: null }, []), false);
 });
 
-test('each referral adds one month, chained', () => {
-  const refs = [{ qualifiedAt: now }, { qualifiedAt: now }] as any;
-  assert.equal(bonusEnd(refs, [], 0), now + 2 * REF_DAYS * DAY);
-  assert.equal(bonusEnd(refs, [], now + 5 * DAY), now + 5 * DAY + 2 * REF_DAYS * DAY);
+test('each referral adds its own days, chained; old referrals keep 30 days', () => {
+  const old = [{ qualifiedAt: now }, { qualifiedAt: now }] as any;
+  assert.equal(bonusEnd(old, [], 0), now + 2 * LEGACY_REF_DAYS * DAY);
+  assert.equal(bonusEnd(old, [], now + 5 * DAY), now + 5 * DAY + 2 * LEGACY_REF_DAYS * DAY);
+  const mixed = [{ qualifiedAt: now, days: 7 }, { qualifiedAt: now, days: 7 }, { qualifiedAt: now - DAY }] as any;
+  assert.equal(bonusEnd(mixed, [], 0), now - DAY + 30 * DAY + 14 * DAY);
   assert.equal(bonusEnd([], [], now), 0);
+});
+
+test('referral days come from site settings (default 7) and fill the texts', () => {
+  const cfg = mergeConfig(null);
+  assert.deepEqual(cfg.ref, { inviteDays: 7, rewardDays: 7 });
+  assert.equal(mergeConfig({ ref: { inviteDays: 14 } } as any).ref.rewardDays, 7);
+  assert.equal(daysText(7), '7 days'); assert.equal(daysText(30), '1 month'); assert.equal(daysText(1), '1 day');
+  assert.equal(refText('Give {i}, get {r}', { ref: { inviteDays: 7, rewardDays: 14 } }), 'Give 7 days, get 14 days');
+  assert.ok(!fillRef(cfg.cms.announcement.text, cfg).includes('{'));
+  const old = mergeConfig({ cms: { announcement: { on: true, text: '🎁 Refer & earn: invite a friend — they get 1 month of Pro free, you get +1 month for every friend who joins.' } } } as any);
+  assert.ok(fillRef(old.cms.announcement.text, old).includes('7 days'));
 });

@@ -25,7 +25,7 @@ export const CHECKLIST: CheckItem[] = [
   { k: 'review', label: 'Open a trade and mark it reviewed', href: '/app/trades', done: (c) => c.trades.some((t) => !!t.reviewed) },
   { k: 'journal', label: 'Write your first journal entry', href: '/app/journal', done: (c) => Object.keys(c.journal).length > 0 },
   { k: 'playbook', label: 'Create a playbook for your best setup', href: '/app/playbooks', done: (c) => c.playbooks.length > 0 },
-  { k: 'invite', label: 'Invite a friend and earn a free month', href: '/app/referrals', done: (c) => c.refs.length > 0 },
+  { k: 'invite', label: 'Invite a friend and earn free Pro days', href: '/app/referrals', done: (c) => c.refs.length > 0 },
 ];
 
 export const TIPS: Record<string, [string, string]> = {
@@ -57,7 +57,7 @@ export const FAQS: Faq[] = [
   ['How do I see R-multiples?', 'Open a trade and enter your stop loss (and target). TradeLogView then shows planned and realized R for that trade and in Reports.'],
   ['How do I delete my data?', 'Go to Account → Delete data. You can delete one trading account or all your data.'],
   ['How many trading accounts can I add?', 'It depends on your plan. See Plan & billing for your limit.'],
-  ['How do I get Pro for free?', 'Invite friends from Refer & earn: you get +1 month for every friend who joins and adds trades. You can also trade through our IB partner; see Plan & billing.'],
+  ['How do I get Pro for free?', 'Invite friends from Refer & earn: you get extra Pro days for every friend who joins and adds trades. You can also trade through our IB partner; see Plan & billing.'],
   ['Who can see my trades?', 'Only you. Your trades are stored in your own account. See the Privacy policy for details.'],
   ['How do I change language or dark mode?', 'Open the profile menu at the top right to change language. Use the sun/moon button for dark mode.'],
 ];

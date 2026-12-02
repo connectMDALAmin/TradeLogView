@@ -10,6 +10,8 @@ export type SiteConfig = {
   plans: Plan[];
   pay: { rate: number; methods: PayMethod[] };
   ib: { days: number; brokers: { name: string; code: string; link: string }[] };
+  /** Refer & earn: Pro days for a new user who joins with an invite link, and for the inviter per successful referral. */
+  ref: { inviteDays: number; rewardDays: number };
   cms: {
     siteName: string;
     announcement: { on: boolean; text: string };
@@ -44,9 +46,10 @@ export const DEFAULT_CONFIG: SiteConfig = {
     ],
   },
   ib: { days: 30, brokers: [{ name: 'Exness', code: 'SET-IN-ADMIN', link: '' }] },
+  ref: { inviteDays: 7, rewardDays: 7 },
   cms: {
     siteName: 'TradeLogView',
-    announcement: { on: true, text: '🎁 Refer & earn: invite a friend — they get 1 month of Pro free, you get +1 month for every friend who joins.' },
+    announcement: { on: true, text: '🎁 Refer & earn: invite a friend — they get {invite} of Pro free, you get +{reward} for every friend who joins.' },
     hero: { title: 'Track all your trades. Find your edge.', sub: 'Import your trades from any broker CSV, see exactly where your edge is, and fix what’s costing you money. Free to use, built by the trading community.', cta: 'Start free', cta2: 'Try the live demo' },
     footer: 'TradeLogView is a community-built trading journal. Not financial advice.',
     faq: [
@@ -70,6 +73,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
 const OLD: Record<string, string> = {
   'The open-source AI trading journal': DEFAULT_CONFIG.cms.hero.title,
   'TradeLogView is an open-source trading journal. Not financial advice.': DEFAULT_CONFIG.cms.footer,
+  '🎁 Refer & earn: invite a friend — they get 1 month of Pro free, you get +1 month for every friend who joins.': DEFAULT_CONFIG.cms.announcement.text,
   'Early access: CSV import is live. Broker sync and AI trade review are on the roadmap.': DEFAULT_CONFIG.cms.announcement.text,
 };
 function migrateCms(c: SiteConfig['cms']): SiteConfig['cms'] {
@@ -84,6 +88,7 @@ export function mergeConfig(c: Partial<SiteConfig> | null | undefined): SiteConf
     plans: c.plans && c.plans.length ? c.plans : d.plans,
     pay: c.pay || d.pay,
     ib: c.ib || d.ib,
+    ref: { ...d.ref, ...(c.ref || {}) },
     cms: migrateCms({ ...d.cms, ...(c.cms || {}), dev: { ...d.cms.dev, ...((c.cms && c.cms.dev) || {}) }, contributors: (c.cms && c.cms.contributors) || d.cms.contributors }),
     allowSignup: c.allowSignup !== false,
   };
@@ -127,3 +132,12 @@ export function trialSub(cfg: SiteConfig): Sub {
   return { plan: 'free', via: 'trial', startMs: n, endMs: n + d * DAY, lots: 0 };
 }
 export const newCode = () => 'TLV-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+
+/** Firestore rules allow at most 31 days for an invite bonus. */
+export const MAX_REF_DAYS = 31;
+/** "7 days", "1 day", or "1 month" for 30 days. */
+export const daysText = (n: number) => (n === 30 ? '1 month' : n === 1 ? '1 day' : `${n} days`);
+/** Fill {invite} / {reward} in admin-written text with the current referral days. */
+export const fillRef = (text: string, cfg: Pick<SiteConfig, 'ref'>) => text.replace(/\{invite\}/g, daysText(cfg.ref.inviteDays)).replace(/\{reward\}/g, daysText(cfg.ref.rewardDays));
+/** Fill {i} (invite days) and {r} (reward days) in a sentence. */
+export const refText = (s: string, cfg: Pick<SiteConfig, 'ref'>) => s.replace(/\{i\}/g, daysText(cfg.ref.inviteDays)).replace(/\{r\}/g, daysText(cfg.ref.rewardDays));

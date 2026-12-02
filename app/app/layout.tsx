@@ -43,12 +43,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const plan = planOf(config, profile);
   const label = isAdmin ? 'Admin' : a.active ? `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left` : 'Access ended';
-  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={g(n[1])} data-tour={n[0]}><Ico k={n[2]} /><span className="lbl">{g(n[1])}</span>{n[0] === '/app/referrals' && <i className="badge newb">+1 mo</i>}{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
+  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={g(n[1])} data-tour={n[0]}><Ico k={n[2]} /><span className="lbl">{g(n[1])}</span>{n[0] === '/app/referrals' && <i className="badge newb">+{config.ref.rewardDays}d</i>}{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
   const li = imports.find((x) => !x.undone);
   const notice = (() => {
     if (isAdmin || demo) return null;
     const s = profile.sub;
-    if (a.active && (a.via === 'invite' || a.via === 'referral')) return <div className="trialbar"><Ico k="gift" /><span><b>{a.via === 'invite' ? 'Invite bonus' : 'Referral reward'}: Pro free for {Math.ceil(a.left)} more day{Math.ceil(a.left) === 1 ? '' : 's'}.</b> Invite friends to earn more months.</span><Link className="btn sm pri" href="/app/referrals">Refer & earn</Link></div>;
+    if (a.active && (a.via === 'invite' || a.via === 'referral')) return <div className="trialbar"><Ico k="gift" /><span><b>{a.via === 'invite' ? 'Invite bonus' : 'Referral reward'}: Pro free for {Math.ceil(a.left)} more day{Math.ceil(a.left) === 1 ? '' : 's'}.</b> Invite friends to earn more Pro days.</span><Link className="btn sm pri" href="/app/referrals">Refer & earn</Link></div>;
     if (a.active && a.via === 'trial') return <div className="trialbar"><Ico k="spark" /><span><b>Free trial: {Math.ceil(a.left)} day{Math.ceil(a.left) === 1 ? '' : 's'} left.</b> Get Pro by paying, through our IB partner, or free by <Link href="/app/referrals">inviting friends</Link>.</span><Link className="btn sm pri" href="/app/billing">{t('Get Pro')}</Link></div>;
     if (a.active && a.via === 'ib') { const need = plan.ibLots || 0; if (need && (s.lots || 0) < need && a.left <= 7) return <div className="trialbar warn"><Ico k="sync" /><span><b>{(need - (s.lots || 0)).toFixed(2)} more lots needed</b> before {fdate(s.endMs)} to renew {plan.name} for free.</span><Link className="btn sm" href="/app/billing">Details</Link></div>; }
     return null;

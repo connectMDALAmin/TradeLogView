@@ -4,13 +4,14 @@ import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import { LangSelect, useT } from '@/lib/i18n';
 import { Logo } from './ui';
+import { fillRef } from '@/lib/plans';
 import { ThemeToggle } from './theme';
 
 export function PublicNav() {
   const { config, user, profile, demo } = useApp(); const { t } = useT(); const c = config.cms;
   const signed = !!(user || demo);
   return (<>
-    {c.announcement.on && c.announcement.text && <div className="ann">{t(c.announcement.text)}</div>}
+    {c.announcement.on && c.announcement.text && <div className="ann">{fillRef(t(c.announcement.text), config)}</div>}
     <header className="pnav">
       <Logo name={c.siteName} />
       <nav>

@@ -1,4 +1,5 @@
 'use client';
+import { daysText } from '@/lib/plans';
 import { useEffect, useState } from 'react';
 import { rememberRef, storedRef } from '@/lib/referral';
 import { SlideCaptcha } from './captcha';
@@ -63,7 +64,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
       <div className="auth2"><div className="acard">
         <Link href="/" className="alogo" aria-label="TradeLogView home"><LogoMark size={40} /><span><Wordmark name={config.cms.siteName} /></span></Link>
         {blocked && <div className="ablocked"><b>Access blocked.</b> {blocked === 'ip' ? 'Your network (IP address) is blocked from TradeLogView.' : 'This account has been blocked by an admin.'} If you think this is a mistake, email ConnectMDALamin@gmail.com.</div>}
-        {inv && <div className="invite"><span>🎁</span><span><b>You’re invited!</b> Sign up now and get <b>1 month of Pro free</b>.</span></div>}
+        {inv && <div className="invite"><span>🎁</span><span><b>You’re invited!</b> Sign up now and get <b>{daysText(config.ref.inviteDays)} of Pro free</b>.</span></div>}
         <p className="atag">{lg ? 'Welcome back! Log in to your journal.' : 'We help traders become profitable!'}</p>
         <button type="button" className="agoogle" onClick={google} disabled={busy || (!lg && (!agree || !human))} title={!lg && (!agree || !human) ? 'Complete the puzzle and accept the Terms first (below)' : undefined}><GoogleG />{lg ? 'Log in with Google' : 'Sign up with Google'}</button>
         <div className="aor"><span>or</span></div>

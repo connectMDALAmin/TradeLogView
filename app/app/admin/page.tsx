@@ -5,7 +5,7 @@ import type { ErrorRec } from '@/lib/errors';
 import { downloadJSON } from '@/lib/backup';
 import { db } from '@/lib/firebase';
 import { useApp, clean } from '@/lib/store';
-import { access, Profile, SiteConfig, Sub, Plan, VIA } from '@/lib/plans';
+import { access, Profile, SiteConfig, Sub, Plan, VIA, MAX_REF_DAYS } from '@/lib/plans';
 import { DAY, fdate, fdt, money } from '@/lib/format';
 import { useToast } from '@/components/ui';
 import { useTickets } from '@/lib/tickets';
@@ -16,7 +16,7 @@ import { flag, countryName, deviceOf, ipBlocked } from '@/lib/security';
 import { TicketThread, StatusTag } from '@/components/tickets';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
-const TABS = [['req', 'Requests'], ['support', 'Support'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment & IB'], ['site', 'Site content']] as const;
+const TABS = [['req', 'Requests'], ['support', 'Support'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment, IB & referral'], ['site', 'Site content']] as const;
 
 function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
   const a = access(u), n = Date.now(), keep = u.sub || ({} as Sub);
@@ -174,11 +174,12 @@ function PlansEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => P
 }
 
 function PayEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void }) {
-  const [pay, setPay] = useState(config.pay); const [ib, setIb] = useState(config.ib);
-  useEffect(() => { setPay(config.pay); setIb(config.ib); }, [config.pay, config.ib]);
+  const [pay, setPay] = useState(config.pay); const [ib, setIb] = useState(config.ib); const [rf, setRf] = useState(config.ref);
+  useEffect(() => { setPay(config.pay); setIb(config.ib); setRf(config.ref); }, [config.pay, config.ib, config.ref]);
+  const rd = (v: string) => Math.max(1, Math.min(MAX_REF_DAYS, Math.round(+v) || 1));
   const um = (i: number, k: string, v: string) => setPay({ ...pay, methods: pay.methods.map((m, j) => (j === i ? { ...m, [k]: v } : m)) });
   const ub = (i: number, k: string, v: string) => setIb({ ...ib, brokers: ib.brokers.map((b, j) => (j === i ? { ...b, [k]: v } : b)) });
-  return (<form onSubmit={(e) => { e.preventDefault(); onAct(() => saveCfg({ ...config, pay, ib }), 'Payment and IB settings saved'); }}>
+  return (<form onSubmit={(e) => { e.preventDefault(); onAct(() => saveCfg({ ...config, pay, ib, ref: rf }), 'Payment, IB and referral settings saved'); }}>
     <div className="row even">
       <div className="card"><h3>Manual payment methods</h3>
         <label className="f">Taka rate (BDT per 1 USD) — used only for Bangladesh methods<input type="number" step="any" value={pay.rate} onChange={(e) => setPay({ ...pay, rate: +e.target.value })} /></label>
@@ -197,6 +198,13 @@ function PayEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Pro
           <button type="button" className="btn sm dng" onClick={() => setIb({ ...ib, brokers: ib.brokers.filter((_, j) => j !== i) })}>Remove broker</button></div>))}
         <button type="button" className="btn sm" onClick={() => setIb({ ...ib, brokers: [...ib.brokers, { name: '', code: '', link: '' }] })}>+ Add broker</button>
       </div>
+    </div>
+    <div className="card" style={{ marginTop: 14 }}><h3>Refer & earn</h3>
+      <div className="grid2">
+        <label className="f">New user with an invite link gets Pro for (days)<input type="number" min={1} max={MAX_REF_DAYS} step={1} value={rf.inviteDays} onChange={(e) => setRf({ ...rf, inviteDays: rd(e.target.value) })} /></label>
+        <label className="f">Inviter gets per successful referral (days)<input type="number" min={1} max={MAX_REF_DAYS} step={1} value={rf.rewardDays} onChange={(e) => setRf({ ...rf, rewardDays: rd(e.target.value) })} /></label>
+      </div>
+      <p className="mute small" style={{ margin: 0 }}>1 to {MAX_REF_DAYS} days. A change applies to friends who join after you save; earlier referrals keep the days they were given. Website texts update automatically. In the announcement, write {'{invite}'} and {'{reward}'} to show these numbers.</p>
     </div>
     <button className="btn pri" style={{ marginTop: 14 }}>Save settings</button>
   </form>);

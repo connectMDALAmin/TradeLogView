@@ -3,13 +3,13 @@ import { createContext, useContext, useEffect, useMemo, useState, ReactNode, use
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc, updateDoc, addDoc, query, where } from 'firebase/firestore';
 import { auth, db } from './firebase';
-import { DEFAULT_CONFIG, SiteConfig, Profile, mergeConfig, trialSub, newCode } from './plans';
+import { DEFAULT_CONFIG, SiteConfig, Profile, mergeConfig, trialSub, newCode, MAX_REF_DAYS } from './plans';
 import { Trade, byClose, sampleTrades } from './stats';
 import { uid as mkId, DAY } from './format';
 import { Playbook, SAMPLE_PLAYBOOKS } from './tags';
 import { TERMS_VERSION } from './legal';
 import { deviceOf, ipBlocked } from './security';
-import { Referral, storedRef, resolveRef, claimCode, clearRef, qualifyReferral, bonusEnd, REF_DAYS } from './referral';
+import { Referral, storedRef, resolveRef, claimCode, clearRef, qualifyReferral, bonusEnd } from './referral';
 
 export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean; checks?: Record<string, boolean> };
 export type ImportRec = { id: string; file: string; mode: string; added: number; dupes: number; at: number; undone?: boolean };
@@ -93,13 +93,13 @@ export function AppProvider({ children, initialDemo = false }: { children: React
         if (snap.exists() && (snap.data() as any).blocked) { try { sessionStorage.setItem('tlv.blocked', 'account'); } catch {} await signOut(auth); return; }
         isNew = !snap.exists();
         if (!snap.exists()) {
-          // Invite link: 1 month of Pro instead of the normal trial
+          // Invite link: Pro for the configured number of days instead of the normal trial
           const rc = storedRef(); const owner = rc ? await resolveRef(rc) : null; const invited = !!(owner && owner !== u.uid);
           const p: Profile = { uid: u.uid, name: u.displayName || (u.email || 'Trader').split('@')[0], email: u.email || '', role: 'user', sub: trialSub(cfgRef.current), accounts: ['Main'], code: newCode(), createdMs: Date.now(), noTips: (() => { try { return sessionStorage.getItem('tlv.noTips') === '1'; } catch { return false; } })(), signupIp: net.ip, ipCountry: net.country, lastIp: net.ip, lastSeenMs: Date.now(), termsVersion: TERMS_VERSION, termsAcceptedMs: (() => { try { return +(sessionStorage.getItem('tlv.consent') || 0) || Date.now(); } catch { return Date.now(); } })() } as Profile;
-          if (invited) { p.sub = { plan: 'pro', via: 'trial', startMs: Date.now(), endMs: Date.now() + REF_DAYS * DAY, lots: 0 }; p.refBy = rc as string; }
+          if (invited) { p.sub = { plan: 'pro', via: 'trial', startMs: Date.now(), endMs: Date.now() + Math.min(MAX_REF_DAYS, cfgRef.current.ref.inviteDays) * DAY, lots: 0 }; p.refBy = rc as string; }
           await setDoc(ref, p);
           await claimCode(p.code as string, u.uid);
-          if (invited) { try { await setDoc(doc(db, 'referrals', u.uid), { referrerUid: owner, code: rc, at: Date.now(), ip: net.ip, country: net.country, refereeName: p.name, qualifiedAt: null }); } catch (e) { console.warn('referral', e); } }
+          if (invited) { try { await setDoc(doc(db, 'referrals', u.uid), { referrerUid: owner, code: rc, at: Date.now(), ip: net.ip, country: net.country, refereeName: p.name, qualifiedAt: null, days: Math.min(MAX_REF_DAYS, cfgRef.current.ref.rewardDays) }); } catch (e) { console.warn('referral', e); } }
           clearRef();
         }
       } catch (e) { console.error('profile', e); }

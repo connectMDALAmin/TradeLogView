@@ -59,7 +59,8 @@ service cloud.firestore {
         && request.resource.data.referrerUid != request.auth.uid
         && exists(/databases/$(database)/documents/refcodes/$(request.resource.data.code))
         && get(/databases/$(database)/documents/refcodes/$(request.resource.data.code)).data.uid == request.resource.data.referrerUid
-        && request.resource.data.qualifiedAt == null;
+        && request.resource.data.qualifiedAt == null
+        && (!('days' in request.resource.data) || (request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 31));
       allow read: if signedIn() && (request.auth.uid == uid || resource.data.referrerUid == request.auth.uid || isAdmin());
       // The invited user marks the referral successful once (first trade). Admins can revoke.
       allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
