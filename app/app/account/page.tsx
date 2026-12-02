@@ -1,4 +1,5 @@
 'use client';
+import { BrokerSync } from '@/components/brokersync';
 import { downloadCSV, downloadJSON } from '@/lib/backup';
 import { useEffect, useState } from 'react';
 import { useApp } from '@/lib/store';
@@ -31,6 +32,7 @@ export default function Account() {
           <p className="mute small" style={{ margin: '6px 0 0' }}>{cap === Infinity ? 'Unlimited accounts' : `${accts.length} of ${cap} used`}</p></div>
         <button className="btn pri">Save profile</button>
       </form>
+      {profile.role === 'admin' && !demo && <BrokerSync />}
       <div className="card"><h3>Your data</h3>
         <div className="facts" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
           <div><span>Trades</span><b>{trades.length.toLocaleString()}</b></div><div><span>Member since</span><b>{profile.createdMs ? fdate(profile.createdMs) : '—'}</b></div>
