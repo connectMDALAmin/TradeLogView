@@ -105,7 +105,7 @@ export default function Admin() {
 
 const saveCfg = (c: SiteConfig) => setDoc(doc(db, 'config', 'site'), clean(c));
 
-export type MemFilter = 'all' | 'pro' | 'ultra' | 'ib' | 'trial' | 'ended' | 'admin' | 'blocked';
+type MemFilter = 'all' | 'pro' | 'ultra' | 'ib' | 'trial' | 'ended' | 'admin' | 'blocked';
 const MF: [MemFilter, string][] = [['all', 'All'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['ib', 'IB partner'], ['trial', 'Trial'], ['ended', 'Ended'], ['admin', 'Admins'], ['blocked', 'Blocked']];
 const memMatch = (u: Profile, f: MemFilter) => {
   const a = access(u), isAdmin = u.role === 'admin';
@@ -122,7 +122,7 @@ const memMatch = (u: Profile, f: MemFilter) => {
 };
 const needsEmailOk = (u: Profile) => u.role !== 'admin' && !u.emailOk && (u as any).provider !== 'google' && (u.createdMs || 0) >= VERIFY_FROM;
 
-export function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: { users: Profile[]; config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void; me: string; meName: string; reqs: Req[]; filter: MemFilter; setFilter: (f: MemFilter) => void }) {
+function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: { users: Profile[]; config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void; me: string; meName: string; reqs: Req[]; filter: MemFilter; setFilter: (f: MemFilter) => void }) {
   const [q, setQ] = useState(''); const [sort, setSort] = useState<'new' | 'ends' | 'name'>('new');
   const [lots, setLots] = useState<Record<string, string>>({}); const [hist, setHist] = useState<Profile | null>(null); const [menu, setMenu] = useState<string | null>(null);
   useEffect(() => {
