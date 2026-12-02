@@ -108,7 +108,7 @@ export function Tour() {
       {box ? <div className="tspot" style={{ left: box.x, top: box.y, width: box.w, height: box.h }} /> : <div className="tdim" />}
       <div ref={ref} className="tcard" style={card ? { left: card.x, top: card.y, width: Math.min(340, window.innerWidth - 24) } : { visibility: 'hidden' }}>
         <div className="tdots" aria-hidden="true">{TOUR.map((_, n) => <i key={n} className={n === i ? 'on' : n < i ? 'done' : ''} />)}</div>
-        <p className="tstep">{g('Step')} {i + 1} {g('of')} {TOUR.length}</p>
+        <p className="tstep">{g('Step')} {i + 1}/{TOUR.length}</p>
         <h3 id="tour-t">{g(s.title)}</h3>
         <p>{g(s.body)}</p>
         <div className="tbtns">
@@ -131,7 +131,7 @@ export function GetStarted({ force = false }: { force?: boolean }) {
   return (
     <div className="card gs">
       <div className="gsh">
-        <div><h3 style={{ margin: 0 }}>{g('Get started')}</h3><span className="mute small">{n} {g('of')} {items.length}</span></div>
+        <div><h3 style={{ margin: 0 }}>{g('Get started')}</h3><span className="mute small">{n}/{items.length}</span></div>
         <span style={{ flex: 1 }} />
         <button className="btn sm" onClick={startTour}><Ico k="playc" />{g('Take the tour')}</button>
         {!force && <button className="btn sm gsx" onClick={() => { setHidden(true); try { localStorage.setItem(GS_KEY, '1'); } catch {} }} aria-label={g('Hide')} title={g('Hide')}><Ico k="close" /></button>}
