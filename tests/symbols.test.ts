@@ -53,5 +53,6 @@ test('email verification is needed only for new, unverified email/password accou
   assert.equal(needsVerify(pw(false), oldP), false);
   assert.equal(needsVerify(g, newP), false);
   assert.equal(needsVerify(pw(false), { role: 'admin', createdMs: VERIFY_FROM + 1 }), false);
+  assert.equal(needsVerify(pw(false), { ...newP, emailOk: true }), false);
   assert.equal(VERIFY_FROM, 1796198400000);
 });

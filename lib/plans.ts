@@ -25,7 +25,7 @@ export type SiteConfig = {
 };
 export type Contributor = { name: string; github: string; role: string; work: string; example?: boolean };
 export type Sub = { plan: string; via: 'trial' | 'paid' | 'ib' | 'admin'; startMs: number; endMs: number; lots?: number; broker?: string; acct?: string; renewals?: number };
-export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin'; sub: Sub; accounts: string[]; code?: string; createdMs?: number; tagCats?: import('./tags').TagCat[]; checklist?: string[]; noTips?: boolean; refBy?: string; refBonusEnd?: number; signupIp?: string; lastIp?: string; ipCountry?: string; lastSeenMs?: number; termsVersion?: string; termsAcceptedMs?: number };
+export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin'; sub: Sub; accounts: string[]; code?: string; createdMs?: number; tagCats?: import('./tags').TagCat[]; checklist?: string[]; noTips?: boolean; refBy?: string; refBonusEnd?: number; signupIp?: string; lastIp?: string; ipCountry?: string; lastSeenMs?: number; termsVersion?: string; termsAcceptedMs?: number; emailOk?: boolean; blocked?: boolean; blockReason?: string };
 
 /** Official contact email used everywhere on the site. */
 export const CONTACT_EMAIL = 'ConnectMDALamin@gmail.com';
