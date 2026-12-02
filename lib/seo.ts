@@ -25,3 +25,9 @@ export const crumbsLd = (items: [string, string][]) => ({
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE_URL + path })),
 });
+
+/** Open Graph + Twitter block for a page, always with the share image (page-level openGraph replaces the root one). */
+export const social = (title: string, description: string, url: string, type: 'website' | 'article' = 'website', extra: Record<string, unknown> = {}) => ({
+  openGraph: { title, description, url, type, siteName: BRAND, images: [{ url: '/opengraph-image', width: 1200, height: 630, alt: title }], ...extra },
+  twitter: { card: 'summary_large_image' as const, title, description, images: ['/opengraph-image'] },
+});

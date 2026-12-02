@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PublicShell } from '@/components/public';
 
-export const metadata: Metadata = { title: 'Page not found', robots: { index: false } };
+export const metadata: Metadata = { title: 'Page not found', robots: { index: false }, alternates: { canonical: null } };
 export default function NotFound() {
   return (<PublicShell><section className="band"><div className="wrap seo" style={{ textAlign: 'center' }}>
     <h1>Page not found</h1>
