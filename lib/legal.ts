@@ -43,9 +43,9 @@ export const terms = ({ site, owner, email }: Ctx): Section[] => [
     'You grant us a worldwide, non-exclusive, royalty-free licence to store, process, back up and display Your Content only as needed to run, secure and improve the Service for you. We do not sell Your Content.',
     'You are responsible for Your Content and confirm that you have the right to upload it.',
   ] },
-  { h: '9. Open-source code, name and logo', p: [
-    `The source code of ${site} is released under the MIT License (see the License page). That licence covers the code only.`,
-    `The name "${site}", the logo, the website design and the hosted Service are owned by ${owner} and are not licensed under the MIT License. You may not use them to suggest that a fork or a different service is ours or is endorsed by us. If you self-host or fork the code, you run your own service and are fully responsible for it; these Terms and our Privacy Policy do not cover it.`,
+  { h: '9. Source code, name and logo', p: [
+    `The source code of ${site} is public on GitHub under the ${site} Community License (see the License page). It lets anyone read the code and contribute improvements, but it does not allow anyone else to host or run their own copy of the Service.`,
+    `The name "${site}", the logo, the website design and the hosted Service are owned by ${owner}. Copies, forks or deployments run by anyone else are not authorised, are not ours, and are not covered by these Terms or our Privacy Policy. Never enter your data into an unofficial copy.`,
   ] },
   { h: '10. Third-party services', p: [
     'The Service relies on third parties, such as Google Firebase (login and database), Vercel (hosting), TradingView (charts), brokers and payment providers. Their own terms and privacy policies apply to them. We are not responsible for their availability, content, fees or actions.',
@@ -82,7 +82,7 @@ export const terms = ({ site, owner, email }: Ctx): Section[] => [
 export const privacy = ({ site, owner, email }: Ctx): Section[] => [
   { h: '1. Who we are', p: [
     `${owner} operates ${site} and is the controller of the personal data described here. Contact us through a support ticket${email ? ` or at ${email}` : ''}.`,
-    'This policy covers the hosted Service. If you self-host the open-source code, you are the controller of that data and this policy does not apply to your installation.',
+    'This policy covers the official Service only. Unofficial copies of the code run by others are not authorised and are not covered by this policy.',
   ] },
   { h: '2. Data we collect', p: [
     'Account data: name, email address, login method (email or Google), password (stored only as a secure hash by Google Firebase — we never see it), referral code, account creation date and your marketing choice.',
@@ -129,16 +129,20 @@ export const privacy = ({ site, owner, email }: Ctx): Section[] => [
 ];
 
 export const license = ({ site, owner }: Ctx): Section[] => [
-  { h: 'Open-source licence (code)', p: [
-    `The source code of ${site} is open source under the MIT License. You may use, copy, modify and distribute the code, including commercially, as long as the copyright notice and licence text are kept in all copies or substantial portions of the code.`,
-    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.',
+  { h: 'Community License (code)', p: [
+    `The source code of ${site} is public on GitHub under the ${site} Community License. It is source-available, not "open source" in the OSI sense.`,
+    'You MAY: read and study the code; fork it on GitHub; run and change it on your own computer or a private test setup only to develop and test contributions; and submit pull requests.',
+    `You MAY NOT, without written permission: deploy, host or run the code — or a modified version — as a website, app or service that anyone else can access (public or private, free or paid, cloud or local network); sell or commercially use it; or remove the ${site} name, notices or licence.`,
+    'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE LICENSOR AND CONTRIBUTORS ARE NOT LIABLE FOR ANY CLAIM OR DAMAGES ARISING FROM IT.',
   ] },
-  { h: 'Copyright', p: [`Copyright © 2026 ${owner}. The full licence text is in the LICENSE file of the GitHub repository.`] },
-  { h: 'Name, logo and brand (not open source)', p: [
-    `"${site}", the ${site} logo and the brand design are trademarks of ${owner}. They are not covered by the MIT License.`,
-    `If you fork or self-host the project, give it a different name and logo, and do not present it as the official ${site} or suggest that we endorse or support it. You may say truthfully that your project is "based on ${site}".`,
+  { h: 'Contributions', p: [
+    `Anyone can contribute through pull requests. By submitting a contribution you confirm it is your own work and grant ${owner} a perpetual, worldwide, royalty-free licence to use, change and publish it as part of ${site}. You keep your copyright.`,
+    'Contributors whose work is merged receive lifetime Ultra on the official site and public credit on the Developer page. These are a thank-you, not payment.',
   ] },
-  { h: 'Third-party components', p: ['The project uses third-party open-source packages (such as Next.js, React and the Firebase SDK) under their own licences, and loads charts from TradingView under TradingView’s terms. Those licences and terms apply to those components.'] },
-  { h: 'Content on this website', p: [`Text, images and other content on the hosted website (outside the source code) are © ${owner}, all rights reserved, unless stated otherwise. Users keep the rights to their own trading data and notes.`] },
-  { h: 'Copyright complaints', p: ['If you believe content on the Service infringes your copyright, open a support ticket or email us with: the work, where it appears, your contact details, and a statement that you have a good-faith belief the use is not authorised. We will review and remove infringing content where appropriate.'] },
+  { h: 'Copyright', p: [`Copyright © 2026 ${owner}. All rights reserved except as granted by the Community License. The full text is in the LICENSE file of the GitHub repository.`] },
+  { h: 'Name, logo and brand', p: [`"${site}", the ${site} logo and the brand design are reserved by ${owner}. They may not be used for other projects or services, or to suggest that something is official or endorsed by us.`] },
+  { h: 'Earlier versions', p: ['Versions published before December 2, 2026 carried the MIT License. Copies made from those earlier versions keep that licence; all versions from December 2, 2026 onward are under the Community License only.'] },
+  { h: 'Third-party components', p: ['The project uses third-party packages (such as Next.js, React and the Firebase SDK) under their own licences, and loads charts from TradingView under TradingView’s terms.'] },
+  { h: 'Content on this website', p: [`Text, images and other content on the website are © ${owner}, all rights reserved, unless stated otherwise. Users keep the rights to their own trading data and notes.`] },
+  { h: 'Report an unofficial copy or a copyright problem', p: ['If you find an unofficial deployment of TradeLogView, or believe content infringes your copyright, open a support ticket or a GitHub issue with the link and details. We will review and act.'] },
 ];

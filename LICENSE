@@ -1,21 +1,74 @@
-MIT License
+TradeLogView Community License
+Version 1.0 — December 2, 2026
 
-Copyright (c) 2026 TradeLogView (github.com/connectMDALAmin/TradeLogView)
+Copyright (c) 2026 TradeLogView (github.com/connectMDALAmin/TradeLogView).
+All rights reserved, except as granted below.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+TradeLogView is a community-built, source-available project. The code is
+public so that anyone can read it, learn from it and help improve it. The
+only official place to run it for users is the hosted service at the
+project's official website (currently https://tradelogview.vercel.app and
+any domain the Licensor announces later). Using that service is free under
+its own Terms and Conditions.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Definitions
+   "Licensor" means the owner of this repository.
+   "Software" means the source code, assets and documentation in this
+   repository, including all earlier and later versions published here
+   under this License.
+   "Contribution" means any code, text, design, translation or other
+   material you submit to this repository (for example in a pull request,
+   issue or discussion).
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. What you MAY do
+   a) View, read and study the Software.
+   b) Fork the repository on GitHub and copy, modify and run the Software
+      on your own computer or in a private, non-public test environment,
+      only to develop, test and submit Contributions to this repository.
+   c) Share links to this repository and quote short parts of the code for
+      discussion, teaching or code review.
+
+3. What you MAY NOT do (without written permission from the Licensor)
+   a) Deploy, host or run the Software, or any modified version or
+      substantial part of it, as a website, app or service that anyone other
+      than you can access — whether free or paid, public or private,
+      self-hosted, on a local network or in the cloud.
+   b) Sell, rent, sublicense or commercially use the Software, or offer it as
+      part of a product or service.
+   c) Remove or change copyright notices, this License, or the TradeLogView
+      name, logo and branding, or publish the Software under another name.
+   d) Use the TradeLogView name, logo or brand to suggest that another
+      project or service is official or endorsed by the Licensor.
+
+4. Contributions
+   By submitting a Contribution you confirm that it is your own work (or
+   that you have the right to submit it) and you grant the Licensor a
+   perpetual, worldwide, non-exclusive, royalty-free, irrevocable licence to
+   use, modify, publish, distribute, sublicense and relicense it as part of
+   TradeLogView. You keep the copyright in your Contribution. Contributors
+   whose Contributions are merged may be credited publicly and offered
+   benefits on the hosted service, as described in CONTRIBUTING.md; such
+   benefits are a courtesy and not payment.
+
+5. Third-party components
+   Packages and services used by the Software (for example Next.js, React,
+   Firebase and TradingView widgets) remain under their own licences and
+   terms.
+
+6. No warranty and limitation of liability
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED. IN NO EVENT SHALL THE LICENSOR OR CONTRIBUTORS BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+   NOTHING IN THE SOFTWARE IS FINANCIAL ADVICE.
+
+7. Termination
+   If you break this License, your rights under it end automatically. The
+   Licensor may also take legal action, including requests to remove
+   unauthorised deployments.
+
+8. Governing law
+   This License is governed by the laws of the People's Republic of
+   Bangladesh. The courts of Dhaka, Bangladesh have jurisdiction.
+
+For any use not allowed above (for example a partnership, white-label or
+research use), contact the Licensor through the project's GitHub issues.

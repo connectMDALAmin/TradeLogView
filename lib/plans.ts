@@ -17,9 +17,11 @@ export type SiteConfig = {
     footer: string;
     faq: { q: string; a: string }[];
     dev: { name: string; role: string; bio: string; email: string; website: string; github: string; linkedin: string };
+    contributors: Contributor[];
   };
   allowSignup: boolean;
 };
+export type Contributor = { name: string; github: string; role: string; work: string; example?: boolean };
 export type Sub = { plan: string; via: 'trial' | 'paid' | 'ib' | 'admin'; startMs: number; endMs: number; lots?: number; broker?: string; acct?: string; renewals?: number };
 export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin'; sub: Sub; accounts: string[]; code?: string; createdMs?: number; tagCats?: import('./tags').TagCat[]; checklist?: string[]; noTips?: boolean; signupIp?: string; lastIp?: string; ipCountry?: string; lastSeenMs?: number; termsVersion?: string; termsAcceptedMs?: number };
 
@@ -43,8 +45,8 @@ export const DEFAULT_CONFIG: SiteConfig = {
   cms: {
     siteName: 'TradeLogView',
     announcement: { on: true, text: 'Early access: CSV import is live. Broker sync and AI trade review are on the roadmap.' },
-    hero: { title: 'The open-source AI trading journal', sub: 'Import your trades from any broker CSV, see exactly where your edge is, and fix what’s costing you money. Free to self-host.', cta: 'Start free', cta2: 'Try the live demo' },
-    footer: 'TradeLogView is an open-source trading journal. Not financial advice.',
+    hero: { title: 'Track all your trades. Find your edge.', sub: 'Import your trades from any broker CSV, see exactly where your edge is, and fix what’s costing you money. Free to use, built by the trading community.', cta: 'Start free', cta2: 'Try the live demo' },
+    footer: 'TradeLogView is a community-built trading journal. Not financial advice.',
     faq: [
       { q: 'What is a trading journal?', a: 'A record of every trade with the reasons, results and lessons, so you can see which habits make you money and which cost you.' },
       { q: 'Which brokers does TradeLogView support?', a: 'Any broker or platform that exports trade or execution history as a CSV file, including MetaTrader and Exness exports. Direct broker sync is on the roadmap.' },
@@ -53,9 +55,24 @@ export const DEFAULT_CONFIG: SiteConfig = {
       { q: 'Who can see my data?', a: 'Only you. Your trades are stored in your own account and protected by database security rules.' },
     ],
     dev: { name: '', role: '', bio: '', email: '', website: '', github: '', linkedin: '' },
+    contributors: [
+      { name: 'Your name here', github: '', role: 'Broker import', work: 'Added a CSV importer for a new broker', example: true },
+      { name: 'Your name here', github: '', role: 'Translation', work: 'Improved the Bangla translation', example: true },
+      { name: 'Your name here', github: '', role: 'AI coach', work: 'Built weekly AI trade reviews', example: true },
+    ],
   },
   allowSignup: true,
 };
+
+/** Replace old default texts that were saved before the community model. */
+const OLD: Record<string, string> = {
+  'The open-source AI trading journal': DEFAULT_CONFIG.cms.hero.title,
+  'TradeLogView is an open-source trading journal. Not financial advice.': DEFAULT_CONFIG.cms.footer,
+};
+function migrateCms(c: SiteConfig['cms']): SiteConfig['cms'] {
+  const hero = { ...c.hero, title: OLD[c.hero.title] || c.hero.title, sub: c.hero.sub.replace(/\s*Free to self-host\.?/i, ' Free to use, built by the trading community.') };
+  return { ...c, hero, footer: OLD[c.footer] || c.footer, faq: c.faq.map((f) => ({ ...f, a: f.a.replace(/Free to self-host\.?/i, '').trim() })) };
+}
 
 export function mergeConfig(c: Partial<SiteConfig> | null | undefined): SiteConfig {
   const d = DEFAULT_CONFIG;
@@ -64,7 +81,7 @@ export function mergeConfig(c: Partial<SiteConfig> | null | undefined): SiteConf
     plans: c.plans && c.plans.length ? c.plans : d.plans,
     pay: c.pay || d.pay,
     ib: c.ib || d.ib,
-    cms: { ...d.cms, ...(c.cms || {}), dev: { ...d.cms.dev, ...((c.cms && c.cms.dev) || {}) } },
+    cms: migrateCms({ ...d.cms, ...(c.cms || {}), dev: { ...d.cms.dev, ...((c.cms && c.cms.dev) || {}) }, contributors: (c.cms && c.cms.contributors) || d.cms.contributors }),
     allowSignup: c.allowSignup !== false,
   };
 }

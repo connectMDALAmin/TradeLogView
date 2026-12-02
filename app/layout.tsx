@@ -11,10 +11,10 @@ const interTight = Inter_Tight({ subsets: ['latin'], weight: ['600', '700'], var
 export const metadata: Metadata = {
   title: 'TradeLogView - Track All Trades',
   applicationName: 'TradeLogView',
-  description: 'Import your trades from any broker CSV, see where your edge is, and fix what costs you money. Free trial, Pro and Ultra plans, or free through our IB partner.',
+  description: 'Track all your trades. Import any broker CSV, see where your edge is, and fix what costs you money. Free, community-built trading journal.',
   icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/favicon.ico', sizes: 'any' }], apple: '/apple-touch-icon.png' },
   manifest: '/manifest.webmanifest',
-  openGraph: { title: 'TradeLogView - Track All Trades', siteName: 'TradeLogView', description: 'The open-source AI trading journal', type: 'website' },
+  openGraph: { title: 'TradeLogView - Track All Trades', siteName: 'TradeLogView', description: 'Track all your trades, find your edge. A free, community-built trading journal.', type: 'website' },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b7a62' };
 

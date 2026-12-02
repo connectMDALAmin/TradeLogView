@@ -15,7 +15,7 @@ const FEATURES = [
   ['cal', 'P&L calendar', 'See every trading day at a glance and jump straight into that day’s journal.'],
   ['journal', 'Daily journal', 'Write your pre-market plan and post-session review beside the numbers the day produced.'],
   ['target', 'Edge score and what-if', 'One score for your edge, plus instant what-if tests: only your best setups, no afternoon trades, stop after two losses.'],
-  ['lock', 'Open source and private', 'Your trade data stays yours, protected by database rules. Self-host it for free or use the hosted version.'],
+  ['lock', 'Private and community-built', 'Your trade data stays yours, protected by database rules. The code is public on GitHub and improved by traders and developers.'],
 ];
 
 function HeroCal({ ts }: { ts: ReturnType<typeof sampleTrades> }) {
@@ -35,11 +35,11 @@ export default function Home() {
     <PublicShell>
       <section className="hero2"><div className="wrap">
         <div className="htext">
-          <span className="kick">{t('Free and open source')}</span>
+          <span className="kick">{t('Free · Community-built')}</span>
           <h1>{t(c.hero.title)}</h1>
           <p className="sub">{t(c.hero.sub)}</p>
           <div className="ctas"><Link className="btn pri lg" href="/signup">{t(c.hero.cta)} →</Link><button className="btn lg" onClick={demo}>{t(c.hero.cta2)}</button></div>
-          <p className="mute small" style={{ marginTop: 14 }}>{t('Self-host for free · Import any broker CSV · No card needed')}</p>
+          <p className="mute small" style={{ marginTop: 14 }}>{t('Free to start · Import any broker CSV · No card needed')}</p>
         </div>
         <div className="shot" aria-label="Product preview with sample data">
           <div className="device">
@@ -57,7 +57,7 @@ export default function Home() {
 
       <section className="strip"><div className="wrap"><span className="mute small">{t('Everything in one place')}</span>{['Automated journaling', 'CSV import', 'Reports', 'AI coach', 'Backtesting', 'Trade replay', 'Playbooks', 'Mentor mode', 'Progress tracker'].map((x) => <span className="chip" key={x}>{t(x)}</span>)}</div></section>
 
-      <section className="band facts4"><div className="wrap">{[['$0', 'to self-host, forever'], ['25+', 'statistics and breakdowns'], ['10', 'languages'], ['3', 'ways to get Pro']].map((f) => <div key={f[1]}><b>{f[0]}</b><span>{t(f[1])}</span></div>)}</div></section>
+      <section className="band facts4"><div className="wrap">{[['$0', 'to start, no card'], ['25+', 'statistics and breakdowns'], ['10', 'languages'], ['3', 'ways to get Pro']].map((f) => <div key={f[1]}><b>{f[0]}</b><span>{t(f[1])}</span></div>)}</div></section>
 
       <section className="band" id="features" style={{ paddingTop: 10 }}><div className="wrap">
         <h2>{t('Journal & analytics')}</h2>
@@ -67,7 +67,7 @@ export default function Home() {
         </div>
       </div></section>
 
-      <section className="band os"><div className="wrap"><h2>{t('100% yours')}</h2><p>{t('TradeLogView is open source. Run it on your own server, export every trade as CSV at any time, and only share your journal with the mentors you choose.')}</p></div></section>
+      <section className="band os"><div className="wrap"><h2>{t('Built by the trading community')}</h2><p>{t('The code is public on GitHub. Anyone can improve TradeLogView — and every developer whose work is merged gets lifetime Ultra free and their name on our website.')}</p><p style={{ marginTop: 14 }}><Link className="btn pri" href="/developer">{t('Become a contributor')} →</Link></p></div></section>
 
       <section className="band" id="pricing"><div className="wrap">
         <h2>{t('Find the plan that fits your trading')}</h2>

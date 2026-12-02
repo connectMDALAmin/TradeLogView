@@ -97,7 +97,7 @@ function Members({ users, config, onAct, me }: { users: Profile[]; config: SiteC
         <td data-l="Actions" style={{ whiteSpace: 'nowrap' }}>{u.uid !== me && <>
           {ib && <button className="btn sm pri" disabled={!ok} onClick={() => onAct(() => updateDoc(doc(db, 'users', u.uid), { sub: clean({ ...s, startMs: Math.max(Date.now(), s.endMs), endMs: Math.max(Date.now(), s.endMs) + config.ib.days * DAY, lots: 0, renewals: (s.renewals || 0) + 1 }) }), 'Renewed')}>Renew {config.ib.days}d</button>}{' '}
           <select aria-label="Grant plan" value="" onChange={(e) => { const [plan, days] = e.target.value.split(':'); if (!plan) return; onAct(() => updateDoc(doc(db, 'users', u.uid), { sub: grant(u, plan, plan === 'free' ? 'trial' : 'admin', +days) }), 'Access updated'); }} style={{ width: 'auto' }}>
-            <option value="">Grant…</option><option value="free:7">Trial +7 days</option><option value="pro:30">Pro 30 days</option><option value="pro:365">Pro 1 year</option><option value="ultra:30">Ultra 30 days</option><option value="ultra:365">Ultra 1 year</option></select>{' '}
+            <option value="">Grant…</option><option value="free:7">Trial +7 days</option><option value="pro:30">Pro 30 days</option><option value="pro:365">Pro 1 year</option><option value="ultra:30">Ultra 30 days</option><option value="ultra:365">Ultra 1 year</option><option value="ultra:36500">Ultra lifetime (contributor)</option></select>{' '}
           <button className="btn sm dng" onClick={() => { if (confirm('End access now?')) onAct(() => updateDoc(doc(db, 'users', u.uid), { 'sub.endMs': Date.now() - 1000 }), 'Access ended'); }}>End</button>{' '}
           <button className="btn sm" onClick={() => { if (confirm(u.role === 'admin' ? 'Remove admin rights?' : 'Make this user an admin? They will be able to manage everything.')) onAct(() => updateDoc(doc(db, 'users', u.uid), { role: u.role === 'admin' ? 'user' : 'admin' }), 'Role updated'); }}>{u.role === 'admin' ? 'Remove admin' : 'Make admin'}</button>
         </>}</td></tr>);
@@ -168,6 +168,18 @@ function SiteEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Pr
         {(['name', 'role', 'email', 'website', 'github', 'linkedin'] as const).map((k) => <label className="f" key={k}>{k[0].toUpperCase() + k.slice(1)}<input value={c.dev[k]} onChange={(e) => dv(k, e.target.value)} /></label>)}
         <label className="f">Bio<textarea value={c.dev.bio} onChange={(e) => dv('bio', e.target.value)} /></label>
       </div>
+    </div>
+    <div className="card" style={{ marginTop: 14 }}><h3>Contributors wall<span className="mute small">Shown on the Developer page. Tick “Example” for placeholder cards.</span></h3>
+      {(c.contributors || []).map((p, i) => { const up = (k: string, v: any) => setC({ ...c, contributors: c.contributors.map((x, j) => (j === i ? { ...x, [k]: v } : x)) }); return (
+        <div key={i} className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', alignItems: 'end', borderBottom: '1px dashed var(--line)', paddingBottom: 8, marginBottom: 8 }}>
+          <label className="f">Name<input value={p.name} onChange={(e) => up('name', e.target.value)} /></label>
+          <label className="f">GitHub username<input value={p.github} onChange={(e) => up('github', e.target.value)} placeholder="octocat" /></label>
+          <label className="f">Area<input value={p.role} onChange={(e) => up('role', e.target.value)} placeholder="Broker import" /></label>
+          <label className="f">What they built<input value={p.work} onChange={(e) => up('work', e.target.value)} /></label>
+          <div className="chk" style={{ paddingBottom: 14 }}><input type="checkbox" id={'ex' + i} checked={!!p.example} onChange={(e) => up('example', e.target.checked)} /><label htmlFor={'ex' + i}>Example</label></div>
+          <button type="button" className="btn sm dng" style={{ marginBottom: 14 }} onClick={() => setC({ ...c, contributors: c.contributors.filter((_, j) => j !== i) })}>Remove</button>
+        </div>); })}
+      <button type="button" className="btn sm" onClick={() => setC({ ...c, contributors: [{ name: '', github: '', role: '', work: '', example: false }, ...(c.contributors || [])] })}>+ Add contributor</button>
     </div>
     <div className="card" style={{ marginTop: 14 }}><h3>FAQ</h3>
       {c.faq.map((f, i) => (<div key={i} className="grid2" style={{ alignItems: 'end' }}><label className="f">Question<input value={f.q} onChange={(e) => setC({ ...c, faq: c.faq.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)) })} /></label>

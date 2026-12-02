@@ -1,6 +1,6 @@
 # TradeLogView
 
-**The open-source trading journal.** Import your trades from any broker CSV, see where your edge is, and fix what costs you money.
+**Track all your trades — a community-built trading journal.** Free to use at the official website: https://tradelogview.vercel.app Import your trades from any broker CSV, see where your edge is, and fix what costs you money.
 
 - **CSV import** for closed-trade history (MetaTrader, Exness) and executions/fills (IBKR, TradingView). Cent accounts, swaps, commissions and symbol suffixes are handled. Re-importing the same file skips duplicates.
 - **Dashboard**: net P&L, win %, profit factor, day win %, edge score, equity curve, daily P&L, P&L calendar, what-if tests and insights.
@@ -14,22 +14,25 @@
 
 Next.js 15 (App Router) · React 19 · TypeScript · Firebase Authentication (email and Google) · Cloud Firestore (free Spark plan) · Vercel.
 
-## Run locally
+## Contribute — and get lifetime Ultra free
+
+TradeLogView is built by its community. Anyone can improve it on GitHub:
+
+1. Fork the repo, make your change on a branch, and open a pull request.
+2. When your pull request is merged, it goes live for every user on the official site.
+3. You get **lifetime Ultra for free** and **your name on the website's Developer page**.
+
+Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for the full guide and the list of wanted features.
+
+### Run locally for development
 
 ```bash
 npm install
-cp .env.example .env.local   # optional: the default Firebase project is built in
+cp .env.example .env.local   # point it to your own Firebase project for testing
 npm run dev
 ```
 
-## Deploy your own copy
-
-1. Create a Firebase project. Enable **Authentication → Email/Password and Google**, and create a **Firestore** database.
-2. Publish `firestore.rules` (Firestore → Rules → paste → Publish).
-3. Put your web app config in the `NEXT_PUBLIC_FIREBASE_*` environment variables (see `.env.example`).
-4. Import the repo in Vercel and deploy.
-5. Add your Vercel domain in **Firebase → Authentication → Settings → Authorized domains**.
-6. Sign up, then in Firestore set `users/{your uid}.role` to `"admin"`.
+Local runs are for developing and testing contributions only. **Please do not host your own public copy** — there is one official, free website for everyone (see [LICENSE](LICENSE)).
 
 ## Data model
 
@@ -46,11 +49,13 @@ npm run dev
 
 AI coach (Gemini), backtesting and trade replay, mentor mode, progress tracker, direct broker sync.
 
-## License, name and legal
+## License
 
-- Code: [MIT License](LICENSE). Copyright (c) 2026 TradeLogView.
-- The TradeLogView name and logo are not covered by the MIT License — see [TRADEMARK.md](TRADEMARK.md).
-- Hosted service: Terms and Conditions at `/terms`, Privacy Policy at `/privacy`, license page at `/license`.
-- If you self-host, you are responsible for your own terms, privacy policy and users.
+TradeLogView is **source-available** under the [TradeLogView Community License](LICENSE):
+
+- ✅ Read the code, fork it, run it locally to develop and test, and send pull requests.
+- ❌ Do not deploy or host it (publicly or privately), sell it, or rebrand it without written permission.
+- The TradeLogView name and logo are reserved — see [TRADEMARK.md](TRADEMARK.md).
+- Users of the official site are covered by its Terms and Conditions (`/terms`) and Privacy Policy (`/privacy`).
 
 Not financial advice. Trading carries a high risk of loss.

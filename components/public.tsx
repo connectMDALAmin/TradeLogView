@@ -16,7 +16,7 @@ export function PublicNav() {
       <nav>
         <Link className="l" href="/#features">{t('Features')}</Link>
         <Link className="l" href="/#pricing">{t('Pricing')}</Link>
-        <Link className="l" href="/developer">{t('Developer')}</Link>
+        <Link className="l" href="/developer">{t('Contribute')}</Link>
         <LangSelect />
         <ThemeToggle />
         {signed ? <Link className="btn pri sm" href={profile?.role === 'admin' ? '/app/admin' : '/app'}>{t('Open app')}</Link>
@@ -32,7 +32,7 @@ export function Footer() {
     <footer>
       <span>{t(c.footer)}</span>
       <nav className="foot-links"><Link href="/#features">{t('Features')}</Link><Link href="/#pricing">{t('Pricing')}</Link><Link href="/developer">{t('Developer')}</Link><a href="https://github.com/connectMDALAmin/TradeLogView" target="_blank" rel="noopener noreferrer">GitHub</a><Link href="/terms">Terms &amp; Conditions</Link><Link href="/privacy">Privacy Policy</Link><Link href="/license">License</Link><Link href="/app/support">Help</Link><Link href="/login">{t('Log in')}</Link></nav>
-      <span>© {new Date().getFullYear()} {c.siteName}. All rights reserved. Code under the <Link href="/license">MIT License</Link>.{c.dev.name ? <> Built by <Link href="/developer">{c.dev.name}</Link>.</> : null}</span>
+      <span>© {new Date().getFullYear()} {c.siteName}. All rights reserved. Community-built — <Link href="/developer">contribute on GitHub</Link>.{c.dev.name ? <> Built by <Link href="/developer">{c.dev.name}</Link>.</> : null}</span>
       <p className="riskline">Risk warning: trading forex, CFDs, metals and crypto carries a high risk of losing money. {c.siteName} is a journal and analytics tool, not a broker or financial adviser, and nothing on this site is financial advice.</p>
     </footer>
   );
