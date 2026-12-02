@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   manifest: '/manifest.webmanifest',
   openGraph: { title: 'TradeLogView', description: 'The open-source AI trading journal', type: 'website' },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0E1013' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b7a62' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -14,24 +14,22 @@ export const Ico = ({ k, c = 'ico' }: { k: string; c?: string }) => (
 export function LogoMark({ size = 30, glow = true }: { size?: number; glow?: boolean }) {
   const u = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
-    <svg width={size} height={size} viewBox="4 4 56 56" aria-hidden="true" style={{ flex: 'none', overflow: 'visible' }} className="lmark">
+    <svg width={size} height={size} viewBox="8 8 48 48" aria-hidden="true" style={{ flex: 'none', overflow: 'visible' }} className="lmark">
       <defs>
-        <linearGradient id={'r' + u} x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#FFA24C" /><stop offset=".38" stopColor="#2FB4FF" /><stop offset=".7" stopColor="#9B5CFF" /><stop offset="1" stopColor="#FF3D9A" /></linearGradient>
-        <linearGradient id={'b' + u} x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#24272F" /><stop offset="1" stopColor="#101217" /></linearGradient>
-        <linearGradient id={'m' + u} x1="16" y1="18" x2="50" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#8D9099" /><stop offset=".55" stopColor="#D9DBE0" /><stop offset="1" stopColor="#F4F5F7" /></linearGradient>
-        <filter id={'g' + u} x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.2" /></filter>
+        <linearGradient id={'b' + u} x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#14a37f" /><stop offset="1" stopColor="#075e4b" /></linearGradient>
+        <linearGradient id={'r' + u} x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#b8f5a0" /><stop offset=".5" stopColor="#2fd3a5" /><stop offset="1" stopColor="#0a8f8f" /></linearGradient>
+        <filter id={'g' + u} x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3" /></filter>
       </defs>
-      {glow && <rect x="8" y="8" width="48" height="48" rx="13" fill="none" stroke={`url(#r${u})`} strokeWidth="3.4" filter={`url(#g${u})`} opacity=".9" />}
+      {glow && <rect x="8" y="8" width="48" height="48" rx="13" fill="none" stroke={`url(#r${u})`} strokeWidth="3" filter={`url(#g${u})`} opacity=".7" />}
       <rect x="8" y="8" width="48" height="48" rx="13" fill={`url(#b${u})`} />
-      <rect x="8.6" y="8.6" width="46.8" height="46.8" rx="12.4" fill="none" stroke={`url(#r${u})`} strokeWidth="1.2" />
-      <path d="M22.5 14.5h14.2l8.8 8.8v23.2a4 4 0 0 1-4 4h-19a4 4 0 0 1-4-4v-28a4 4 0 0 1 4-4z" fill={`url(#m${u})`} />
-      <path d="M36.7 14.5v6.8a2 2 0 0 0 2 2h6.8" fill="#B9BCC4" />
-      <path d="M14.5 43.5L27 31.5l8 6.5L49.5 22.5" fill="none" stroke="#14161B" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="27" cy="31.5" r="3.6" fill="#14161B" /><circle cx="35" cy="38" r="3.6" fill="#14161B" />
+      <path d="M19 26v14M25.5 31v9" stroke="#e6f5c8" strokeWidth="4.2" strokeLinecap="round" />
+      <path d="M30.5 33l5.5 8 9.5-17.5" fill="none" stroke="#fff" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="46" cy="20" r="3.6" fill="#ff6f59" />
     </svg>
   );
 }
-export const Wordmark = ({ name = 'TradeLogView' }: { name?: string }) => <span className="wm">{name}</span>;
+export const Wordmark = ({ name = 'TradeLogView' }: { name?: string }) =>
+  name === 'TradeLogView' ? <span className="wm">TradeLog<span className="wv">View</span></span> : <span className="wm">{name}</span>;
 export const Logo = ({ href = '/', name }: { href?: string; name?: string }) => (
   <Link className="logo" href={href}><LogoMark /><Wordmark name={name} /></Link>
 );
