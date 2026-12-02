@@ -1,4 +1,5 @@
 'use client';
+import { Tip } from '@/components/guide';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -71,7 +72,7 @@ export default function TradePage() {
   const gross = t.pnl + (t.fees || 0), win = t.pnl > 0;
   const charts = [...(f.charts || []), ...(f.chart && !(f.charts || []).includes(f.chart) ? [f.chart] : [])];
   const tv = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(tvSymbol(t.symbol))}&interval=${tf}&theme=${theme}&style=1&timezone=Etc%2FUTC&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1&saveimage=1&locale=en`;
-  const Row = ({ k, children }: { k: string; children: React.ReactNode }) => <div className="srow"><span>{k}</span><div>{children}</div></div>;
+  const Row = ({ k, tip, children }: { k: string; tip?: string; children: React.ReactNode }) => <div className="srow"><span>{k}{tip && <Tip k={tip} />}</span><div>{children}</div></div>;
 
   return (
     <div className="tview">
@@ -98,15 +99,15 @@ export default function TradePage() {
             <Row k={t.unit === 'lots' ? 'Lots traded' : 'Quantity'}>{t.qty}</Row>
             <Row k="Gross P&L"><span className={cls(gross)}>{money(gross)}</span></Row>
             <Row k="Fees">{money(t.fees || 0)}</Row>
-            <Row k="Playbook">{pb ? <button className="linkbtn" onClick={() => setTab('playbook')}>{pb.emoji} {pb.name}</button> : <button className="linkbtn" style={{ textDecoration: 'underline' }} onClick={() => setTab('playbook')}>Select playbook</button>}</Row>
+            <Row k="Playbook" tip="playbook">{pb ? <button className="linkbtn" onClick={() => setTab('playbook')}>{pb.emoji} {pb.name}</button> : <button className="linkbtn" style={{ textDecoration: 'underline' }} onClick={() => setTab('playbook')}>Select playbook</button>}</Row>
             {pb && <Row k="Rules followed"><div className="scale2"><i style={{ width: (rules.length ? (done / rules.length) * 100 : 0) + '%' }} /></div><span className="small mute">{done}/{rules.length}</span></Row>}
             <Row k="Trade rating"><div className="stars">{[1, 2, 3, 4, 5].map((i) => <button type="button" key={i} className={i <= (f.rating || 0) ? 'on' : ''} aria-label={i + ' stars'} onClick={() => set({ rating: f.rating === i ? 0 : i })}>★</button>)}</div></Row>
             <Row k="Profit target"><input className="tiny" type="number" step="any" value={f.tp ?? ''} onChange={(e) => set({ tp: e.target.value === '' ? undefined : +e.target.value })} placeholder="Price" /></Row>
             <Row k="Stop loss"><input className="tiny" type="number" step="any" value={f.sl ?? ''} onChange={(e) => set({ sl: e.target.value === '' ? undefined : +e.target.value })} placeholder="Price" /></Row>
             <Row k="Initial target">{rk.targetUsd ? <span className="pos">{money(rk.targetUsd)}</span> : '—'}</Row>
             <Row k="Trade risk">{rk.riskUsd ? <span className="neg">−{money(rk.riskUsd)}</span> : '—'}</Row>
-            <Row k="Planned R-multiple">{rk.planned ? rk.planned.toFixed(2) + 'R' : '—'}</Row>
-            <Row k="Realized R-multiple">{rk.r !== null ? <b className={cls(rk.r)}>{rk.r.toFixed(2)}R</b> : '—'}</Row>
+            <Row k="Planned R-multiple" tip="planned">{rk.planned ? rk.planned.toFixed(2) + 'R' : '—'}</Row>
+            <Row k="Realized R-multiple" tip="r">{rk.r !== null ? <b className={cls(rk.r)}>{rk.r.toFixed(2)}R</b> : '—'}</Row>
             <div className="ttags">{cats.map((c) => <TagField key={c.id} cat={c} value={(f.tg || {})[c.id] || []} extra={used(c.id)} onChange={(v) => set({ tg: { ...(f.tg || {}), [c.id]: v } })} />)}</div>
             <p className="small" style={{ margin: '12px 0 0', display: 'flex', justifyContent: 'space-between' }}><Link href="/app/account">Manage tags</Link><button className="linkbtn small dngtext" onClick={async () => { if (confirm('Delete this trade? This cannot be undone.')) { await deleteTrade(t.id); toast('Trade deleted'); router.push('/app/trades'); } }}>Delete trade</button></p>
           </>}

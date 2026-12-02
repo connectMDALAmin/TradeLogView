@@ -10,19 +10,20 @@ import { Ico, LogoMark, Wordmark, Modal } from '@/components/ui';
 import { NewTradeModal } from '@/components/trades';
 import { ThemeToggle } from '@/components/theme';
 import { useTickets } from '@/lib/tickets';
+import { Tour, startTour, useG } from '@/components/guide';
 
 const NAV: [string, string, string][] = [
   ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/referrals', 'Refer & earn', 'gift'],
-  ['/app/import', 'Import', 'import'], ['/app/support', 'Support', 'help'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
+  ['/app/import', 'Import', 'import'], ['/app/help', 'Help', 'book'], ['/app/support', 'Support', 'help'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
 ];
-const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support', '/app/referrals': 'Refer & earn', '/app/admin': 'Admin' };
+const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support', '/app/help': 'Help center', '/app/referrals': 'Refer & earn', '/app/admin': 'Admin' };
 const SOON: [string, string][] = [['AI coach', 'spark'], ['Backtesting', 'flask'], ['Mentor mode', 'users'], ['Progress tracker', 'target']];
-const NOFILTER = ['/app/trades/', '/app/playbooks', '/app/support', '/app/referrals', '/app/import', '/app/billing', '/app/account', '/app/admin'];
-const OPEN_WHEN_LOCKED = ['/app/billing', '/app/account', '/app/support', '/app/referrals'];
+const NOFILTER = ['/app/help', '/app/trades/', '/app/playbooks', '/app/support', '/app/referrals', '/app/import', '/app/billing', '/app/account', '/app/admin'];
+const OPEN_WHEN_LOCKED = ['/app/help', '/app/billing', '/app/account', '/app/support', '/app/referrals'];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { ready, user, demo, profile, config, logout, range, setRange, acct, setAcct, imports, custom, setCustom } = useApp();
-  const { t } = useT(); const path = usePathname() || '/app'; const router = useRouter();
+  const { t } = useT(); const g = useG(); const path = usePathname() || '/app'; const router = useRouter();
   const [drawer, setDrawer] = useState(false); const [collapsed, setCollapsedS] = useState(false);
   useEffect(() => { try { setCollapsedS(localStorage.getItem('tlv.nav') === 'mini'); } catch {} }, []);
   const setCollapsed = (v: boolean) => { setCollapsedS(v); try { localStorage.setItem('tlv.nav', v ? 'mini' : 'full'); } catch {} }; const [add, setAdd] = useState(false); const [manual, setManual] = useState(false);
@@ -42,7 +43,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const plan = planOf(config, profile);
   const label = isAdmin ? 'Admin' : a.active ? `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left` : 'Access ended';
-  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={t(n[1])}><Ico k={n[2]} /><span className="lbl">{t(n[1])}</span>{n[0] === '/app/referrals' && <i className="badge newb">+1 mo</i>}{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
+  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={g(n[1])} data-tour={n[0]}><Ico k={n[2]} /><span className="lbl">{g(n[1])}</span>{n[0] === '/app/referrals' && <i className="badge newb">+1 mo</i>}{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
   const li = imports.find((x) => !x.undone);
   const notice = (() => {
     if (isAdmin || demo) return null;
@@ -73,7 +74,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link><span style={{ flex: 1 }} /><ThemeToggle /><ProfileMenu profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></header>
       <main className="main">
         <div className="top">
-          <div className="ttl"><h1>{t(title)}</h1>{li && !NOFILTER.includes(path) && <p className="mute small" style={{ margin: '4px 0 0' }}>Last import: {fdate(li.at)} · <Link href="/app/import">Import more</Link></p>}</div>
+          <div className="ttl"><h1>{g(title)}</h1>{li && !NOFILTER.includes(path) && <p className="mute small" style={{ margin: '4px 0 0' }}>Last import: {fdate(li.at)} · <Link href="/app/import">Import more</Link></p>}</div>
           <div className="tctl">
           {!NOFILTER.some((p) => path.startsWith(p)) && <>
             <select value={range} onChange={(e) => setRange(e.target.value as Range)} aria-label="Date range">{[['all', 'All time'], ['1', 'Last 1 day'], ['3', 'Last 3 days'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['ytd', 'Year to date'], ['custom', 'Custom range…']].map((o) => <option key={o[0]} value={o[0]}>{t(o[1])}</option>)}</select>
@@ -88,7 +89,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div id="page">{children}</div>
       </main>
       <nav className="mbot" aria-label="Main">
-        {[['/app', 'Home', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/calendar', 'Calendar', 'cal'], ['/app/journal', 'Journal', 'journal']].map((x) => <Link key={x[0]} href={x[0]} className={path === x[0] ? 'on' : ''}><Ico k={x[2]} /><span>{t(x[1])}</span></Link>)}
+        {[['/app', 'Home', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/calendar', 'Calendar', 'cal'], ['/app/journal', 'Journal', 'journal']].map((x) => <Link key={x[0]} href={x[0]} className={path === x[0] ? 'on' : ''} data-tour={x[0]}><Ico k={x[2]} /><span>{t(x[1])}</span></Link>)}
         <a href="#" onClick={(e) => { e.preventDefault(); setDrawer(true); }}><Ico k="menu" /><span>{t('More')}</span></a>
       </nav>
       <Modal open={add} onClose={() => setAdd(false)} title="Add trades">
@@ -99,12 +100,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <p className="mute small">Direct broker sync is on the roadmap.</p>
       </Modal>
       <NewTradeModal open={manual} onClose={() => setManual(false)} />
+      <Tour />
     </div>
   );
 }
 
 function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; email: string; role: string }; label: string; onLogout: () => void }) {
-  const [open, setOpen] = useState(false); const { t } = useT();
+  const [open, setOpen] = useState(false); const { t } = useT(); const g = useG();
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.pmenu')) setOpen(false); };
@@ -122,6 +124,8 @@ function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; em
         <Link href="/app/account" role="menuitem" onClick={() => setOpen(false)}><Ico k="user" />{t('Account')}</Link>
         <Link href="/app/billing" role="menuitem" onClick={() => setOpen(false)}><Ico k="card" />{t('Plan & billing')}</Link>
         {profile.role === 'admin' && <Link href="/app/admin" role="menuitem" onClick={() => setOpen(false)}><Ico k="admin" />Admin panel</Link>}
+        <Link href="/app/help" role="menuitem" onClick={() => setOpen(false)}><Ico k="book" />{g('Help center')}</Link>
+        <button role="menuitem" onClick={() => { setOpen(false); startTour(); }}><Ico k="playc" />{g('Take the tour')}</button>
         <Link href="/app/support" role="menuitem" onClick={() => setOpen(false)}><Ico k="help" />{t('Support')}</Link>
         <Link href="/" role="menuitem" onClick={() => setOpen(false)}><Ico k="dash" />Website</Link>
         <div className="plang"><Ico k="globe" /><LangSelect /></div>

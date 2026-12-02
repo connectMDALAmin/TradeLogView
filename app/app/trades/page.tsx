@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/empty';
 import { useNarrow, Gauge, Ring } from '@/components/ui';
 import { stats } from '@/lib/stats';
 import { money, pct, pfs } from '@/lib/format';
+import { Tip } from '@/components/guide';
 
 const PER = 50;
 function exportCsv(ts: Trade[]) {
@@ -63,11 +64,11 @@ function TradeKpis({ list }: { list: Trade[] }) {
   const rev = list.filter((t) => t.reviewed).length;
   return (
     <div className="kpis k4" style={{ marginBottom: 14 }}>
-      <div className="kpi"><div className="kh"><span>Net cumulative P&L</span><span className="pill">{s.n} trades</span></div><b className={cls(s.net)}>{sm(s.net)}</b>
+      <div className="kpi"><div className="kh"><span>Net cumulative P&L<Tip k="netpnl" /></span><span className="pill">{s.n} trades</span></div><b className={cls(s.net)}>{sm(s.net)}</b>
         {pts.length > 1 && <svg className="spark" viewBox="0 0 160 48" preserveAspectRatio="none" aria-hidden="true"><path d={path} fill="none" stroke={s.net >= 0 ? 'var(--up)' : 'var(--down)'} strokeWidth="2" vectorEffect="non-scaling-stroke" /></svg>}<small>{rev} of {s.n} reviewed</small></div>
-      <div className="kpi"><div className="kh"><span>Profit factor</span></div><div className="kb"><b>{pfs(s.pf)}</b><Ring f={s.gw / (s.gw - s.gl || 1)} /></div><small>{money(s.gw, 0)} won · {money(s.gl, 0)} lost</small></div>
-      <div className="kpi"><div className="kh"><span>Trade win %</span></div><div className="kb"><b>{pct(s.wr)}</b><Gauge f={s.wr} /></div><small>{s.w} won · {s.l} lost</small></div>
-      <div className="kpi"><div className="kh"><span>Avg win / loss</span></div><div className="kb"><b>{s.rr.toFixed(2)}</b></div><small><span className="wl"><i style={{ flex: Math.max(0.01, s.avgW) }} /><i style={{ flex: Math.max(0.01, -s.avgL) }} /></span><span className="wlv"><span className="pos">{money(s.avgW)}</span><span className="neg">{money(s.avgL)}</span></span></small></div>
+      <div className="kpi"><div className="kh"><span>Profit factor<Tip k="pf" /></span></div><div className="kb"><b>{pfs(s.pf)}</b><Ring f={s.gw / (s.gw - s.gl || 1)} /></div><small>{money(s.gw, 0)} won · {money(s.gl, 0)} lost</small></div>
+      <div className="kpi"><div className="kh"><span>Trade win %<Tip k="winrate" /></span></div><div className="kb"><b>{pct(s.wr)}</b><Gauge f={s.wr} /></div><small>{s.w} won · {s.l} lost</small></div>
+      <div className="kpi"><div className="kh"><span>Avg win / loss<Tip k="avgwl" /></span></div><div className="kb"><b>{s.rr.toFixed(2)}</b></div><small><span className="wl"><i style={{ flex: Math.max(0.01, s.avgW) }} /><i style={{ flex: Math.max(0.01, -s.avgL) }} /></span><span className="wlv"><span className="pos">{money(s.avgW)}</span><span className="neg">{money(s.avgL)}</span></span></small></div>
     </div>
   );
 }

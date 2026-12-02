@@ -1,4 +1,6 @@
 'use client';
+import { Hd, Tip } from '@/components/guide';
+const RT: Record<string, string> = { 'Expectancy per trade': 'expectancy', 'Max drawdown': 'drawdown', 'Green days': 'daywin' };
 import { useApp } from '@/lib/store';
 import { stats, groupBy, holdMin, DOW } from '@/lib/stats';
 import { dur, money, pad, pct } from '@/lib/format';
@@ -31,9 +33,9 @@ export default function Reports() {
   const avgR = withR.length ? withR.reduce((a, b) => a + b, 0) / withR.length : 0;
   return (<>
     <div className="row"><div className="card"><h3>Net P&L by hour opened</h3><BarChart data={hours.map((g) => ({ l: g.label.slice(0, 2), full: g.label + ' · ' + g.n + ' trades', v: g.net }))} /></div>
-      <div className="card"><h3>Key statistics</h3><table className="kv"><tbody>{risk.map((r) => <tr key={r[0]}><td className="mute">{r[0]}</td><td className="n"><b>{r[1]}</b></td></tr>)}</tbody></table></div></div>
+      <div className="card"><h3>Key statistics</h3><table className="kv"><tbody>{risk.map((r) => <tr key={r[0]}><td className="mute">{r[0]}{RT[r[0]] && <Tip k={RT[r[0]]} />}</td><td className="n"><b>{r[1]}</b></td></tr>)}</tbody></table></div></div>
     <div className="card" style={{ marginBottom: 14 }}>
-      <h3>Tag reports<span className="mute small">{tagged} of {ts.length} trades tagged</span></h3>
+      <h3><Hd k="tags">Tag reports</Hd><span className="mute small">{tagged} of {ts.length} trades tagged</span></h3>
       <div className="chips" style={{ marginBottom: 14 }}>{cats.map((x) => <button key={x.id} type="button" className={'chip ' + (x.id === cat ? 'on' : '')} onClick={() => setCat(x.id)} aria-pressed={x.id === cat} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><TagIcon color={x.color} />{x.name}</button>)}</div>
       {tg.length ? <>
         <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))' }}>{tiles.map(([l, g, k]) => (

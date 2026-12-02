@@ -1,4 +1,5 @@
 'use client';
+import { Hd } from '@/components/guide';
 import { useState } from 'react';
 import { useApp } from '@/lib/store';
 import { Playbook, rulesOf } from '@/lib/tags';
@@ -21,7 +22,7 @@ export default function Playbooks() {
   const G = (fn: (g: Playbook['groups']) => Playbook['groups']) => edit && setEdit({ ...edit, groups: fn(edit.groups) });
   return (<>
     <div className="card" style={{ marginBottom: 14, display: 'flex', gap: 14, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-      <div><h3 style={{ margin: 0 }}>Your playbooks</h3><p className="mute small" style={{ margin: '4px 0 0' }}>Write the rules of each setup once. Then tick the rules you followed on every trade and see which playbook really makes money.</p></div>
+      <div><h3 style={{ margin: 0 }}><Hd k="playbook">Your playbooks</Hd></h3><p className="mute small" style={{ margin: '4px 0 0' }}>Write the rules of each setup once. Then tick the rules you followed on every trade and see which playbook really makes money.</p></div>
       <button className="btn pri" onClick={() => setEdit(blank())}>+ New playbook</button>
     </div>
     {!playbooks.length && <div className="card" style={{ textAlign: 'center', padding: '40px 20px' }}><h3>No playbooks yet</h3><p className="mute">Start with your best setup: when it appears, how you enter, and how you exit.</p><button className="btn pri" onClick={() => setEdit(blank())}>Create your first playbook</button></div>}
