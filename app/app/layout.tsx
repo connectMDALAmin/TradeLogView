@@ -22,7 +22,7 @@ const NOFILTER = ['/app/help', '/app/trades/', '/app/playbooks', '/app/support',
 const OPEN_WHEN_LOCKED = ['/app/help', '/app/billing', '/app/account', '/app/support', '/app/referrals'];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { ready, user, demo, profile, config, logout, range, setRange, acct, setAcct, imports, custom, setCustom } = useApp();
+  const { ready, user, demo, profile, refsReady, config, logout, range, setRange, acct, setAcct, imports, custom, setCustom } = useApp();
   const { t } = useT(); const g = useG(); const path = usePathname() || '/app'; const router = useRouter();
   const [drawer, setDrawer] = useState(false); const [collapsed, setCollapsedS] = useState(false);
   useEffect(() => { try { setCollapsedS(localStorage.getItem('tlv.nav') === 'mini'); } catch {} }, []);
@@ -34,10 +34,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (ready && !signed) router.replace('/login'); }, [ready, signed, router]);
   useEffect(() => { setDrawer(false); }, [path]);
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || (!demo && !refsReady)) return;
     if (path.startsWith('/app/admin') && !isAdmin) router.replace('/app');
     else if (!a.active && !OPEN_WHEN_LOCKED.includes(path) && !path.startsWith('/app/admin')) router.replace('/app/billing');
-  }, [profile, path, isAdmin, a.active, router]);
+  }, [profile, refsReady, demo, path, isAdmin, a.active, router]);
 
   if (!ready || !signed || !profile) return <p style={{ padding: 40, textAlign: 'center' }}>Loading TradeLogView…</p>;
 

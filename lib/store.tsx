@@ -26,7 +26,7 @@ type Ctx = {
   saveProfile: (p: Partial<Profile>) => Promise<void>; createRequest: (r: Record<string, unknown>) => Promise<void>;
   myRequests: () => Promise<any[]>;
   deleteAccountData: (account: string | null) => Promise<number>;
-  refs: Referral[];
+  refs: Referral[]; refsReady: boolean;
   playbooks: Playbook[]; savePlaybook: (p: Playbook) => Promise<void>; deletePlaybook: (id: string) => Promise<void>;
 };
 const AppCtx = createContext<Ctx>(null as any);
@@ -63,7 +63,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
   const [imports, setImports] = useState<ImportRec[]>([]);
   const [playbooks, setPlaybooks] = useState<Playbook[]>(() => (initialDemo ? SAMPLE_PLAYBOOKS : []));
-  const [refs, setRefs] = useState<Referral[]>([]);
+  const [refs, setRefs] = useState<Referral[]>([]); const [refsReady, setRefsReady] = useState(false);
   const [range, setRange] = useState<Range>('all');
   const [custom, setCustom] = useState({ from: '', to: '' });
   const [acct, setAcct] = useState('all');
@@ -106,8 +106,8 @@ export function AppProvider({ children, initialDemo = false }: { children: React
       logSignIn(u.uid, net, { email: u.email || '', name: u.displayName || (u.email || '').split('@')[0], isNew });
       unsubProfile = onSnapshot(ref, (s) => { if (s.exists()) setProfile({ ...(s.data() as Profile), uid: u.uid }); setReady(true); }, () => setReady(true));
       loadData(u.uid);
-      if (unsubRefs) unsubRefs();
-      unsubRefs = onSnapshot(query(collection(db, 'referrals'), where('referrerUid', '==', u.uid)), (q) => { const o: Referral[] = []; q.forEach((d) => o.push({ ...(d.data() as Referral), id: d.id })); setRefs(o.sort((a, b) => b.at - a.at)); }, () => setRefs([]));
+      if (unsubRefs) unsubRefs(); setRefsReady(false);
+      unsubRefs = onSnapshot(query(collection(db, 'referrals'), where('referrerUid', '==', u.uid)), (q) => { const o: Referral[] = []; q.forEach((d) => o.push({ ...(d.data() as Referral), id: d.id })); setRefs(o.sort((a, b) => b.at - a.at)); setRefsReady(true); }, () => { setRefs([]); setRefsReady(true); });
     });
     return () => { off(); if (unsubProfile) unsubProfile(); if (unsubRefs) unsubRefs(); };
   }, []);
@@ -257,7 +257,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   }, [trades, range, acct, custom]);
 
   return (
-    <AppCtx.Provider value={{ ready, user, demo, profile: profileX, config, refs, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
+    <AppCtx.Provider value={{ ready, user, demo, profile: profileX, config, refs, refsReady, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
       {children}
     </AppCtx.Provider>
   );

@@ -92,13 +92,15 @@ export function Tour() {
   useLayoutEffect(() => { place(); const id = setTimeout(place, 60); return () => clearTimeout(id); }, [place]);
   useEffect(() => {
     if (i < 0) return;
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') end(); if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') setI((v) => Math.max(0, v - 1)); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') end(); if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') back(); };
     window.addEventListener('resize', place); window.addEventListener('keydown', key);
     return () => { window.removeEventListener('resize', place); window.removeEventListener('keydown', key); };
   });
 
   const end = () => { setI(-1); try { localStorage.setItem(TOUR_KEY, '1'); } catch {} };
-  const next = () => (i >= TOUR.length - 1 ? end() : setI(i + 1));
+  const skipTo = (n: number, d: number) => { while (n > 0 && n < TOUR.length - 1 && TOUR[n].optional && !findTarget(TOUR[n].sel)) n += d; return n; };
+  const next = () => (i >= TOUR.length - 1 ? end() : setI(skipTo(i + 1, 1)));
+  const back = () => setI(skipTo(Math.max(0, i - 1), -1));
   if (i < 0 || typeof document === 'undefined') return null;
   const s = TOUR[i], last = i === TOUR.length - 1;
   return createPortal(
@@ -111,7 +113,7 @@ export function Tour() {
         <p>{g(s.body)}</p>
         <div className="tbtns">
           {!last && <button className="tskip" onClick={end}>{g('Skip tour')}</button>}<span style={{ flex: 1 }} />
-          {i > 0 && <button className="btn sm" onClick={() => setI(i - 1)}>{g('Back')}</button>}
+          {i > 0 && <button className="btn sm" onClick={back}>{g('Back')}</button>}
           <button className="btn sm pri" onClick={next} autoFocus>{last ? g('Finish') : g('Next')}{!last && <Ico k="chevr" />}</button>
         </div>
       </div>

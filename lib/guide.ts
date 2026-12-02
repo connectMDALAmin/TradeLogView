@@ -2,7 +2,7 @@
 // English text is the key; translations live in lib/guide-i18n.ts.
 import type { Trade } from './stats';
 
-export type TourStep = { sel?: string; title: string; body: string };
+export type TourStep = { sel?: string; title: string; body: string; optional?: boolean };
 export const TOUR: TourStep[] = [
   { title: 'Welcome to TradeLogView', body: 'A 1-minute tour of where everything is. Skip it if you like; you can replay it from Help any time.' },
   { sel: '.nadd', title: 'Add your trades', body: 'Start here. Import a CSV from your broker, or add a single trade by hand.' },
@@ -12,7 +12,7 @@ export const TOUR: TourStep[] = [
   { sel: '[data-tour="/app/journal"]', title: 'Journal', body: 'Write a short plan before the market opens and a review after. The checklist keeps you on your rules.' },
   { sel: '[data-tour="/app/reports"]', title: 'Reports', body: 'Find what makes and loses you money: by setup, mistake, symbol, weekday and hour.' },
   { sel: '[data-tour="/app/playbooks"]', title: 'Playbooks', body: 'Write the rules of your best setups, then link trades to them to check if you follow your rules.' },
-  { sel: '.tctl select', title: 'Filter everything', body: 'Pick a date range and an account here. Every page follows this filter.' },
+  { sel: '.tctl select', optional: true, title: 'Filter everything', body: 'Pick a date range and an account here. Every page follows this filter.' },
   { sel: '[data-tour="/app/help"]', title: 'Help is always here', body: 'Guides, the meaning of every term and our support team. You can replay this tour from Help.' },
 ];
 
