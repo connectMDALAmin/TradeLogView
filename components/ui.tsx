@@ -37,7 +37,7 @@ export const Logo = ({ href = '/', name }: { href?: string; name?: string }) => 
 /* ---------- toast ---------- */
 const ToastCtx = createContext<(m: string) => void>(() => {});
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [msg, setMsg] = useState(''); const [on, setOn] = useState(false); const h = useRef<any>();
+  const [msg, setMsg] = useState(''); const [on, setOn] = useState(false); const h = useRef<any>(null);
   const show = useCallback((m: string) => { setMsg(m); setOn(true); clearTimeout(h.current); h.current = setTimeout(() => setOn(false), 2600); }, []);
   return <ToastCtx.Provider value={show}>{children}<div className={'toast' + (on ? ' on' : '')} role="status">{msg}</div></ToastCtx.Provider>;
 }
