@@ -81,7 +81,7 @@ export default function ImportPage() {
           <label className="f">Money unit<select value={imp.cur} onChange={(e) => set({ cur: e.target.value as any })}><option value="usd">Dollars (USD)</option><option value="usc">Cents (USC, cent account)</option></select></label>
           <label className="f">Time zone in file<select value={imp.utc ? 'utc' : 'local'} onChange={(e) => set({ utc: e.target.value === 'utc' })}><option value="local">My local time</option><option value="utc">UTC</option></select></label>
         </div>
-        {newAcct && <div className="payinfo" style={{ margin: '4px 0 12px' }}><b className="small">New trading account</b><NewAccountForm compact onCreated={(n) => { set({ acct: n }); setNewAcct(false); }} /></div>}
+        {newAcct && <div className="payinfo" style={{ margin: '4px 0 12px' }}><b className="small">New trading account</b><NewAccountForm compact inline onCancel={() => setNewAcct(false)} onCreated={(n) => { set({ acct: n }); setNewAcct(false); }} /></div>}
         <div className="chips">
           <label className="chip"><input type="checkbox" checked={imp.strip} onChange={(e) => set({ strip: e.target.checked })} />Remove symbol suffixes (EURUSDm → EURUSD)</label>
           <label className="chip"><input type="checkbox" checked={imp.merge} onChange={(e) => set({ merge: e.target.checked })} />Merge batches opened and closed in the same minute</label>

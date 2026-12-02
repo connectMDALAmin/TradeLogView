@@ -158,13 +158,13 @@ export function NewTradeModal({ open, onClose }: { open: boolean; onClose: () =>
           <label className="f">Opened<input type="datetime-local" value={v.open} onChange={set('open')} /></label>
           <label className="f">Closed<input type="datetime-local" value={v.close} onChange={set('close')} /></label>
           <label className="f">Account<select value={v.account || accts[0]} onChange={(e) => { if (e.target.value === '__new') setNewAcct(true); else setV({ ...v, account: e.target.value }); }}>{accts.map((a) => <option key={a}>{a}</option>)}<option value="__new">+ New trading account…</option></select></label>
+          {newAcct && <div className="payinfo" style={{ gridColumn: '1 / -1' }}><b className="small">New trading account</b><NewAccountForm compact inline onCancel={() => setNewAcct(false)} onCreated={(n) => { setV((x) => ({ ...x, account: n })); setNewAcct(false); }} /></div>}
           <label className="f">Setup (optional)<select value={v.setup} onChange={set('setup')}><option value="">No setup</option>{SETUPS.map((s) => <option key={s}>{s}</option>)}</select></label></div>
         <label className="f">Net P&L from your broker ($, optional)<input type="number" step="any" value={v.pnl} onChange={set('pnl')} placeholder={est ? `Calculated: ${est.pnl}` : 'Leave empty to calculate it'} /></label>
         {est && v.pnl.trim() === '' && <p className={'small ' + (est.exact ? 'mute' : 'neg')} style={{ margin: '-6px 0 12px' }}>Calculated net P&L: <b className={cls(est.pnl)}>{sm(est.pnl)}</b>{est.exact ? '' : ' — estimate only. Contract sizes differ between brokers, so type the profit your broker shows for an exact figure.'}</p>}
         <label className="f">Notes (optional)<textarea value={v.notes} onChange={set('notes')} placeholder="Why did you take it?" style={{ minHeight: 64 }} /></label>
         <button className="btn pri">Add trade</button>
       </form>}
-      {accts.length > 0 && newAcct && <div className="payinfo" style={{ marginTop: 12 }}><b className="small">New trading account</b><NewAccountForm compact onCreated={(n) => { setV((x) => ({ ...x, account: n })); setNewAcct(false); }} /></div>}
     </Modal>
   );
 }
