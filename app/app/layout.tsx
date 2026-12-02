@@ -11,6 +11,8 @@ import { NewTradeModal } from '@/components/trades';
 import { ThemeToggle } from '@/components/theme';
 import { useTickets } from '@/lib/tickets';
 import { LoadingTip, Tour, startTour, useG } from '@/components/guide';
+import { needsVerify } from '@/lib/verify';
+import { VerifyEmail } from '@/components/verify';
 
 const NAV: [string, string, string][] = [
   ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/referrals', 'Refer & earn', 'gift'],
@@ -24,7 +26,7 @@ const OPEN_WHEN_LOCKED = ['/app/help', '/app/billing', '/app/account', '/app/sup
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { ready, user, demo, profile, refsReady, config, logout, range, setRange, acct, setAcct, imports, custom, setCustom } = useApp();
   const { t } = useT(); const g = useG(); const path = usePathname() || '/app'; const router = useRouter();
-  const [drawer, setDrawer] = useState(false); const [collapsed, setCollapsedS] = useState(false);
+  const [drawer, setDrawer] = useState(false); const [verifiedNow, setVerifiedNow] = useState(false); const [collapsed, setCollapsedS] = useState(false);
   useEffect(() => { try { setCollapsedS(localStorage.getItem('tlv.nav') === 'mini'); } catch {} }, []);
   const setCollapsed = (v: boolean) => { setCollapsedS(v); try { localStorage.setItem('tlv.nav', v ? 'mini' : 'full'); } catch {} }; const [add, setAdd] = useState(false); const [manual, setManual] = useState(false);
   const signed = !!(user || demo), isAdmin = profile?.role === 'admin', a = access(profile);
@@ -40,6 +42,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [profile, refsReady, demo, path, isAdmin, a.active, router]);
 
   if (!ready || !signed || !profile) return <LoadingTip />;
+  if (!demo && !verifiedNow && needsVerify(user, profile)) return <VerifyEmail user={user!} onVerified={() => setVerifiedNow(true)} onLogout={async () => { await logout(); router.push('/signup'); }} />;
 
   const plan = planOf(config, profile);
   const label = isAdmin ? 'Admin' : a.active ? `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left` : 'Access ended';

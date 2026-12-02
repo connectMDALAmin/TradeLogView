@@ -40,3 +40,16 @@ test('trades CSV backup quotes commas and joins tag lists', () => {
   assert.ok(row.includes('"good, clean"'));
   assert.ok(row.includes('"FOMO; Late entry"'));
 });
+
+import { needsVerify, VERIFY_FROM } from '../lib/verify';
+test('email verification is needed only for new, unverified email/password accounts', () => {
+  const pw = (v: boolean) => ({ emailVerified: v, providerData: [{ providerId: 'password' }] }) as any;
+  const g = { emailVerified: true, providerData: [{ providerId: 'google.com' }] } as any;
+  const newP = { role: 'user', createdMs: VERIFY_FROM + 1 }, oldP = { role: 'user', createdMs: VERIFY_FROM - 1 };
+  assert.equal(needsVerify(pw(false), newP), true);
+  assert.equal(needsVerify(pw(true), newP), false);
+  assert.equal(needsVerify(pw(false), oldP), false);
+  assert.equal(needsVerify(g, newP), false);
+  assert.equal(needsVerify(pw(false), { role: 'admin', createdMs: VERIFY_FROM + 1 }), false);
+  assert.equal(VERIFY_FROM, 1796198400000);
+});

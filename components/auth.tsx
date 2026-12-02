@@ -8,6 +8,7 @@ import { db } from '@/lib/firebase';
 import { ipBlocked } from '@/lib/security';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { sendVerify } from '@/lib/verify';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, updateProfile, sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useApp } from '@/lib/store';
@@ -53,7 +54,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     setBusy(true);
     try {
       if (lg) await signInWithEmailAndPassword(auth, email.trim(), pw);
-      else { remember(); const c = await createUserWithEmailAndPassword(auth, email.trim(), pw); if (name.trim()) await updateProfile(c.user, { displayName: name.trim() }); }
+      else { remember(); const c = await createUserWithEmailAndPassword(auth, email.trim(), pw); if (name.trim()) await updateProfile(c.user, { displayName: name.trim() }); sendVerify(c.user).catch(() => {}); }
     } catch (e2) { fail(e2); }
   };
   const google = async () => { setErr(''); if (!lg && !agree) { setErr('Please tick the box to accept the Terms and Conditions and Privacy Policy first.'); return; } if (!lg && !human) { setErr('Please complete the slide puzzle first.'); return; } if (!lg && !(await ipOk())) { setErr('Sign-ups from your network are blocked. Contact support if this is a mistake.'); return; } setBusy(true); remember(); try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e2) { fail(e2); } };

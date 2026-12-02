@@ -30,10 +30,14 @@ service cloud.firestore {
       allow delete: if isAdmin();
 
       // Private trading data: only the owner (admins can read for support). Blocked accounts cannot write.
+      // New email/password accounts must verify their email first; Google sign-ins and accounts made before 2 Dec 2026 08:00 UTC are exempt.
       match /{sub}/{doc} {
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
         allow write: if signedIn() && request.auth.uid == uid
-          && get(/databases/$(database)/documents/users/$(uid)).data.get('blocked', false) != true;
+          && get(/databases/$(database)/documents/users/$(uid)).data.get('blocked', false) != true
+          && (request.auth.token.email_verified == true
+              || request.auth.token.firebase.sign_in_provider != 'password'
+              || get(/databases/$(database)/documents/users/$(uid)).data.get('createdMs', 0) < 1796198400000);
       }
     }
 
