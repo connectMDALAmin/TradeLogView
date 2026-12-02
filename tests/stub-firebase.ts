@@ -2,5 +2,5 @@
 const noop = (..._a: unknown[]): any => ({});
 export const initializeApp = noop, getApps = () => [], getApp = noop, getAuth = noop, getFirestore = noop;
 export const doc = noop, getDoc = async () => ({ exists: () => false, data: () => ({}) }), setDoc = async () => {}, updateDoc = async () => {};
-export const initializeAppCheck = noop; export class ReCaptchaV3Provider { constructor(_k: string) {} }
+export const initializeAppCheck = noop; export class ReCaptchaEnterpriseProvider { constructor(_k: string) {} }
 export const addDoc = async () => ({}), collection = noop;
