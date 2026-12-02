@@ -14,6 +14,7 @@ import { AccessTimeline } from '@/components/history';
 import { Modal } from '@/components/ui';
 import { flag, countryName, deviceOf, ipBlocked } from '@/lib/security';
 import { VERIFY_FROM } from '@/lib/verify';
+import { deleteMember } from '@/lib/admindelete';
 import { initials } from '@/lib/format';
 import { Ico } from '@/components/ui';
 import { TicketThread, StatusTag } from '@/components/tickets';
@@ -106,7 +107,7 @@ export default function Admin() {
 const saveCfg = (c: SiteConfig) => setDoc(doc(db, 'config', 'site'), clean(c));
 
 type MemFilter = 'all' | 'pro' | 'ultra' | 'ib' | 'trial' | 'ended' | 'admin' | 'blocked';
-const MF: [MemFilter, string][] = [['all', 'All'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['ib', 'IB partner'], ['trial', 'Trial'], ['ended', 'Ended'], ['admin', 'Admins'], ['blocked', 'Blocked']];
+const MF: [MemFilter, string][] = [['all', 'All'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['ib', 'IB partner'], ['trial', 'Trial'], ['ended', 'Ended'], ['admin', 'Admins'], ['blocked', 'Suspended']];
 const memMatch = (u: Profile, f: MemFilter) => {
   const a = access(u), isAdmin = u.role === 'admin';
   switch (f) {
@@ -165,7 +166,16 @@ function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: 
   };
   const doVerify = (u: Profile) => { if (confirm(`Mark ${u.email} as verified? They can use the app without clicking the email link.`)) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { emailOk: true }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: 'Email marked verified by admin', by: meName, at: Date.now() }); }, 'Email marked verified'); };
   const doRole = (u: Profile) => { if (confirm(u.role === 'admin' ? 'Remove admin rights?' : 'Make this user an admin? They will be able to manage everything.')) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { role: u.role === 'admin' ? 'user' : 'admin' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: u.role === 'admin' ? 'Admin rights removed' : 'Made admin', by: meName, at: Date.now() }); }, 'Role updated'); };
-  const doBlock = (u: Profile) => { const blocked = !u.blocked; const reason = blocked ? prompt('Block this account? Reason (kept in history):') : ''; if (blocked && reason === null) return; onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { blocked, blockReason: reason || '' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: blocked ? 'Account blocked: ' + reason : 'Account unblocked', by: meName, at: Date.now() }); }, blocked ? 'Account blocked' : 'Account unblocked'); };
+  const doBlock = (u: Profile) => { const blocked = !u.blocked; const reason = blocked ? prompt('Suspend this account? They will be signed out and cannot sign in or save data until you unsuspend. Reason (kept in history):') : ''; if (blocked && reason === null) return; onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { blocked, blockReason: reason || '' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: blocked ? 'Account suspended: ' + reason : 'Account unsuspended', by: meName, at: Date.now() }); }, blocked ? 'Account suspended' : 'Account unsuspended'); };
+  const doDelete = (u: Profile) => {
+    const typed = prompt(`Permanently delete ${u.email}?\n\nThis removes their sign-in, profile, trades, journal, referral code, logs, requests and tickets. It cannot be undone. Download a backup first if you may need it.\n\nType the email to confirm:`);
+    if (typed === null) return; if (typed.trim().toLowerCase() !== (u.email || '').toLowerCase()) { alert('The email did not match. Nothing was deleted.'); return; }
+    onAct(async () => {
+      const r = await deleteMember(u.uid);
+      await logAccess({ userId: 'deleted', userEmail: u.email, action: 'role', reason: `Account deleted (${r.docs} records${r.login === 'deleted' ? ', sign-in removed' : ''})`, by: meName, at: Date.now() });
+      if (r.login !== 'deleted') alert(r.login === 'not_configured' ? `All data for ${u.email} was deleted.\n\nTheir sign-in still exists. Delete it in Firebase → Authentication, or add FIREBASE_SERVICE_ACCOUNT in Vercel so this happens automatically.` : `All data was deleted, but removing the sign-in failed: ${r.loginMsg}. Delete it in Firebase → Authentication.`);
+    }, 'Account deleted');
+  };
   const GRANTS: [string, number, string][] = [['free', 7, 'Trial +7 days'], ['pro', 30, 'Pro 30 days'], ['pro', 365, 'Pro 1 year'], ['ultra', 30, 'Ultra 30 days'], ['ultra', 365, 'Ultra 1 year'], ['ultra', 36500, 'Ultra lifetime (contributor)']];
   const act = (f: () => void) => () => { setMenu(null); f(); };
 
@@ -182,7 +192,7 @@ function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: 
         <div className="mwho">
           <span className="av">{initials(u.name)}</span>
           <div>
-            <div className="mname"><b>{u.name}</b>{isAdmin && <span className="tag ok">Admin</span>}{u.blocked && <span className="tag bad">Blocked</span>}</div>
+            <div className="mname"><b>{u.name}</b>{isAdmin && <span className="tag ok">Admin</span>}{u.blocked && <span className="tag bad" title={u.blockReason || ''}>Suspended</span>}</div>
             <div className="mute small">{u.email}</div>
             <div className="mute small mmeta">{u.createdMs ? <span>Joined {fdate(u.createdMs)}</span> : null}{u.ipCountry && <span>{flag(u.ipCountry)} {u.ipCountry}</span>}{u.lastSeenMs ? <span>Seen {fdate(u.lastSeenMs)}</span> : null}{(u.lastIp || u.signupIp) && <span title={`Sign-up IP: ${u.signupIp || '—'}`}>IP {u.lastIp || u.signupIp}</span>}</div>
             {d > 0 && <span className="tag bad" style={{ marginTop: 6 }} title="Other accounts used the same IP address">Same IP as {d} other{d > 1 ? 's' : ''}</span>}
@@ -208,7 +218,8 @@ function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: 
                 <div className="msep" /></>}
               {needsEmailOk(u) && <button role="menuitem" onClick={act(() => doVerify(u))}>Mark email verified</button>}
               <button role="menuitem" onClick={act(() => doRole(u))}>{isAdmin ? 'Remove admin rights' : 'Make admin'}</button>
-              {!isAdmin && <button role="menuitem" className={u.blocked ? '' : 'dng'} onClick={act(() => doBlock(u))}>{u.blocked ? 'Unblock account' : 'Block account'}</button>}
+              {!isAdmin && <><div className="msep" /><div className="mlab">Account</div><button role="menuitem" className={u.blocked ? '' : 'dng'} onClick={act(() => doBlock(u))}>{u.blocked ? 'Unsuspend account' : 'Suspend account'}</button>
+                <button role="menuitem" className="dng" onClick={act(() => doDelete(u))}>Delete account permanently</button></>}
             </div>}
           </div>}
         </div>
@@ -418,7 +429,7 @@ function UserLog({ users, onAct, me }: { users: Profile[]; onAct: (f: () => Prom
           <td data-l="Location">{flag(l.country)} {countryName(l.country)}{l.city ? <><br /><span className="mute small">{l.city}</span></> : null}</td>
           <td data-l="Device">{d.device} · {d.os}<br /><span className="mute small">{d.browser}</span></td>
           <td style={{ whiteSpace: 'nowrap' }}>{l.ip && !blockedIp && <button className="btn sm" onClick={() => { if (confirm(`Block IP ${l.ip}? Every account using it will be signed out.`)) saveIps([...ips, l.ip as string], 'IP blocked'); }}>Block IP</button>}{' '}
-            {u && u.role !== 'admin' && <button className="btn sm dng" onClick={() => { const blocked = !(u as any).blocked; const reason = blocked ? prompt('Block this account? Reason (kept in history):') : ''; if (blocked && reason === null) return; onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { blocked, blockReason: reason || '' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: blocked ? 'Account blocked: ' + reason : 'Account unblocked', by: me, at: Date.now() }); }, blocked ? 'Account blocked' : 'Account unblocked'); }}>{(u as any).blocked ? 'Unblock user' : 'Block user'}</button>}</td></tr>);
+            {u && u.role !== 'admin' && <button className="btn sm dng" onClick={() => { const blocked = !(u as any).blocked; const reason = blocked ? prompt('Suspend this account? They will be signed out and cannot sign in or save data until you unsuspend. Reason (kept in history):') : ''; if (blocked && reason === null) return; onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { blocked, blockReason: reason || '' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: blocked ? 'Account blocked: ' + reason : 'Account unblocked', by: me, at: Date.now() }); }, blocked ? 'Account blocked' : 'Account unblocked'); }}>{(u as any).blocked ? 'Unblock user' : 'Block user'}</button>}</td></tr>);
       })}</tbody></table></div> : <p className="empty">No logins recorded yet. New sign-ins appear here from now on.</p>}
     </div>
   </>);

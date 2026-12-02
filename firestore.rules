@@ -38,6 +38,7 @@ service cloud.firestore {
       // New email/password accounts must verify their email first; Google sign-ins, accounts an admin marked verified, and accounts made before 2 Dec 2026 08:00 UTC are exempt.
       match /{sub}/{doc} {
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow delete: if isAdmin();
         allow write: if signedIn() && request.auth.uid == uid
           && get(/databases/$(database)/documents/users/$(uid)).data.get('blocked', false) != true
           && (request.auth.token.email_verified == true
