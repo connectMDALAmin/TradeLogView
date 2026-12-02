@@ -180,7 +180,9 @@ export function Calendar({ trades, journal = {}, onDay, mini }: { trades: Trade[
   const days: Record<string, { v: number; n: number; w: number }> = {};
   for (const tr of trades) { const k = ymd(tr.closeTime), x = days[k] || (days[k] = { v: 0, n: 0, w: 0 }); x.v += tr.pnl; x.n++; if (tr.pnl > 0) x.w++; }
   const last = trades.length ? new Date(trades[trades.length - 1].closeTime) : new Date();
-  const [cal, setCal] = useState(last.getFullYear() + '-' + pad(last.getMonth() + 1));
+  const lastKey = last.getFullYear() + '-' + pad(last.getMonth() + 1);
+  const [cal, setCal] = useState(lastKey);
+  useEffect(() => { setCal(lastKey); }, [lastKey]);
   const [Y, M] = cal.split('-').map(Number), first = new Date(Y, M - 1, 1), start = new Date(first), today = ymd(new Date());
   start.setDate(1 - first.getDay());
   let mNet = 0, mD = 0; const cells: ReactNode[] = [];

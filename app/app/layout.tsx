@@ -21,7 +21,7 @@ const NOFILTER = ['/app/trades/', '/app/playbooks', '/app/support', '/app/import
 const OPEN_WHEN_LOCKED = ['/app/billing', '/app/account', '/app/support'];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { ready, user, demo, profile, config, logout, range, setRange, acct, setAcct, imports } = useApp();
+  const { ready, user, demo, profile, config, logout, range, setRange, acct, setAcct, imports, custom, setCustom } = useApp();
   const { t } = useT(); const path = usePathname() || '/app'; const router = useRouter();
   const [drawer, setDrawer] = useState(false); const [collapsed, setCollapsedS] = useState(false);
   useEffect(() => { try { setCollapsedS(localStorage.getItem('tlv.nav') === 'mini'); } catch {} }, []);
@@ -55,7 +55,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={'app v2 ' + (drawer ? 'dopen ' : '') + (collapsed ? 'navmini' : '')}>
-      <aside className={'side nav2' + (collapsed ? ' mini' : '')}>
+      <aside className={'side nav2' + (collapsed ? ' mini' : '')} onClick={(e) => { if (window.matchMedia('(max-width: 900px)').matches && (e.target as HTMLElement).closest('a,.nadd')) setDrawer(false); }}>
         <div className="nhead">
           <Link className="nlogo" href="/" title={config.cms.siteName}><LogoMark size={28} /><span className="lbl"><Wordmark name={config.cms.siteName} /></span></Link>
           <button className="nclose" onClick={() => setDrawer(false)} aria-label="Close menu"><Ico k="close" /></button>
@@ -75,10 +75,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="ttl"><h1>{t(title)}</h1>{li && !NOFILTER.includes(path) && <p className="mute small" style={{ margin: '4px 0 0' }}>Last import: {fdate(li.at)} · <Link href="/app/import">Import more</Link></p>}</div>
           <div className="tctl">
           {!NOFILTER.some((p) => path.startsWith(p)) && <>
-            <select value={range} onChange={(e) => setRange(e.target.value as Range)} aria-label="Date range">{[['all', 'All time'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['ytd', 'Year to date']].map((o) => <option key={o[0]} value={o[0]}>{t(o[1])}</option>)}</select>
+            <select value={range} onChange={(e) => setRange(e.target.value as Range)} aria-label="Date range">{[['all', 'All time'], ['1', 'Last 1 day'], ['3', 'Last 3 days'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['ytd', 'Year to date'], ['custom', 'Custom range…']].map((o) => <option key={o[0]} value={o[0]}>{t(o[1])}</option>)}</select>
+            {range === 'custom' && <span className="crange"><input type="date" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom({ ...custom, from: e.target.value })} aria-label="From date" /><span className="mute">–</span><input type="date" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom({ ...custom, to: e.target.value })} aria-label="To date" /></span>}
             <select value={acct} onChange={(e) => setAcct(e.target.value)} aria-label="Account"><option value="all">{t('All accounts')}</option>{(profile.accounts || []).map((x) => <option key={x}>{x}</option>)}</select>
           </>}
-            <LangSelect />
           </div>
           <div className="topright"><ThemeToggle /><ProfileMenu profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>
         </div>
@@ -87,7 +87,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div id="page">{children}</div>
       </main>
       <nav className="mbot" aria-label="Main">
-        {[['/app', 'Home', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/billing', 'Plan', 'card']].map((x) => <Link key={x[0]} href={x[0]} className={path === x[0] ? 'on' : ''}><Ico k={x[2]} /><span>{t(x[1])}</span></Link>)}
+        {[['/app', 'Home', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/calendar', 'Calendar', 'cal'], ['/app/journal', 'Journal', 'journal']].map((x) => <Link key={x[0]} href={x[0]} className={path === x[0] ? 'on' : ''}><Ico k={x[2]} /><span>{t(x[1])}</span></Link>)}
         <a href="#" onClick={(e) => { e.preventDefault(); setDrawer(true); }}><Ico k="menu" /><span>{t('More')}</span></a>
       </nav>
       <Modal open={add} onClose={() => setAdd(false)} title="Add trades">
@@ -121,7 +121,9 @@ function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; em
         <Link href="/app/account" role="menuitem" onClick={() => setOpen(false)}><Ico k="user" />{t('Account')}</Link>
         <Link href="/app/billing" role="menuitem" onClick={() => setOpen(false)}><Ico k="card" />{t('Plan & billing')}</Link>
         {profile.role === 'admin' && <Link href="/app/admin" role="menuitem" onClick={() => setOpen(false)}><Ico k="admin" />Admin panel</Link>}
+        <Link href="/app/support" role="menuitem" onClick={() => setOpen(false)}><Ico k="help" />{t('Support')}</Link>
         <Link href="/" role="menuitem" onClick={() => setOpen(false)}><Ico k="dash" />Website</Link>
+        <div className="plang"><Ico k="globe" /><LangSelect /></div>
         <button role="menuitem" className="pout" onClick={() => { setOpen(false); onLogout(); }}><Ico k="out" />{t('Log out')}</button>
       </div>}
     </div>

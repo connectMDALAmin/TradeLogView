@@ -7,12 +7,13 @@ import { Trade, holdMin } from '@/lib/stats';
 import { cls, dur, fdate, fdt, money, px, sm, ymd } from '@/lib/format';
 import { catsOf, tagsOf, withTags, riskOf, chartImage, rulesOf, NOTE_TEMPLATES, PREMARKET_TEMPLATE, REVIEW_TEMPLATE } from '@/lib/tags';
 import { TagField } from '@/components/tagedit';
+import { baseSymbol } from '@/lib/symbols';
 import { Ico, useToast } from '@/components/ui';
 import { useTheme } from '@/components/theme';
 
 /** Map a broker symbol to a TradingView symbol for the embedded chart. */
 function tvSymbol(s: string) {
-  const S = s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const S = baseSymbol(s);
   const M: Record<string, string> = {
     US30: 'OANDA:US30USD', NAS100: 'OANDA:NAS100USD', USTEC: 'OANDA:NAS100USD', US500: 'OANDA:SPX500USD', SPX500: 'OANDA:SPX500USD', US2000: 'OANDA:US2000USD',
     GER40: 'OANDA:DE30EUR', DE40: 'OANDA:DE30EUR', UK100: 'OANDA:UK100GBP', FR40: 'OANDA:FR40EUR', EU50: 'OANDA:EU50EUR', JP225: 'OANDA:JP225USD', HK50: 'OANDA:HK33HKD', AUS200: 'OANDA:AU200AUD',

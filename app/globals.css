@@ -752,3 +752,12 @@ footer{flex-wrap:wrap}
 .aconsent .achk{justify-content:flex-start;align-items:flex-start;text-align:left;margin:6px 0 0;font-size:13.5px;line-height:1.5}
 .aconsent .achk input{margin-top:2px;flex:none}
 .aconsent a{color:var(--brand2);font-weight:600;text-decoration:none}
+/* ---- bug fixes Dec 2 ---- */
+.kpi .wl{display:flex}.kpi .wl i{display:block;min-width:4px}
+.kpi .wlv{display:flex}.kpi .wlv span{display:inline}
+.kpi .spark{display:block;width:100%;height:34px;margin:2px 0 4px}
+.crange{display:flex;gap:6px;align-items:center}.crange input{width:auto;min-width:0;flex:1 1 130px}
+.plang{display:flex;align-items:center;gap:10px;padding:6px 10px;border-top:1px solid var(--line);margin-top:4px}
+.plang .ico{width:18px;height:18px;color:var(--mute);flex:none}.plang select{flex:1;min-height:36px}
+.mtop{z-index:55}
+@media(max-width:900px){.app.v2{align-content:start;grid-template-rows:auto 1fr}.app.v2 .top .tctl{display:flex;flex-wrap:wrap}.app.v2 .top .tctl>select,.app.v2 .top .tctl .crange{flex:1 1 45%}.mtop .pdrop{position:fixed;top:64px;right:10px;left:auto;max-width:calc(100vw - 20px)}}

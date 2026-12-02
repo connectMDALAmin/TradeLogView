@@ -11,12 +11,12 @@ import { TERMS_VERSION } from './legal';
 
 export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean; checks?: Record<string, boolean> };
 export type ImportRec = { id: string; file: string; mode: string; added: number; dupes: number; at: number; undone?: boolean };
-export type Range = 'all' | '30' | '90' | 'ytd';
+export type Range = 'all' | '1' | '3' | '7' | '30' | '90' | 'ytd' | 'custom';
 
 type Ctx = {
   ready: boolean; user: User | null; demo: boolean; profile: Profile | null; config: SiteConfig;
   trades: Trade[]; tradesLoaded: boolean; journal: Record<string, JournalEntry>; imports: ImportRec[];
-  range: Range; setRange: (r: Range) => void; acct: string; setAcct: (a: string) => void; visible: Trade[];
+  range: Range; setRange: (r: Range) => void; custom: { from: string; to: string }; setCustom: (c: { from: string; to: string }) => void; updateMany: (ts: Trade[]) => Promise<void>; acct: string; setAcct: (a: string) => void; visible: Trade[];
   enterDemo: () => void; logout: () => Promise<void>;
   addTrades: (ts: Trade[], rec?: Omit<ImportRec, 'id' | 'at'>) => Promise<number>;
   updateTrade: (t: Trade) => Promise<void>; deleteTrade: (id: string) => Promise<void>;
@@ -59,6 +59,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   const [imports, setImports] = useState<ImportRec[]>([]);
   const [playbooks, setPlaybooks] = useState<Playbook[]>(() => (initialDemo ? SAMPLE_PLAYBOOKS : []));
   const [range, setRange] = useState<Range>('all');
+  const [custom, setCustom] = useState({ from: '', to: '' });
   const [acct, setAcct] = useState('all');
   const parts = useRef<Record<string, string[]>>({});
   const cfgRef = useRef(config); cfgRef.current = config;
@@ -136,6 +137,12 @@ export function AppProvider({ children, initialDemo = false }: { children: React
     const all = trades.map((x) => (x.id === t.id ? t : x)).sort(byClose); setTrades(all);
     await writeMonths(new Set([monthOf(t), old ? monthOf(old) : monthOf(t)]), all);
   };
+  const updateMany = async (changed: Trade[]) => {
+    if (!changed.length) return;
+    const by = new Map(changed.map((t) => [t.id, t])), months = new Set<string>();
+    const all = trades.map((t) => { const n = by.get(t.id); if (n) { months.add(monthOf(t)); months.add(monthOf(n)); return n; } return t; }).sort(byClose);
+    setTrades(all); await writeMonths(months, all);
+  };
   const deleteTrade = async (id: string) => {
     const old = trades.find((x) => x.id === id); if (!old) return;
     const all = trades.filter((x) => x.id !== id); setTrades(all);
@@ -209,13 +216,19 @@ export function AppProvider({ children, initialDemo = false }: { children: React
 
   const visible = useMemo(() => {
     let ts = trades; const now = Date.now();
-    if (range !== 'all') { const from = range === 'ytd' ? new Date(new Date().getFullYear(), 0, 1).getTime() : now - +range * DAY; ts = ts.filter((t) => new Date(t.closeTime).getTime() >= from); }
+    if (range === 'custom') {
+      const a = custom.from ? new Date(custom.from + 'T00:00').getTime() : -Infinity, b = custom.to ? new Date(custom.to + 'T23:59:59.999').getTime() : Infinity;
+      ts = ts.filter((t) => { const x = new Date(t.closeTime).getTime(); return x >= a && x <= b; });
+    } else if (range !== 'all') {
+      const from = range === 'ytd' ? new Date(new Date().getFullYear(), 0, 1).getTime() : now - +range * DAY;
+      ts = ts.filter((t) => new Date(t.closeTime).getTime() >= from);
+    }
     if (acct !== 'all') ts = ts.filter((t) => t.account === acct);
     return ts;
-  }, [trades, range, acct]);
+  }, [trades, range, acct, custom]);
 
   return (
-    <AppCtx.Provider value={{ ready, user, demo, profile, config, trades, tradesLoaded, journal, imports, range, setRange, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
+    <AppCtx.Provider value={{ ready, user, demo, profile, config, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
       {children}
     </AppCtx.Provider>
   );

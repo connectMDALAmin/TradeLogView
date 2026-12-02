@@ -6,11 +6,12 @@ import { FIELDS, ImportState, initImport, buildTrades, dkey, SAMPLE_FILLS, SAMPL
 import { stats } from '@/lib/stats';
 import { cls, fdt, money, px, sm } from '@/lib/format';
 import { Ico, useToast } from '@/components/ui';
+import { baseSymbol } from '@/lib/symbols';
 
 const MAX_MB = 10;
 
 export default function ImportPage() {
-  const { trades, addTrades, imports, undoImport, profile, demo } = useApp(); const toast = useToast();
+  const { trades, addTrades, imports, undoImport, profile, demo, updateMany } = useApp(); const toast = useToast();
   const [imp, setImp] = useState<ImportState | null>(null); const [busy, setBusy] = useState(false); const [drag, setDrag] = useState(false);
   const accounts = profile?.accounts || ['Main'];
   const existing = useMemo(() => new Set(trades.map(dkey)), [trades]);
@@ -102,6 +103,15 @@ export default function ImportPage() {
       </div>
     </>}
 
+    {(() => {
+      const fix = trades.filter((t) => baseSymbol(t.symbol) !== t.symbol);
+      if (!fix.length) return null;
+      const names = Array.from(new Set(fix.map((t) => `${t.symbol} → ${baseSymbol(t.symbol)}`))).slice(0, 6);
+      return (<div className="card warnbox" style={{ marginTop: 14, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span style={{ flex: '1 1 260px' }}><b>{fix.length} trade{fix.length > 1 ? 's have' : ' has'} a broker suffix in the symbol</b> ({names.join(', ')}). Charts and reports work best with the plain symbol.</span>
+        <button className="btn sm pri" onClick={async () => { await updateMany(fix.map((t) => ({ ...t, symbol: baseSymbol(t.symbol) }))); toast(`${fix.length} symbols fixed`); }}>Fix symbol names</button>
+      </div>);
+    })()}
     <div className="card" style={{ marginTop: 14 }}><h3>Import history</h3>
       {imports.length ? <div className="scroll"><table className="stack"><thead><tr><th>Date</th><th>File</th><th>Type</th><th className="n">Added</th><th className="n">Skipped</th><th></th></tr></thead>
         <tbody>{imports.map((r) => (<tr key={r.id}><td data-l="Date">{fdt(r.at)}</td><td data-l="File">{r.file}</td><td data-l="Type">{r.mode}</td><td data-l="Added" className="n">{r.added}</td><td data-l="Skipped" className="n">{r.dupes}</td>

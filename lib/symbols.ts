@@ -69,3 +69,13 @@ export function lotPnl(sym: string, side: 'long' | 'short', lots: number, entry:
   }
   return { pnl: move, exact: !!x && ((x.k === 'Metal' && S.endsWith('USD')) || ['Crypto', 'Stock', 'ETF'].includes(x.k)) };
 }
+
+/** Broker symbols often carry account-type suffixes (XAUUSDm, EURUSD.pro, US30cash). Returns the plain symbol when we recognise it. */
+export function baseSymbol(sym: string): string {
+  const S = sym.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (BY.has(S)) return S;
+  for (let k = 1; k <= 5 && S.length - k >= 3; k++) { const c = S.slice(0, S.length - k); if (BY.has(c)) return c; }
+  const m = S.match(/^([A-Z]{6})[A-Z0-9]{1,4}$/);
+  if (m && /(USD|EUR|GBP|JPY|CHF|AUD|CAD|NZD)/.test(m[1])) return m[1];
+  return S;
+}
