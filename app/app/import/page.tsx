@@ -1,4 +1,5 @@
 'use client';
+import { CreateFirstAccount, NewAccountForm } from '@/components/acct';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '@/lib/store';
@@ -13,7 +14,7 @@ const MAX_MB = 10;
 export default function ImportPage() {
   const { trades, addTrades, imports, undoImport, profile, demo, updateMany } = useApp(); const toast = useToast();
   const [imp, setImp] = useState<ImportState | null>(null); const [busy, setBusy] = useState(false); const [drag, setDrag] = useState(false);
-  const accounts = profile?.accounts || ['Main'];
+  const accounts = profile?.accounts || [];
   const existing = useMemo(() => new Set(trades.map(dkey)), [trades]);
   const built = useMemo(() => (imp ? buildTrades(imp, existing) : null), [imp, existing]);
 
@@ -41,6 +42,8 @@ export default function ImportPage() {
 
   const fresh = built ? built.trades.filter((t) => !t.dupe) : [], dupes = built ? built.trades.length - fresh.length : 0, s = stats(fresh);
 
+  const [newAcct, setNewAcct] = useState(false);
+  if (profile && !accounts.length) return <CreateFirstAccount />;
   return (<>
     {!imp && <div className="row even">
       <div className="card">
@@ -74,10 +77,11 @@ export default function ImportPage() {
               </select></label>))}
         </div>
         <div className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))' }}>
-          <label className="f">Account<select value={imp.acct} onChange={(e) => set({ acct: e.target.value })}>{accounts.map((a) => <option key={a}>{a}</option>)}</select></label>
+          <label className="f">Account<select value={imp.acct} onChange={(e) => { if (e.target.value === '__new') setNewAcct(true); else set({ acct: e.target.value }); }}>{accounts.map((a) => <option key={a}>{a}</option>)}<option value="__new">+ New trading account…</option></select></label>
           <label className="f">Money unit<select value={imp.cur} onChange={(e) => set({ cur: e.target.value as any })}><option value="usd">Dollars (USD)</option><option value="usc">Cents (USC, cent account)</option></select></label>
           <label className="f">Time zone in file<select value={imp.utc ? 'utc' : 'local'} onChange={(e) => set({ utc: e.target.value === 'utc' })}><option value="local">My local time</option><option value="utc">UTC</option></select></label>
         </div>
+        {newAcct && <div className="payinfo" style={{ margin: '4px 0 12px' }}><b className="small">New trading account</b><NewAccountForm compact onCreated={(n) => { set({ acct: n }); setNewAcct(false); }} /></div>}
         <div className="chips">
           <label className="chip"><input type="checkbox" checked={imp.strip} onChange={(e) => set({ strip: e.target.checked })} />Remove symbol suffixes (EURUSDm → EURUSD)</label>
           <label className="chip"><input type="checkbox" checked={imp.merge} onChange={(e) => set({ merge: e.target.checked })} />Merge batches opened and closed in the same minute</label>

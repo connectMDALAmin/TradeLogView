@@ -9,6 +9,7 @@ import { Modal, useToast } from './ui';
 import { searchSymbols, usesLots, lotPnl } from '@/lib/symbols';
 import { catsOf, tagsOf, withTags, riskOf, chartImage } from '@/lib/tags';
 import { TagField } from './tagedit';
+import { NewAccountForm } from './acct';
 
 const Tagm = ({ t }: { t: Trade }) => (t.mistakes && t.mistakes.length ? <> <span className="tag bad">{t.mistakes[0]}</span></> : null);
 
@@ -121,8 +122,9 @@ export function NewTradeModal({ open, onClose }: { open: boolean; onClose: () =>
   const { addTrades, profile, trades } = useApp(); const toast = useToast();
   const now = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const blank = () => ({ symbol: '', side: 'long', qty: '', entry: '', exit: '', open: now(), close: now(), fees: '0', account: '', pnl: '', setup: '', notes: '', sl: '', tp: '' });
-  const [v, setV] = useState(blank);
-  useEffect(() => { if (open) setV(blank()); }, [open]); // eslint-disable-line
+  const [v, setV] = useState(blank); const [newAcct, setNewAcct] = useState(false);
+  useEffect(() => { if (open) { setV(blank()); setNewAcct(false); } }, [open]); // eslint-disable-line
+  const accts = profile?.accounts || [];
   const set = (k: string) => (e: any) => setV({ ...v, [k]: e.target.value });
   const mine = Array.from(new Set(trades.slice(-300).map((t) => t.symbol))).reverse();
   const lots = usesLots(v.symbol), side = v.side as 'long' | 'short';
@@ -133,7 +135,8 @@ export function NewTradeModal({ open, onClose }: { open: boolean; onClose: () =>
   })();
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const t: Trade = { id: '', account: v.account || (profile?.accounts || ['Main'])[0], symbol: v.symbol.trim().toUpperCase(), side, qty: +v.qty, entry: +v.entry, exit: +v.exit, openTime: new Date(v.open).toISOString(), closeTime: new Date(v.close).toISOString(), fees: Math.abs(+v.fees || 0), pnl: 0, importId: 'manual', setup: v.setup, notes: v.notes.trim(), sl: +v.sl > 0 ? +v.sl : undefined, tp: +v.tp > 0 ? +v.tp : undefined };
+    const t: Trade = { id: '', account: v.account || accts[0], symbol: v.symbol.trim().toUpperCase(), side, qty: +v.qty, entry: +v.entry, exit: +v.exit, openTime: new Date(v.open).toISOString(), closeTime: new Date(v.close).toISOString(), fees: Math.abs(+v.fees || 0), pnl: 0, importId: 'manual', setup: v.setup, notes: v.notes.trim(), sl: +v.sl > 0 ? +v.sl : undefined, tp: +v.tp > 0 ? +v.tp : undefined };
+    if (!t.account) { toast('Create a trading account first'); return; }
     if (!t.symbol || !(t.qty > 0) || !(t.entry > 0) || !(t.exit > 0)) { toast('Fill in symbol, quantity and prices'); return; }
     if (new Date(t.closeTime) < new Date(t.openTime)) { toast('Close time is before open time'); return; }
     if (lots) t.unit = 'lots';
@@ -141,7 +144,8 @@ export function NewTradeModal({ open, onClose }: { open: boolean; onClose: () =>
     await addTrades([t]); toast('Trade added'); onClose();
   };
   return (
-    <Modal open={open} onClose={onClose} title="Add a trade">
+    <Modal open={open} onClose={onClose} title={accts.length ? 'Add a trade' : 'Create your trading account'}>
+      {!accts.length ? <><p className="mute" style={{ marginTop: 0 }}>Before adding trades, name the account they belong to, like your broker or prop account. You can add more later.</p><NewAccountForm onCreated={(n) => setV((x) => ({ ...x, account: n }))} /></> :
       <form onSubmit={submit}>
         <div className="grid2"><label className="f">Symbol<SymbolInput value={v.symbol} onChange={(s) => setV({ ...v, symbol: s })} mine={mine} /></label>
           <label className="f">Side<select value={v.side} onChange={set('side')}><option value="long">Long (buy)</option><option value="short">Short (sell)</option></select></label>
@@ -153,13 +157,14 @@ export function NewTradeModal({ open, onClose }: { open: boolean; onClose: () =>
           <label className="f">Take profit (optional)<input type="number" step="any" min="0" value={v.tp} onChange={set('tp')} /></label>
           <label className="f">Opened<input type="datetime-local" value={v.open} onChange={set('open')} /></label>
           <label className="f">Closed<input type="datetime-local" value={v.close} onChange={set('close')} /></label>
-          <label className="f">Account<select value={v.account} onChange={set('account')}>{(profile?.accounts || ['Main']).map((a) => <option key={a}>{a}</option>)}</select></label>
+          <label className="f">Account<select value={v.account || accts[0]} onChange={(e) => { if (e.target.value === '__new') setNewAcct(true); else setV({ ...v, account: e.target.value }); }}>{accts.map((a) => <option key={a}>{a}</option>)}<option value="__new">+ New trading account…</option></select></label>
           <label className="f">Setup (optional)<select value={v.setup} onChange={set('setup')}><option value="">No setup</option>{SETUPS.map((s) => <option key={s}>{s}</option>)}</select></label></div>
         <label className="f">Net P&L from your broker ($, optional)<input type="number" step="any" value={v.pnl} onChange={set('pnl')} placeholder={est ? `Calculated: ${est.pnl}` : 'Leave empty to calculate it'} /></label>
         {est && v.pnl.trim() === '' && <p className={'small ' + (est.exact ? 'mute' : 'neg')} style={{ margin: '-6px 0 12px' }}>Calculated net P&L: <b className={cls(est.pnl)}>{sm(est.pnl)}</b>{est.exact ? '' : ' — estimate only. Contract sizes differ between brokers, so type the profit your broker shows for an exact figure.'}</p>}
         <label className="f">Notes (optional)<textarea value={v.notes} onChange={set('notes')} placeholder="Why did you take it?" style={{ minHeight: 64 }} /></label>
         <button className="btn pri">Add trade</button>
-      </form>
+      </form>}
+      {accts.length > 0 && newAcct && <div className="payinfo" style={{ marginTop: 12 }}><b className="small">New trading account</b><NewAccountForm compact onCreated={(n) => { setV((x) => ({ ...x, account: n })); setNewAcct(false); }} /></div>}
     </Modal>
   );
 }

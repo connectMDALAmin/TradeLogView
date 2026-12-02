@@ -5,7 +5,7 @@ import type { Trade } from './stats';
 export type TourStep = { sel?: string; title: string; body: string; optional?: boolean };
 export const TOUR: TourStep[] = [
   { title: 'Welcome to TradeLogView', body: 'A 1-minute tour of where everything is. Skip it if you like; you can replay it from Help any time.' },
-  { sel: '.nadd', title: 'Add your trades', body: 'Start here. Import a CSV from your broker, or add a single trade by hand.' },
+  { sel: '.nadd', title: 'Add your trades', body: 'Start here. Create your trading account, then import a CSV from your broker or add a single trade by hand.' },
   { sel: '[data-tour="/app/import"]', title: 'Import from any broker', body: 'Upload your broker or MT4/MT5 history as CSV. Duplicates are skipped and cent accounts are converted for you.' },
   { sel: '[data-tour="/app"]', title: 'Dashboard', body: 'Net P&L, win rate, profit factor and Edge score at a glance. Tap any (?) to see what a number means.' },
   { sel: '[data-tour="/app/trades"]', title: 'Trades', body: 'Every trade in one list. Open a trade to see its chart and add notes, tags, stop loss and target. Mark it reviewed when done.' },
@@ -16,10 +16,11 @@ export const TOUR: TourStep[] = [
   { sel: '[data-tour="/app/help"]', title: 'Help is always here', body: 'Guides, the meaning of every term and our support team. You can replay this tour from Help.' },
 ];
 
-export type CheckCtx = { trades: Trade[]; journal: Record<string, unknown>; playbooks: unknown[]; refs: unknown[] };
+export type CheckCtx = { accounts?: string[]; trades: Trade[]; journal: Record<string, unknown>; playbooks: unknown[]; refs: unknown[] };
 export type CheckItem = { k: string; label: string; href: string; done: (c: CheckCtx) => boolean };
 const tagged = (t: Trade) => !!(t.setup || (t.mistakes || []).length || (t.tags || []).length || (t.tg && Object.values(t.tg).some((v) => v && v.length)));
 export const CHECKLIST: CheckItem[] = [
+  { k: 'acct', label: 'Create your trading account', href: '/app/import', done: (c) => (c.accounts || []).length > 0 || c.trades.length > 0 },
   { k: 'trades', label: 'Import or add your first trades', href: '/app/import', done: (c) => c.trades.length > 0 },
   { k: 'tag', label: 'Tag a trade with a setup or mistake', href: '/app/trades', done: (c) => c.trades.some(tagged) },
   { k: 'review', label: 'Open a trade and mark it reviewed', href: '/app/trades', done: (c) => c.trades.some((t) => !!t.reviewed) },
@@ -63,7 +64,7 @@ export const FAQS: Faq[] = [
 ];
 
 export const START_STEPS: [string, string, string][] = [
-  ['Import your trades', 'Upload a broker CSV or add trades by hand.', '/app/import'],
+  ['Import your trades', 'Create your trading account, then upload a broker CSV or add trades by hand.', '/app/import'],
   ['Review each trade', 'Open a trade, add tags, notes, stop loss and target.', '/app/trades'],
   ['Keep a journal', 'A short plan before the market and a review after.', '/app/journal'],
   ['Read your reports', 'Find your best setups and your costliest mistakes.', '/app/reports'],

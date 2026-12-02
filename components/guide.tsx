@@ -123,10 +123,10 @@ export function Tour() {
 
 /* ---------- getting-started checklist ---------- */
 export function GetStarted({ force = false }: { force?: boolean }) {
-  const g = useG(); const { trades, journal, playbooks, refs, demo } = useApp();
+  const g = useG(); const { trades, journal, playbooks, refs, demo, profile } = useApp();
   const [hidden, setHidden] = useState(true);
   useEffect(() => { try { setHidden(!!localStorage.getItem(GS_KEY)); } catch { setHidden(false); } }, []);
-  const ctx = { trades, journal, playbooks: demo ? [] : playbooks, refs };
+  const ctx = { accounts: profile?.accounts || [], trades, journal, playbooks: demo ? [] : playbooks, refs };
   const items = CHECKLIST.map((c) => ({ ...c, ok: c.done(ctx) })), n = items.filter((x) => x.ok).length;
   if ((hidden && !force) || n === items.length) return null;
   return (

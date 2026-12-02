@@ -26,7 +26,9 @@ test('IP block list supports wildcards', () => {
 
 test('onboarding content: checklist logic and Bangla translations are complete', () => {
   const ctx = { trades: [{ setup: 'Breakout', reviewed: true }] as any, journal: {}, playbooks: [], refs: [] };
-  assert.deepEqual(CHECKLIST.filter((c) => c.done(ctx)).map((c) => c.k), ['trades', 'tag', 'review']);
+  assert.deepEqual(CHECKLIST.filter((c) => c.done(ctx)).map((c) => c.k), ['acct', 'trades', 'tag', 'review']);
+  assert.equal(CHECKLIST[0].done({ accounts: [], trades: [], journal: {}, playbooks: [], refs: [] }), false);
+  assert.equal(CHECKLIST[0].done({ accounts: ['Exness Real'], trades: [], journal: {}, playbooks: [], refs: [] }), true);
   const need = [...TOUR.flatMap((s) => [s.title, s.body]), ...CHECKLIST.map((c) => c.label), ...Object.values(TIPS).flat()];
   const missing = need.filter((s) => !GT.bn[s]);
   assert.deepEqual(missing, []);
