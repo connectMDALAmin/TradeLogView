@@ -5,17 +5,17 @@ export const clientHost = (region?: string) => `https://mt-client-api-v1.${(regi
 
 export const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
-/** Checks the caller's Firebase sign-in and that their email may use broker sync (METAAPI_ALLOWED_EMAILS). */
-export async function allowed(req: Request): Promise<{ ok: true; email: string } | { ok: false; res: Response }> {
-  if (!process.env.METAAPI_TOKEN) return { ok: false, res: json({ error: 'not_configured', message: 'METAAPI_TOKEN is not set in Vercel.' }, 503) };
+/** Checks the caller's Firebase sign-in and that their email may use broker sync (METAAPI_ALLOWED_EMAILS). Returns an error response, or null when allowed. */
+export async function denied(req: Request): Promise<Response | null> {
+  if (!process.env.METAAPI_TOKEN) return json({ error: 'not_configured', message: 'METAAPI_TOKEN is not set in Vercel.' }, 503);
   const idToken = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!idToken) return { ok: false, res: json({ error: 'signin', message: 'Sign in first.' }, 401) };
+  if (!idToken) return json({ error: 'signin', message: 'Sign in first.' }, 401);
   const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${FIREBASE_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
   const u = r.ok ? (await r.json()).users?.[0] : null;
   const email = (u?.email || '').toLowerCase();
   const list = (process.env.METAAPI_ALLOWED_EMAILS || 'ar2x7ar@gmail.com').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
-  if (!u || !email || !list.includes(email)) return { ok: false, res: json({ error: 'forbidden', message: 'Broker sync is not turned on for this account yet.' }, 403) };
-  return { ok: true, email };
+  if (!u || !email || !list.includes(email)) return json({ error: 'forbidden', message: 'Broker sync is not turned on for this account yet.' }, 403);
+  return null;
 }
 
 export async function mt(url: string, init: RequestInit = {}) {

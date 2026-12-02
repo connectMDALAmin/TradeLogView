@@ -1,10 +1,10 @@
 // Reads closed deals for one MetaApi account between two dates (admin only for now).
-import { allowed, clientHost, errMsg, json, mt, provAccount } from '@/lib/metaapi-server';
+import { denied, clientHost, errMsg, json, mt, provAccount } from '@/lib/metaapi-server';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
 export async function GET(req: Request) {
-  const a = await allowed(req); if (!a.ok) return a.res;
+  const deny = await denied(req); if (deny) return deny;
   const u = new URL(req.url), id = u.searchParams.get('accountId') || '';
   const from = new Date(u.searchParams.get('from') || Date.now() - 90 * 864e5), to = new Date(u.searchParams.get('to') || Date.now() + 60e3);
   if (!id || isNaN(+from) || isNaN(+to) || from >= to) return json({ error: 'bad_request', message: 'Check the account and dates.' }, 400);
