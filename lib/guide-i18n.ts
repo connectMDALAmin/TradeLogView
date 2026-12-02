@@ -4,8 +4,8 @@ export const GT: Record<string, Record<string, string>> = {
   bn: {
     'Invite friends from Refer & earn: you get extra Pro days for every friend who joins and adds trades. You can also trade through our IB partner; see Plan & billing.': 'Refer & earn থেকে বন্ধুদের ইনভাইট করুন: যে বন্ধু যোগ দিয়ে ট্রেড যোগ করবে, প্রতিজনে বাড়তি Pro দিন পাবেন। আমাদের IB পার্টনারের মাধ্যমে ট্রেড করেও পাবেন; Plan & billing দেখুন।',
     'Give {i} of Pro. Get {r} of Pro.': '{i} Pro দিন, {r} Pro নিন।',
-    'Friends who join with your link get {i} of Pro free. Every friend who starts using TradeLogView gives you {r} more of Pro — no limit.': 'আপনার লিংকে যোগ দেওয়া বন্ধুরা {i} Pro ফ্রি পাবে। যে বন্ধু TradeLogView ব্যবহার শুরু করবে, প্রতিজনে আপনি আরও {r} Pro পাবেন — কোনো সীমা নেই।',
-    'Every new trader who joins with your link gets {i} of Pro free — and you get {r} more of Pro for each friend who starts journaling. No limit.': 'আপনার লিংকে যোগ দেওয়া প্রত্যেক নতুন ট্রেডার {i} Pro ফ্রি পাবে — আর যে বন্ধু জার্নাল শুরু করবে, প্রতিজনে আপনি আরও {r} Pro পাবেন। কোনো সীমা নেই।',
+    'Friends who join with your link get {i} of Pro free. Every friend who starts using TradeLogView gives you another {r} of Pro — no limit.': 'আপনার লিংকে যোগ দেওয়া বন্ধুরা {i} Pro ফ্রি পাবে। যে বন্ধু TradeLogView ব্যবহার শুরু করবে, প্রতিজনে আপনি আরও {r} Pro পাবেন — কোনো সীমা নেই।',
+    'Every new trader who joins with your link gets {i} of Pro free — and you get another {r} of Pro for each friend who starts journaling. No limit.': 'আপনার লিংকে যোগ দেওয়া প্রত্যেক নতুন ট্রেডার {i} Pro ফ্রি পাবে — আর যে বন্ধু জার্নাল শুরু করবে, প্রতিজনে আপনি আরও {r} Pro পাবেন। কোনো সীমা নেই।',
     'Decide your stop loss before you enter, not after.': 'স্টপ লস এন্ট্রির আগেই ঠিক করুন, পরে নয়।',
     'Risk the same small amount on every trade, like 1% of your account.': 'প্রতিটি ট্রেডে একই ছোট ঝুঁকি নিন, যেমন অ্যাকাউন্টের ১%।',
     'A losing trade that followed your rules is a good trade.': 'নিয়ম মেনে করা লসের ট্রেডও একটি ভালো ট্রেড।',

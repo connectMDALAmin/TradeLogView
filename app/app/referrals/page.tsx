@@ -35,7 +35,7 @@ export default function Referrals() {
       <div className="refglow" aria-hidden="true" />
       <span className="kick">🎁 {t('Refer & earn')}</span>
       <h2>{T('Give {i} of Pro. Get {r} of Pro.')}</h2>
-      <p className="mute">{T('Friends who join with your link get {i} of Pro free. Every friend who starts using TradeLogView gives you {r} more of Pro — no limit.')}</p>
+      <p className="mute">{T('Friends who join with your link get {i} of Pro free. Every friend who starts using TradeLogView gives you another {r} of Pro — no limit.')}</p>
       <div className="reflink"><span className="code">{link}</span><button className="btn pri" onClick={copy}>{copied ? '✓ Copied' : t('Copy link')}</button></div>
       <div className="refshare">{share.map(([n, u, c]) => <a key={n} href={u} target="_blank" rel="noopener noreferrer" style={{ '--sc': c } as any}>{n}</a>)}<button onClick={nativeShare}>More…</button></div>
       {demo && <p className="small mute" style={{ marginBottom: 0 }}>Demo: create an account to get your own link.</p>}

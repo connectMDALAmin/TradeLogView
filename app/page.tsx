@@ -80,7 +80,7 @@ export default function Home() {
       <section className="band" style={{ paddingTop: 0 }}><div className="wrap"><div className="card refband">
         <span className="gift" aria-hidden="true">🎁</span>
         <div><h2 style={{ margin: 0 }}>{t('Invite friends, trade with Pro for free')}</h2>
-          <p className="mute" style={{ margin: '6px 0 0', fontSize: 16 }}>{refText(g('Every new trader who joins with your link gets {i} of Pro free — and you get {r} more of Pro for each friend who starts journaling. No limit.'), config)}</p></div>
+          <p className="mute" style={{ margin: '6px 0 0', fontSize: 16 }}>{refText(g('Every new trader who joins with your link gets {i} of Pro free — and you get another {r} of Pro for each friend who starts journaling. No limit.'), config)}</p></div>
         <Link className="btn pri lg" href="/signup">{t('Get your invite link')} →</Link>
       </div></div></section>
 
