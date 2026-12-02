@@ -1,6 +1,10 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { rememberRef, storedRef } from '@/lib/referral';
+import { SlideCaptcha } from './captcha';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { ipBlocked } from '@/lib/security';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, updateProfile, sendPasswordResetEmail } from 'firebase/auth';
@@ -30,6 +34,9 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [show, setShow] = useState(false);
   const [inv, setInv] = useState<string | null>(null);
   useEffect(() => { const q = new URLSearchParams(location.search).get('ref'); if (q && /^[A-Za-z0-9-]{4,20}$/.test(q)) rememberRef(q); setInv(storedRef()); }, []);
+  const [human, setHuman] = useState(false); const [blocked, setBlocked] = useState('');
+  useEffect(() => { try { const b = sessionStorage.getItem('tlv.blocked'); if (b) { setBlocked(b); sessionStorage.removeItem('tlv.blocked'); } } catch {} }, []);
+  const ipOk = async () => { try { const [r, s] = await Promise.all([fetch('/api/ip', { cache: 'no-store' }).then((x) => x.json()), getDoc(doc(db, 'config', 'security'))]); return !(s.exists() && ipBlocked(r.ip, ((s.data() as any).ips || []))); } catch { return true; } };
   const [noTips, setNoTips] = useState(false); const [agree, setAgree] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   useEffect(() => { if (user && profile) router.replace(profile.role === 'admin' ? '/app/admin' : '/app'); }, [user, profile, router]);
   const fail = (e: any) => { setErr(ERR[e?.code] || e?.message || 'Something went wrong.'); setBusy(false); };
@@ -40,22 +47,25 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr('Enter a valid email address.'); return; }
     if (!lg && !ok) { setErr('Your password does not meet all the rules yet.'); return; }
     if (!lg && !agree) { setErr('Please accept the Terms and Conditions and Privacy Policy.'); return; }
+    if (!lg && !human) { setErr('Please complete the slide puzzle.'); return; }
+    if (!lg && !(await ipOk())) { setErr('Sign-ups from your network are blocked. Contact support if this is a mistake.'); return; }
     setBusy(true);
     try {
       if (lg) await signInWithEmailAndPassword(auth, email.trim(), pw);
       else { remember(); const c = await createUserWithEmailAndPassword(auth, email.trim(), pw); if (name.trim()) await updateProfile(c.user, { displayName: name.trim() }); }
     } catch (e2) { fail(e2); }
   };
-  const google = async () => { setErr(''); if (!lg && !agree) { setErr('Please tick the box to accept the Terms and Conditions and Privacy Policy first.'); return; } setBusy(true); remember(); try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e2) { fail(e2); } };
+  const google = async () => { setErr(''); if (!lg && !agree) { setErr('Please tick the box to accept the Terms and Conditions and Privacy Policy first.'); return; } if (!lg && !human) { setErr('Please complete the slide puzzle first.'); return; } if (!lg && !(await ipOk())) { setErr('Sign-ups from your network are blocked. Contact support if this is a mistake.'); return; } setBusy(true); remember(); try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e2) { fail(e2); } };
   const reset = async () => { if (!email.trim()) { setErr('Type your email first, then press “Forgot password?”.'); return; } try { await sendPasswordResetEmail(auth, email.trim()); toast('Password reset email sent'); } catch (e2) { fail(e2); } };
   if (!lg && !config.allowSignup) return (<PublicShell><div className="auth2"><div className="acard"><h2>Sign-ups are paused</h2><p className="mute">The site admin has paused new accounts. You can still try the demo.</p><button className="btn pri" onClick={demo}>{t('Try the live demo')}</button></div></div></PublicShell>);
   return (
     <PublicShell>
       <div className="auth2"><div className="acard">
         <Link href="/" className="alogo" aria-label="TradeLogView home"><LogoMark size={40} /><span><Wordmark name={config.cms.siteName} /></span></Link>
+        {blocked && <div className="ablocked"><b>Access blocked.</b> {blocked === 'ip' ? 'Your network (IP address) is blocked from TradeLogView.' : 'This account has been blocked by an admin.'} If you think this is a mistake, email ConnectMDALamin@gmail.com.</div>}
         {inv && <div className="invite"><span>🎁</span><span><b>You’re invited!</b> Sign up now and get <b>1 month of Pro free</b>.</span></div>}
         <p className="atag">{lg ? 'Welcome back! Log in to your journal.' : 'We help traders become profitable!'}</p>
-        <button type="button" className="agoogle" onClick={google} disabled={busy || (!lg && !agree)} title={!lg && !agree ? 'Accept the Terms first (box below)' : undefined}><GoogleG />{lg ? 'Log in with Google' : 'Sign up with Google'}</button>
+        <button type="button" className="agoogle" onClick={google} disabled={busy || (!lg && (!agree || !human))} title={!lg && (!agree || !human) ? 'Complete the puzzle and accept the Terms first (below)' : undefined}><GoogleG />{lg ? 'Log in with Google' : 'Sign up with Google'}</button>
         <div className="aor"><span>or</span></div>
         <form onSubmit={submit} noValidate>
           {!lg && <input className="ain" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('Full name')} autoComplete="name" aria-label={t('Full name')} />}
@@ -65,11 +75,12 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           {!lg && <ul className="arules">{RULES.map(([l, f]) => { const y = f(pw); return <li key={l} className={y ? 'ok' : ''}><span aria-hidden="true">{y ? '✓' : '•'}</span>{l}</li>; })}</ul>}
           {lg && <div style={{ textAlign: 'right', margin: '-4px 0 12px' }}><button type="button" className="linkbtn small alink" onClick={reset}>Forgot password?</button></div>}
           {err && <p className="err" role="alert" style={{ margin: '0 0 10px' }}>{err}</p>}
+          {!lg && <SlideCaptcha onChange={setHuman} />}
           {!lg && <div className="aconsent">
             <label className="achk"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /><span>I am 18 or older and I agree to the <Link href="/terms" target="_blank">Terms and Conditions</Link> and <Link href="/privacy" target="_blank">Privacy Policy</Link>, including the recording of my IP address for security. I understand this is not financial advice.</span></label>
             <label className="achk"><input type="checkbox" checked={noTips} onChange={(e) => setNoTips(e.target.checked)} /><span>Don’t send me tips and offers</span></label>
           </div>}
-          <button className="asubmit" disabled={busy || (!lg && (!ok || !agree))}>{busy ? 'Please wait…' : lg ? t('Log in') : 'Sign up'}</button>
+          <button className="asubmit" disabled={busy || (!lg && (!ok || !agree || !human))}>{busy ? 'Please wait…' : lg ? t('Log in') : 'Sign up'}</button>
         </form>
         {lg && <p className="alegal small">By logging in you agree to our <Link href="/terms">Terms and Conditions</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>}
         <p className="aswitch">{lg ? <>New here? <Link href="/signup">Create an account</Link></> : <>Already have an account? <Link href="/login">Sign in</Link></>}</p>

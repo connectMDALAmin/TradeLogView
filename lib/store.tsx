@@ -8,6 +8,7 @@ import { Trade, byClose, sampleTrades } from './stats';
 import { uid as mkId, DAY } from './format';
 import { Playbook, SAMPLE_PLAYBOOKS } from './tags';
 import { TERMS_VERSION } from './legal';
+import { deviceOf, ipBlocked } from './security';
 import { Referral, storedRef, resolveRef, claimCode, clearRef, qualifyReferral, bonusEnd, REF_DAYS } from './referral';
 
 export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean; checks?: Record<string, boolean> };
@@ -39,11 +40,13 @@ async function ipInfo(): Promise<{ ip: string; country: string; city: string }> 
   catch { return { ip: '', country: '', city: '' }; }
 }
 /** Security log: last IP on the profile plus one sign-in record per browser session (kept up to 12 months, see Privacy Policy). */
-async function logSignIn(uid: string, net: { ip: string; country: string; city: string }) {
+async function logSignIn(uid: string, net: { ip: string; country: string; city: string }, who: { email: string; name: string; isNew: boolean }) {
   try {
     const k = 'tlv.seen.' + uid; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1');
-    await updateDoc(doc(db, 'users', uid), { lastIp: net.ip, ipCountry: net.country, lastSeenMs: Date.now() });
-    await addDoc(collection(db, 'users', uid, 'logins'), { ip: net.ip, country: net.country, city: net.city, ua: navigator.userAgent.slice(0, 300), at: Date.now() });
+    const ua = navigator.userAgent.slice(0, 300), d = deviceOf(ua), at = Date.now();
+    await updateDoc(doc(db, 'users', uid), { lastIp: net.ip, ipCountry: net.country, lastSeenMs: at });
+    await addDoc(collection(db, 'users', uid, 'logins'), { ip: net.ip, country: net.country, city: net.city, ua, at });
+    await addDoc(collection(db, 'loginLog'), { userId: uid, email: who.email, name: who.name, kind: who.isNew ? 'signup' : 'signin', ip: net.ip, country: net.country, city: net.city, ua, ...d, at });
   } catch (e) { console.warn('security log', e); }
 }
 
@@ -79,8 +82,16 @@ export function AppProvider({ children, initialDemo = false }: { children: React
       setDemo(false);
       const ref = doc(db, 'users', u.uid);
       const net = await ipInfo();
+      let isNew = false;
+      // IP protection: blocked IPs and blocked accounts are signed out straight away.
+      try {
+        const sec = await getDoc(doc(db, 'config', 'security'));
+        if (sec.exists() && ipBlocked(net.ip, ((sec.data() as any).ips || []) as string[])) { try { sessionStorage.setItem('tlv.blocked', 'ip'); } catch {} await signOut(auth); return; }
+      } catch {}
       try {
         const snap = await getDoc(ref);
+        if (snap.exists() && (snap.data() as any).blocked) { try { sessionStorage.setItem('tlv.blocked', 'account'); } catch {} await signOut(auth); return; }
+        isNew = !snap.exists();
         if (!snap.exists()) {
           // Invite link: 1 month of Pro instead of the normal trial
           const rc = storedRef(); const owner = rc ? await resolveRef(rc) : null; const invited = !!(owner && owner !== u.uid);
@@ -92,7 +103,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
           clearRef();
         }
       } catch (e) { console.error('profile', e); }
-      logSignIn(u.uid, net);
+      logSignIn(u.uid, net, { email: u.email || '', name: u.displayName || (u.email || '').split('@')[0], isNew });
       unsubProfile = onSnapshot(ref, (s) => { if (s.exists()) setProfile({ ...(s.data() as Profile), uid: u.uid }); setReady(true); }, () => setReady(true));
       loadData(u.uid);
       if (unsubRefs) unsubRefs();

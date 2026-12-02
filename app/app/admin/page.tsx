@@ -10,10 +10,11 @@ import { useTickets } from '@/lib/tickets';
 import { logAccess, useAccessLog } from '@/lib/history';
 import { AccessTimeline } from '@/components/history';
 import { Modal } from '@/components/ui';
+import { flag, countryName, deviceOf, ipBlocked } from '@/lib/security';
 import { TicketThread, StatusTag } from '@/components/tickets';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
-const TABS = [['req', 'Requests'], ['support', 'Support'], ['refs', 'Referrals'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment & IB'], ['site', 'Site content']] as const;
+const TABS = [['req', 'Requests'], ['support', 'Support'], ['refs', 'Referrals'], ['log', 'User log'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment & IB'], ['site', 'Site content']] as const;
 
 function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
   const a = access(u), n = Date.now(), keep = u.sub || ({} as Sub);
@@ -83,6 +84,7 @@ export default function Admin() {
             : <><span className={'tag ' + (r.status === 'approved' ? 'ok' : 'bad')}>{r.status}</span>{r.status === 'approved' && <> <button className="btn sm dng" onClick={() => cancelApproval(r)}>Cancel approval</button></>}{r.note && <><br /><span className="mute small" style={{ whiteSpace: 'normal' }}>{r.note}</span></>}</>}</td></tr>))}</tbody></table></div>
         : <p className="empty">No requests yet.</p>}</div>}
 
+    {tab === 'log' && <UserLog users={users} onAct={act} me={me} />}
     {tab === 'refs' && <AdminRefs users={users} onAct={act} />}
     {tab === 'support' && <AdminSupport me={profile.name} uid={profile.uid} />}
     {tab === 'members' && <Members users={users} config={config} onAct={act} me={profile.uid} meName={me} reqs={reqs} />}
@@ -145,6 +147,8 @@ function MemberHistory({ u, reqs, config, onClose }: { u: Profile; reqs: Req[]; 
     <p className="mute small" style={{ marginTop: 0 }}>{u.email} · now: {access(u).active ? `${(config.plans.find((p) => p.id === access(u).plan) || { name: access(u).plan }).name} until ${fdate(access(u).endMs)}` : 'no active plan'}</p>
     <h4 style={{ margin: '10px 0 10px' }}>Timeline</h4>
     <AccessTimeline list={log} plans={config.plans} admin />
+    <h4 style={{ margin: '18px 0 8px' }}>Recent logins</h4>
+    <LoginList uid={u.uid} />
     <h4 style={{ margin: '18px 0 8px' }}>Requests</h4>
     {reqs.length ? <div className="tlist">{reqs.map((r) => <div key={r.id} className="trow" style={{ cursor: 'default' }}><span className="tsub"><b>{r.type === 'pay' ? `${r.plan} · ${r.method}` : `${r.plan} via IB · ${r.broker} ${r.acct}`}</b><span className="mute small">{fdt(r.at)}{r.note ? ' · ' + r.note : ''}</span></span><span className={'tag ' + (r.status === 'approved' ? 'ok' : r.status === 'pending' ? '' : 'bad')}>{r.status}</span></div>)}</div> : <p className="empty">No requests.</p>}
   </Modal>);
@@ -273,4 +277,69 @@ function AdminRefs({ users, onAct }: { users: Profile[]; onAct: (f: () => Promis
           : <button className="btn sm dng" onClick={() => { if (confirm('Revoke this referral reward?')) onAct(async () => { await updateDoc(doc(db, 'referrals', r.id), { revoked: true }); await load(); }, 'Referral revoked'); }}>Revoke</button>}</td></tr>);
     })}</tbody></table></div> : <p className="empty">No referrals yet.</p>}
   </div>);
+}
+
+type Login = { id: string; userId: string; email?: string; name?: string; kind?: string; ip?: string; country?: string; city?: string; ua?: string; device?: string; os?: string; browser?: string; at: number };
+function UserLog({ users, onAct, me }: { users: Profile[]; onAct: (f: () => Promise<void>, m: string) => void; me: string }) {
+  const [log, setLog] = useState<Login[]>([]); const [err, setErr] = useState(''); const [q, setQ] = useState(''); const [kind, setKind] = useState('');
+  const [ips, setIps] = useState<string[]>([]); const [newIp, setNewIp] = useState('');
+  const load = useCallback(async () => {
+    try {
+      const [s, sec] = await Promise.all([getDocs(query(collection(db, 'loginLog'), orderBy('at', 'desc'), limit(1000))), getDocs(query(collection(db, 'config')))]);
+      const o: Login[] = []; s.forEach((d) => o.push({ ...(d.data() as Login), id: d.id })); setLog(o);
+      sec.forEach((d) => { if (d.id === 'security') setIps(((d.data() as any).ips || []) as string[]); }); setErr('');
+    } catch (e: any) { setErr(e.message); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const now = Date.now(), H = 3600000;
+  const seen = (ms: number) => users.filter((u) => (u.lastSeenMs || 0) > now - ms).length;
+  const newUsers = (ms: number) => users.filter((u) => (u.createdMs || 0) > now - ms).length;
+  const byCountry: Record<string, Set<string>> = {}; users.forEach((u) => { const c = u.ipCountry || '??'; (byCountry[c] = byCountry[c] || new Set()).add(u.uid); });
+  const countries = Object.entries(byCountry).map(([c, s]) => [c, s.size] as [string, number]).sort((a, b) => b[1] - a[1]);
+  const devices: Record<string, number> = {}; users.forEach((u) => { const l = log.find((x) => x.userId === u.uid); const d = l ? (l.device || deviceOf(l.ua).device) : 'Unknown'; devices[d] = (devices[d] || 0) + 1; });
+  const days = [...Array(14)].map((_, i) => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const a = d0.getTime() - (13 - i) * 24 * H, b = a + 24 * H; return { l: new Date(a).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), users: new Set(log.filter((x) => x.at >= a && x.at < b).map((x) => x.userId)).size, signups: users.filter((u) => (u.createdMs || 0) >= a && (u.createdMs || 0) < b).length }; });
+  const peak = Math.max(1, ...days.map((d) => d.users + d.signups));
+  const Q = q.trim().toLowerCase();
+  const shown = log.filter((l) => (!kind || l.kind === kind) && (!Q || [l.email, l.name, l.ip, l.city, countryName(l.country)].join(' ').toLowerCase().includes(Q))).slice(0, 300);
+  const saveIps = (next: string[], msg: string) => onAct(async () => { await setDoc(doc(db, 'config', 'security'), { ips: next, updatedAt: Date.now(), by: me }); setIps(next); }, msg);
+  const userOf = (id: string) => users.find((u) => u.uid === id);
+  return (<>
+    {err && <div className="trialbar warn"><span>{err}. Publish the latest Firestore rules.</span></div>}
+    <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
+      {([['Active now', seen(H), 'last hour'], ['Active today', seen(24 * H), 'last 24 hours'], ['Active this week', seen(7 * 24 * H), 'last 7 days'], ['Active this month', seen(30 * 24 * H), 'last 30 days'], ['New users', newUsers(7 * 24 * H), 'last 7 days'], ['Total users', users.length, `${countries.length} countries`]] as [string, number, string][]).map((k) => <div className="kpi" key={k[0]}><span>{k[0]}</span><b>{k[1]}</b><small>{k[2]}</small></div>)}
+    </div>
+    <div className="row even">
+      <div className="card"><h3>Daily active users<span className="mute small">last 14 days · green = active, blue = new sign-ups</span></h3>
+        <div className="dau">{days.map((d) => <div key={d.l} title={`${d.l}: ${d.users} active, ${d.signups} new`}><span className="bars"><i style={{ height: (d.users / peak) * 100 + '%' }} /><i className="nu" style={{ height: (d.signups / peak) * 100 + '%' }} /></span><small>{d.l.split(' ')[1]}</small></div>)}</div></div>
+      <div className="card"><h3>Users by country</h3>
+        {countries.slice(0, 10).map(([c, n]) => <div className="bd-r" key={c}><span className="bd-l">{flag(c)} {countryName(c)}</span><span className="bd-bar"><i className="pos" style={{ width: (n / users.length) * 100 + '%', marginLeft: 0 }} /></span><span className="bd-v">{n}</span></div>)}
+        <p className="mute small" style={{ margin: '10px 0 0' }}>Devices: {Object.entries(devices).map(([d, n]) => `${d} ${n}`).join(' · ')}</p></div>
+    </div>
+    <div className="card" style={{ marginBottom: 14 }}><h3>IP protection<span className="mute small">Blocked IPs are signed out and cannot sign up. Use * for a range, e.g. 103.157.94.*</span></h3>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><input value={newIp} onChange={(e) => setNewIp(e.target.value)} placeholder="IP address or prefix*" style={{ flex: '1 1 220px' }} />
+        <button className="btn sm dng" onClick={() => { const v = newIp.trim(); if (!/^[0-9a-fA-F:.]+\*?$/.test(v)) { alert('Enter a valid IP, e.g. 1.2.3.4 or 1.2.3.*'); return; } if (!ips.includes(v)) saveIps([...ips, v], 'IP blocked'); setNewIp(''); }}>Block IP</button></div>
+      <div className="chips" style={{ marginTop: 10 }}>{ips.length ? ips.map((ip) => <span className="tchip" key={ip}>{ip}<button aria-label={'Unblock ' + ip} onClick={() => { if (confirm('Unblock ' + ip + '?')) saveIps(ips.filter((x) => x !== ip), 'IP unblocked'); }}>×</button></span>) : <span className="mute small">No blocked IPs.</span>}</div>
+    </div>
+    <div className="card"><h3>Login history<span className="mute small">{log.length} records (latest 1,000)</span></h3>
+      <div className="filters"><input type="search" placeholder="Search email, name, IP, city or country" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 240px' }} />
+        <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Sign-ins and sign-ups</option><option value="signin">Sign-ins</option><option value="signup">Sign-ups</option></select>
+        <button className="btn sm" onClick={load}>Refresh</button></div>
+      {shown.length ? <div className="scroll"><table className="stack"><thead><tr><th>Time</th><th>User</th><th>Event</th><th>IP address</th><th>Location</th><th>Device</th><th></th></tr></thead><tbody>{shown.map((l) => {
+        const d = l.device ? l : { ...l, ...deviceOf(l.ua) }, u = userOf(l.userId), blockedIp = ipBlocked(l.ip || '', ips);
+        return (<tr key={l.id}><td data-l="Time">{fdt(l.at)}</td><td data-l="User"><b>{l.name || u?.name || '—'}</b>{(u as any)?.blocked && <> <span className="tag bad">Blocked</span></>}<br /><span className="mute small">{l.email || u?.email}</span></td>
+          <td data-l="Event"><span className={'tag ' + (l.kind === 'signup' ? 'ok' : '')}>{l.kind === 'signup' ? 'Sign-up' : 'Sign-in'}</span></td>
+          <td data-l="IP address"><span className="code">{l.ip || '—'}</span>{blockedIp && <> <span className="tag bad">Blocked</span></>}</td>
+          <td data-l="Location">{flag(l.country)} {countryName(l.country)}{l.city ? <><br /><span className="mute small">{l.city}</span></> : null}</td>
+          <td data-l="Device">{d.device} · {d.os}<br /><span className="mute small">{d.browser}</span></td>
+          <td style={{ whiteSpace: 'nowrap' }}>{l.ip && !blockedIp && <button className="btn sm" onClick={() => { if (confirm(`Block IP ${l.ip}? Every account using it will be signed out.`)) saveIps([...ips, l.ip as string], 'IP blocked'); }}>Block IP</button>}{' '}
+            {u && u.role !== 'admin' && <button className="btn sm dng" onClick={() => { const blocked = !(u as any).blocked; const reason = blocked ? prompt('Block this account? Reason (kept in history):') : ''; if (blocked && reason === null) return; onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { blocked, blockReason: reason || '' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: blocked ? 'Account blocked: ' + reason : 'Account unblocked', by: me, at: Date.now() }); }, blocked ? 'Account blocked' : 'Account unblocked'); }}>{(u as any).blocked ? 'Unblock user' : 'Block user'}</button>}</td></tr>);
+      })}</tbody></table></div> : <p className="empty">No logins recorded yet. New sign-ins appear here from now on.</p>}
+    </div>
+  </>);
+}
+
+function LoginList({ uid }: { uid: string }) {
+  const [l, setL] = useState<any[]>([]);
+  useEffect(() => { getDocs(query(collection(db, 'users', uid, 'logins'), orderBy('at', 'desc'), limit(20))).then((s) => { const o: any[] = []; s.forEach((d) => o.push(d.data())); setL(o); }).catch(() => setL([])); }, [uid]);
+  return l.length ? <div className="tlist">{l.map((x, i) => { const d = deviceOf(x.ua); return <div key={i} className="trow" style={{ cursor: 'default' }}><span className="tsub"><b>{fdt(x.at)}</b><span className="mute small">{x.ip} · {flag(x.country)} {countryName(x.country)}{x.city ? ', ' + x.city : ''} · {d.device} {d.os} {d.browser}</span></span></div>; })}</div> : <p className="empty">No logins recorded.</p>;
 }

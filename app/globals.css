@@ -802,3 +802,23 @@ footer{flex-wrap:wrap}
 .timeline li.ok::before{background:var(--up)}.timeline li.bad::before{background:var(--down)}
 .tl-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:2px}
 .tl-r{margin-top:2px;padding:6px 10px;border-radius:8px;background:var(--panel2)}
+/* slide captcha */
+.scap{margin:0 0 14px;text-align:left;user-select:none;-webkit-user-select:none}
+.scap-img{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:3/1}
+.scap-img svg{display:block;width:100%;height:100%}
+.scap-msg{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;background:rgb(0 0 0/.25)}
+.scap-track{position:relative;height:44px;margin-top:8px;border-radius:10px;background:var(--field);border:1px solid var(--line);overflow:hidden}
+.scap-fill{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--brand2) 18%,transparent)}
+.scap-hint{position:absolute;inset:0;display:grid;place-items:center;font-size:13.5px;color:var(--mute);pointer-events:none}
+.scap-knob{position:absolute;top:0;width:44px;height:42px;border:0;border-radius:9px;background:var(--brand2);color:#fff;font-size:18px;font-weight:700;cursor:grab;touch-action:none;box-shadow:0 2px 8px rgb(0 0 0/.2)}
+.scap-knob:active{cursor:grabbing}
+.scap.ok .scap-knob{background:var(--up)}.scap.fail .scap-knob{background:var(--down)}
+.scap.fail .scap-track{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.ablocked{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--down) 10%,transparent);border:1px solid color-mix(in srgb,var(--down) 40%,transparent);font-size:14px;text-align:left}
+.dau{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:150px}
+.dau>div{display:grid;grid-template-rows:1fr auto;height:100%;text-align:center}
+.dau .bars{display:flex;gap:2px;align-items:flex-end;justify-content:center;height:100%}
+.dau .bars i{display:block;width:40%;min-height:2px;background:var(--up);border-radius:3px 3px 0 0}
+.dau .bars i.nu{background:#3a8dde}
+.dau small{font-size:10px;color:var(--mute)}
