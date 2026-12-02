@@ -19,7 +19,7 @@ import { Ico } from '@/components/ui';
 import { TicketThread, StatusTag } from '@/components/tickets';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
-const TABS = [['req', 'Requests'], ['support', 'Support'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment, IB & referral'], ['site', 'Site content']] as const;
+const TABS = [['req', 'Requests'], ['support', 'Tickets'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment, IB & referral'], ['site', 'Site content']] as const;
 
 function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
   const a = access(u), n = Date.now(), keep = u.sub || ({} as Sub);

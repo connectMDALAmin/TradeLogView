@@ -16,9 +16,9 @@ import { VerifyEmail } from '@/components/verify';
 
 const NAV: [string, string, string][] = [
   ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/referrals', 'Refer & earn', 'gift'],
-  ['/app/import', 'Import', 'import'], ['/app/help', 'Help', 'book'], ['/app/support', 'Support', 'help'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
+  ['/app/import', 'Import', 'import'], ['/app/help', 'Help', 'book'], ['/app/support', 'Tickets', 'ticket'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
 ];
-const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support', '/app/help': 'Help center', '/app/referrals': 'Refer & earn', '/app/admin': 'Admin' };
+const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support tickets', '/app/help': 'Help center', '/app/referrals': 'Refer & earn', '/app/admin': 'Admin' };
 const SOON: [string, string][] = [['AI coach', 'spark'], ['Backtesting', 'flask'], ['Mentor mode', 'users'], ['Progress tracker', 'target']];
 const NOFILTER = ['/app/help', '/app/trades/', '/app/playbooks', '/app/support', '/app/referrals', '/app/import', '/app/billing', '/app/account', '/app/admin'];
 const OPEN_WHEN_LOCKED = ['/app/help', '/app/billing', '/app/account', '/app/support', '/app/referrals'];
@@ -129,7 +129,7 @@ function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; em
         {profile.role === 'admin' && <Link href="/app/admin" role="menuitem" onClick={() => setOpen(false)}><Ico k="admin" />Admin panel</Link>}
         <Link href="/app/help" role="menuitem" onClick={() => setOpen(false)}><Ico k="book" />{g('Help center')}</Link>
         <button role="menuitem" onClick={() => { setOpen(false); startTour(); }}><Ico k="playc" />{g('Take the tour')}</button>
-        <Link href="/app/support" role="menuitem" onClick={() => setOpen(false)}><Ico k="help" />{t('Support')}</Link>
+        <Link href="/app/support" role="menuitem" onClick={() => setOpen(false)}><Ico k="ticket" />{g('Tickets')}</Link>
         <Link href="/" role="menuitem" onClick={() => setOpen(false)}><Ico k="dash" />Website</Link>
         <div className="plang"><Ico k="globe" /><LangSelect /></div>
         <button role="menuitem" className="pout" onClick={() => { setOpen(false); onLogout(); }}><Ico k="out" />{t('Log out')}</button>
