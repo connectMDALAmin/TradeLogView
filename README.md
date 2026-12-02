@@ -10,6 +10,10 @@
 - **Admin panel**: approve payments and IB claims, track IB lots and renew, grant plans, edit plans and prices, payment methods, partner brokers, site content, FAQ and developer info.
 - **10 languages** (English, Español, Português, Français, العربية, हिन्दी, বাংলা, Bahasa Indonesia, Русский, 中文), mobile and desktop.
 
+## Refer & earn
+
+Every user gets a personal invite link (`/r/CODE`). Friends who join with it get **1 month of Pro free**, and the inviter gets **+1 month of Pro** for every friend who adds their first trade. Rewards stack.
+
 ## Stack
 
 Next.js 15 (App Router) · React 19 · TypeScript · Firebase Authentication (email and Google) · Cloud Firestore (free Spark plan) · Vercel.

@@ -12,13 +12,13 @@ import { ThemeToggle } from '@/components/theme';
 import { useTickets } from '@/lib/tickets';
 
 const NAV: [string, string, string][] = [
-  ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/playbooks', 'Playbooks', 'play'],
+  ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/referrals', 'Refer & earn', 'gift'],
   ['/app/import', 'Import', 'import'], ['/app/support', 'Support', 'help'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
 ];
-const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support', '/app/admin': 'Admin' };
+const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support', '/app/referrals': 'Refer & earn', '/app/admin': 'Admin' };
 const SOON: [string, string][] = [['AI coach', 'spark'], ['Backtesting', 'flask'], ['Mentor mode', 'users'], ['Progress tracker', 'target']];
-const NOFILTER = ['/app/trades/', '/app/playbooks', '/app/support', '/app/import', '/app/billing', '/app/account', '/app/admin'];
-const OPEN_WHEN_LOCKED = ['/app/billing', '/app/account', '/app/support'];
+const NOFILTER = ['/app/trades/', '/app/playbooks', '/app/support', '/app/referrals', '/app/import', '/app/billing', '/app/account', '/app/admin'];
+const OPEN_WHEN_LOCKED = ['/app/billing', '/app/account', '/app/support', '/app/referrals'];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { ready, user, demo, profile, config, logout, range, setRange, acct, setAcct, imports, custom, setCustom } = useApp();
@@ -42,12 +42,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const plan = planOf(config, profile);
   const label = isAdmin ? 'Admin' : a.active ? `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left` : 'Access ended';
-  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={t(n[1])}><Ico k={n[2]} /><span className="lbl">{t(n[1])}</span>{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
+  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={t(n[1])}><Ico k={n[2]} /><span className="lbl">{t(n[1])}</span>{n[0] === '/app/referrals' && <i className="badge newb">+1 mo</i>}{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
   const li = imports.find((x) => !x.undone);
   const notice = (() => {
     if (isAdmin || demo) return null;
     const s = profile.sub;
-    if (a.active && a.via === 'trial') return <div className="trialbar"><Ico k="spark" /><span><b>Free trial: {Math.ceil(a.left)} day{Math.ceil(a.left) === 1 ? '' : 's'} left.</b> Keep going with Pro by paying, or get it free through our IB partner.</span><Link className="btn sm pri" href="/app/billing">{t('Get Pro')}</Link></div>;
+    if (a.active && (a.via === 'invite' || a.via === 'referral')) return <div className="trialbar"><Ico k="gift" /><span><b>{a.via === 'invite' ? 'Invite bonus' : 'Referral reward'}: Pro free for {Math.ceil(a.left)} more day{Math.ceil(a.left) === 1 ? '' : 's'}.</b> Invite friends to earn more months.</span><Link className="btn sm pri" href="/app/referrals">Refer & earn</Link></div>;
+    if (a.active && a.via === 'trial') return <div className="trialbar"><Ico k="spark" /><span><b>Free trial: {Math.ceil(a.left)} day{Math.ceil(a.left) === 1 ? '' : 's'} left.</b> Get Pro by paying, through our IB partner, or free by <Link href="/app/referrals">inviting friends</Link>.</span><Link className="btn sm pri" href="/app/billing">{t('Get Pro')}</Link></div>;
     if (a.active && a.via === 'ib') { const need = plan.ibLots || 0; if (need && (s.lots || 0) < need && a.left <= 7) return <div className="trialbar warn"><Ico k="sync" /><span><b>{(need - (s.lots || 0)).toFixed(2)} more lots needed</b> before {fdate(s.endMs)} to renew {plan.name} for free.</span><Link className="btn sm" href="/app/billing">Details</Link></div>; }
     return null;
   })();
@@ -61,10 +62,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button className="nclose" onClick={() => setDrawer(false)} aria-label="Close menu"><Ico k="close" /></button>
         </div>
         <button className="nadd" onClick={() => setAdd(true)} title={t('+ Add trade')}><Ico k="plus" /><span className="lbl">{t('+ Add trade').replace(/^\+\s*/, '')}</span></button>
-        <div className="sec">{t('Journal')}</div>{NAV.slice(0, 6).map(link)}
+        <div className="sec">{t('Journal')}</div>{NAV.slice(0, 7).map(link)}
         <div className="sec">{t('Improve')}</div>
         {SOON.map((x) => <span key={x[0]} className="nitem off" title={`${t(x[0])} — coming soon`}><Ico k={x[1]} /><span className="lbl">{t(x[0])}</span><i className="badge">Soon</i></span>)}
-        <div className="sec">{t('Account')}</div>{NAV.slice(6).map(link)}
+        <div className="sec">{t('Account')}</div>{NAV.slice(7).map(link)}
         {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={'nitem' + (path.startsWith('/app/admin') ? ' on' : '')} title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span>{unread > 0 && <i className="nbadge">{unread}</i>}</Link></>}
       </aside>
       <button className="nedge" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="chev" /></button>

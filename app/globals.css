@@ -778,3 +778,20 @@ footer{flex-wrap:wrap}
 .ccard .crole{color:var(--brand2);font-weight:600;font-size:13.5px}
 .ccard .cgh{color:var(--mute)}
 .ccard.example{border-style:dashed;opacity:.85}.ccard.example .cav{background:none;border:2px dashed var(--line);color:var(--mute)}
+/* referral */
+.nav2 .badge.newb{background:color-mix(in srgb,var(--brand2) 18%,transparent);color:var(--brand2)}
+.refhero{position:relative;overflow:hidden;text-align:center;padding:34px 22px}
+.refhero h2{font-size:clamp(24px,3.4vw,36px);margin:10px 0 8px}
+.refhero>p{max-width:620px;margin:0 auto 18px}
+.refglow{position:absolute;inset:-40% -10% auto;height:260px;background:radial-gradient(closest-side,color-mix(in srgb,var(--brand2) 30%,transparent),transparent);pointer-events:none}
+.reflink{position:relative;display:flex;gap:8px;max-width:620px;margin:0 auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--field);align-items:center}
+.reflink .code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0 10px;font-size:15px}
+.refshare{position:relative;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.refshare a,.refshare button{padding:8px 14px;border-radius:99px;font-size:14px;font-weight:600;text-decoration:none;color:#fff;background:var(--sc,#555);border:0;cursor:pointer}
+.refshare button{background:var(--field);color:var(--ink);border:1px solid var(--line)}
+.refsteps{margin:0;padding-left:20px;display:grid;gap:12px}.refsteps li b{display:block}.refsteps li span{color:var(--mute);font-size:14px}
+.invite{display:flex;gap:10px;align-items:center;text-align:left;margin:14px 0 0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--brand2) 12%,transparent);border:1px solid color-mix(in srgb,var(--brand2) 35%,transparent);font-size:14px}
+.invite span:first-child{font-size:22px}
+.refband{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:26px}
+.refband .gift{font-size:44px}
+@media(max-width:700px){.refband{grid-template-columns:minmax(0,1fr);text-align:center}}

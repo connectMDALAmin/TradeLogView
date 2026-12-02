@@ -23,7 +23,7 @@ export type SiteConfig = {
 };
 export type Contributor = { name: string; github: string; role: string; work: string; example?: boolean };
 export type Sub = { plan: string; via: 'trial' | 'paid' | 'ib' | 'admin'; startMs: number; endMs: number; lots?: number; broker?: string; acct?: string; renewals?: number };
-export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin'; sub: Sub; accounts: string[]; code?: string; createdMs?: number; tagCats?: import('./tags').TagCat[]; checklist?: string[]; noTips?: boolean; signupIp?: string; lastIp?: string; ipCountry?: string; lastSeenMs?: number; termsVersion?: string; termsAcceptedMs?: number };
+export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin'; sub: Sub; accounts: string[]; code?: string; createdMs?: number; tagCats?: import('./tags').TagCat[]; checklist?: string[]; noTips?: boolean; refBy?: string; refBonusEnd?: number; signupIp?: string; lastIp?: string; ipCountry?: string; lastSeenMs?: number; termsVersion?: string; termsAcceptedMs?: number };
 
 /** Official contact email used everywhere on the site. */
 export const CONTACT_EMAIL = 'ConnectMDALamin@gmail.com';
@@ -46,7 +46,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
   ib: { days: 30, brokers: [{ name: 'Exness', code: 'SET-IN-ADMIN', link: '' }] },
   cms: {
     siteName: 'TradeLogView',
-    announcement: { on: true, text: 'Early access: CSV import is live. Broker sync and AI trade review are on the roadmap.' },
+    announcement: { on: true, text: '🎁 Refer & earn: invite a friend — they get 1 month of Pro free, you get +1 month for every friend who joins.' },
     hero: { title: 'Track all your trades. Find your edge.', sub: 'Import your trades from any broker CSV, see exactly where your edge is, and fix what’s costing you money. Free to use, built by the trading community.', cta: 'Start free', cta2: 'Try the live demo' },
     footer: 'TradeLogView is a community-built trading journal. Not financial advice.',
     faq: [
@@ -70,10 +70,11 @@ export const DEFAULT_CONFIG: SiteConfig = {
 const OLD: Record<string, string> = {
   'The open-source AI trading journal': DEFAULT_CONFIG.cms.hero.title,
   'TradeLogView is an open-source trading journal. Not financial advice.': DEFAULT_CONFIG.cms.footer,
+  'Early access: CSV import is live. Broker sync and AI trade review are on the roadmap.': DEFAULT_CONFIG.cms.announcement.text,
 };
 function migrateCms(c: SiteConfig['cms']): SiteConfig['cms'] {
   const hero = { ...c.hero, title: OLD[c.hero.title] || c.hero.title, sub: c.hero.sub.replace(/\s*Free to self-host\.?/i, ' Free to use, built by the trading community.') };
-  return { ...c, dev: { ...c.dev, email: CONTACT_EMAIL }, hero, footer: OLD[c.footer] || c.footer, faq: c.faq.map((f) => ({ ...f, a: f.a.replace(/Free to self-host\.?/i, '').trim() })) };
+  return { ...c, announcement: { ...c.announcement, text: OLD[c.announcement.text] || c.announcement.text }, dev: { ...c.dev, email: CONTACT_EMAIL }, hero, footer: OLD[c.footer] || c.footer, faq: c.faq.map((f) => ({ ...f, a: f.a.replace(/Free to self-host\.?/i, '').trim() })) };
 }
 
 export function mergeConfig(c: Partial<SiteConfig> | null | undefined): SiteConfig {
@@ -89,14 +90,18 @@ export function mergeConfig(c: Partial<SiteConfig> | null | undefined): SiteConf
 }
 
 export const lim = (v: number) => (v < 0 ? Infinity : v);
-export const VIA: Record<string, string> = { trial: 'Free trial', paid: 'Paid', ib: 'IB partner', admin: 'Set by admin' };
+export const VIA: Record<string, string> = { trial: 'Free trial', paid: 'Paid', ib: 'IB partner', admin: 'Set by admin', referral: 'Referral reward', invite: 'Invite bonus' };
 
 export function access(p: Profile | null) {
   if (!p) return { active: false, plan: 'free', via: 'trial', left: 0, endMs: 0 };
   if (p.role === 'admin') return { active: true, plan: 'ultra', via: 'admin', left: 9999, endMs: 0 };
-  const s = p.sub || ({ plan: 'free', via: 'trial', startMs: 0, endMs: 0 } as Sub);
-  const left = (s.endMs - Date.now()) / DAY;
-  return { active: left > 0, plan: s.plan, via: s.via, left, endMs: s.endMs };
+  const s = p.sub || ({ plan: 'free', via: 'trial', startMs: 0, endMs: 0 } as Sub), now = Date.now();
+  const rank: Record<string, number> = { free: 0, pro: 1, ultra: 2 };
+  const subActive = s.endMs > now, bonus = (p.refBonusEnd || 0) > now;
+  // Referral months give Pro; a higher plan that is still running wins.
+  if (bonus && (!subActive || (rank[s.plan] || 0) < rank.pro)) return { active: true, plan: 'pro', via: 'referral', left: ((p.refBonusEnd as number) - now) / DAY, endMs: p.refBonusEnd as number };
+  const left = (s.endMs - now) / DAY;
+  return { active: left > 0, plan: s.plan, via: s.via === 'trial' && s.plan === 'pro' ? 'invite' : s.via, left, endMs: s.endMs };
 }
 export function planOf(cfg: SiteConfig, p: Profile | null) {
   const a = access(p);

@@ -18,8 +18,10 @@ service cloud.firestore {
       // A new user may only create their own profile as a normal user on a short free trial.
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.role == 'user'
-        && request.resource.data.sub.plan == 'free'
         && request.resource.data.sub.via == 'trial'
+        && (request.resource.data.sub.plan == 'free'
+            || (request.resource.data.sub.plan == 'pro' && request.resource.data.refBy is string
+                && exists(/databases/$(database)/documents/refcodes/$(request.resource.data.refBy))))
         && request.resource.data.sub.endMs <= request.time.toMillis() + 31 * 86400000;
       // Users may change only their name and account list. Role, plan and access are admin-only.
       allow update: if (signedIn() && request.auth.uid == uid
@@ -41,6 +43,28 @@ service cloud.firestore {
         && request.resource.data.status == 'pending';
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow update, delete: if isAdmin();
+    }
+
+    // Referral codes: public lookup, each user registers their own code once.
+    match /refcodes/{code} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // One referral per invited account (document id = invited user's uid).
+    match /referrals/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.referrerUid != request.auth.uid
+        && exists(/databases/$(database)/documents/refcodes/$(request.resource.data.code))
+        && get(/databases/$(database)/documents/refcodes/$(request.resource.data.code)).data.uid == request.resource.data.referrerUid
+        && request.resource.data.qualifiedAt == null;
+      allow read: if signedIn() && (request.auth.uid == uid || resource.data.referrerUid == request.auth.uid || isAdmin());
+      // The invited user marks the referral successful once (first trade). Admins can revoke.
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && resource.data.qualifiedAt == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qualifiedAt']));
+      allow delete: if isAdmin();
     }
 
     // Support tickets: users talk to admins.

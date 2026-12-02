@@ -10,7 +10,7 @@ import { useTickets } from '@/lib/tickets';
 import { TicketThread, StatusTag } from '@/components/tickets';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
-const TABS = [['req', 'Requests'], ['support', 'Support'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment & IB'], ['site', 'Site content']] as const;
+const TABS = [['req', 'Requests'], ['support', 'Support'], ['refs', 'Referrals'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment & IB'], ['site', 'Site content']] as const;
 
 function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
   const a = access(u), n = Date.now(), keep = u.sub || ({} as Sub);
@@ -65,6 +65,7 @@ export default function Admin() {
           <td data-l="Status" className="n" style={{ whiteSpace: 'nowrap' }}>{r.status === 'pending' ? <><button className="btn sm pri" onClick={() => approve(r)}>Approve</button> <button className="btn sm dng" onClick={() => reject(r)}>Reject</button></> : <span className={'tag ' + (r.status === 'approved' ? 'ok' : 'bad')}>{r.status}</span>}</td></tr>))}</tbody></table></div>
         : <p className="empty">No requests yet.</p>}</div>}
 
+    {tab === 'refs' && <AdminRefs users={users} onAct={act} />}
     {tab === 'support' && <AdminSupport me={profile.name} uid={profile.uid} />}
     {tab === 'members' && <Members users={users} config={config} onAct={act} me={profile.uid} />}
     {tab === 'plans' && <PlansEditor config={config} onAct={act} />}
@@ -204,5 +205,27 @@ function AdminSupport({ me, uid }: { me: string; uid: string }) {
         <span className="tsub"><b>{t.subject}</b><span className="mute small">{t.userName} · {t.userEmail} · {t.category} · {t.msgs.length} msg</span></span>
         <span className="mute small">{fdt(t.updatedAt)}</span>{t.unreadAdmin && <span className="tag bad">Needs reply</span>}<StatusTag s={t.status} /></button>))}</div>
       : <p className="empty">No tickets here.</p>}
+  </div>);
+}
+
+function AdminRefs({ users, onAct }: { users: Profile[]; onAct: (f: () => Promise<void>, m: string) => void }) {
+  const [list, setList] = useState<any[]>([]); const [err, setErr] = useState('');
+  const load = useCallback(async () => { try { const s = await getDocs(collection(db, 'referrals')); const o: any[] = []; s.forEach((d) => o.push({ ...d.data(), id: d.id })); setList(o.sort((a, b) => b.at - a.at)); setErr(''); } catch (e: any) { setErr(e.message); } }, []);
+  useEffect(() => { load(); }, [load]);
+  const byId = (id: string) => users.find((u) => u.uid === id);
+  const top: Record<string, number> = {}; list.forEach((r) => { if (r.qualifiedAt && !r.revoked) top[r.referrerUid] = (top[r.referrerUid] || 0) + 1; });
+  const leaders = Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return (<div className="card"><h3>Referrals<span className="mute small">{list.length} sign-ups · {list.filter((r) => r.qualifiedAt && !r.revoked).length} successful</span></h3>
+    {err && <p className="small neg">{err}. Publish the latest Firestore rules.</p>}
+    {leaders.length > 0 && <p className="small">Top referrers: {leaders.map(([id, n]) => `${byId(id)?.name || id.slice(0, 6)} (${n})`).join(' · ')}</p>}
+    {list.length ? <div className="scroll"><table className="stack"><thead><tr><th>Joined</th><th>New user</th><th>Invited by</th><th>Status</th><th>Check</th><th></th></tr></thead><tbody>{list.map((r) => {
+      const ref = byId(r.referrerUid), me = byId(r.id), same = !!(r.ip && ref && [ref.signupIp, ref.lastIp].includes(r.ip));
+      return (<tr key={r.id}><td data-l="Joined">{fdt(r.at)}</td><td data-l="New user"><b>{me?.name || r.refereeName}</b><br /><span className="mute small">{me?.email}</span></td>
+        <td data-l="Invited by"><b>{ref?.name || '—'}</b><br /><span className="mute small">{ref?.email} · {r.code}</span></td>
+        <td data-l="Status">{r.revoked ? <span className="tag bad">Revoked</span> : r.qualifiedAt ? <span className="tag ok">Successful</span> : <span className="tag">Waiting for first trade</span>}</td>
+        <td data-l="Check">{same ? <span className="tag bad" title={r.ip}>Same IP as referrer — not counted</span> : <span className="mute small">{r.ip || '—'} {r.country}</span>}</td>
+        <td>{r.revoked ? <button className="btn sm" onClick={() => onAct(async () => { await updateDoc(doc(db, 'referrals', r.id), { revoked: false }); await load(); }, 'Reward restored')}>Restore</button>
+          : <button className="btn sm dng" onClick={() => { if (confirm('Revoke this referral reward?')) onAct(async () => { await updateDoc(doc(db, 'referrals', r.id), { revoked: true }); await load(); }, 'Referral revoked'); }}>Revoke</button>}</td></tr>);
+    })}</tbody></table></div> : <p className="empty">No referrals yet.</p>}
   </div>);
 }

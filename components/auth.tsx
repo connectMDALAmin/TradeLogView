@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { rememberRef, storedRef } from '@/lib/referral';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, updateProfile, sendPasswordResetEmail } from 'firebase/auth';
@@ -27,6 +28,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const lg = mode === 'login'; const { t } = useT(); const router = useRouter(); const demo = useDemo(); const toast = useToast();
   const { user, profile, config } = useApp();
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [show, setShow] = useState(false);
+  const [inv, setInv] = useState<string | null>(null);
+  useEffect(() => { const q = new URLSearchParams(location.search).get('ref'); if (q && /^[A-Za-z0-9-]{4,20}$/.test(q)) rememberRef(q); setInv(storedRef()); }, []);
   const [noTips, setNoTips] = useState(false); const [agree, setAgree] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   useEffect(() => { if (user && profile) router.replace(profile.role === 'admin' ? '/app/admin' : '/app'); }, [user, profile, router]);
   const fail = (e: any) => { setErr(ERR[e?.code] || e?.message || 'Something went wrong.'); setBusy(false); };
@@ -50,6 +53,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     <PublicShell>
       <div className="auth2"><div className="acard">
         <Link href="/" className="alogo" aria-label="TradeLogView home"><LogoMark size={40} /><span><Wordmark name={config.cms.siteName} /></span></Link>
+        {inv && <div className="invite"><span>🎁</span><span><b>You’re invited!</b> Sign up now and get <b>1 month of Pro free</b>.</span></div>}
         <p className="atag">{lg ? 'Welcome back! Log in to your journal.' : 'We help traders become profitable!'}</p>
         <button type="button" className="agoogle" onClick={google} disabled={busy || (!lg && !agree)} title={!lg && !agree ? 'Accept the Terms first (box below)' : undefined}><GoogleG />{lg ? 'Log in with Google' : 'Sign up with Google'}</button>
         <div className="aor"><span>or</span></div>

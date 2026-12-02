@@ -8,6 +8,7 @@ import { Trade, byClose, sampleTrades } from './stats';
 import { uid as mkId, DAY } from './format';
 import { Playbook, SAMPLE_PLAYBOOKS } from './tags';
 import { TERMS_VERSION } from './legal';
+import { Referral, storedRef, resolveRef, claimCode, clearRef, qualifyReferral, bonusEnd, REF_DAYS } from './referral';
 
 export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean; checks?: Record<string, boolean> };
 export type ImportRec = { id: string; file: string; mode: string; added: number; dupes: number; at: number; undone?: boolean };
@@ -24,6 +25,7 @@ type Ctx = {
   saveProfile: (p: Partial<Profile>) => Promise<void>; createRequest: (r: Record<string, unknown>) => Promise<void>;
   myRequests: () => Promise<any[]>;
   deleteAccountData: (account: string | null) => Promise<number>;
+  refs: Referral[];
   playbooks: Playbook[]; savePlaybook: (p: Playbook) => Promise<void>; deletePlaybook: (id: string) => Promise<void>;
 };
 const AppCtx = createContext<Ctx>(null as any);
@@ -58,6 +60,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
   const [imports, setImports] = useState<ImportRec[]>([]);
   const [playbooks, setPlaybooks] = useState<Playbook[]>(() => (initialDemo ? SAMPLE_PLAYBOOKS : []));
+  const [refs, setRefs] = useState<Referral[]>([]);
   const [range, setRange] = useState<Range>('all');
   const [custom, setCustom] = useState({ from: '', to: '' });
   const [acct, setAcct] = useState('all');
@@ -68,7 +71,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   useEffect(() => onSnapshot(doc(db, 'config', 'site'), (s) => setConfig(mergeConfig(s.exists() ? (s.data() as any) : null)), () => setConfig(DEFAULT_CONFIG)), []);
 
   useEffect(() => {
-    let unsubProfile: (() => void) | null = null;
+    let unsubProfile: (() => void) | null = null; let unsubRefs: (() => void) | null = null;
     const off = onAuthStateChanged(auth, async (u) => {
       if (unsubProfile) { unsubProfile(); unsubProfile = null; }
       if (!u) { setUser(null); if (!demoRef.current) { setProfile(null); setTrades([]); } setReady(true); return; }
@@ -79,15 +82,23 @@ export function AppProvider({ children, initialDemo = false }: { children: React
       try {
         const snap = await getDoc(ref);
         if (!snap.exists()) {
+          // Invite link: 1 month of Pro instead of the normal trial
+          const rc = storedRef(); const owner = rc ? await resolveRef(rc) : null; const invited = !!(owner && owner !== u.uid);
           const p: Profile = { uid: u.uid, name: u.displayName || (u.email || 'Trader').split('@')[0], email: u.email || '', role: 'user', sub: trialSub(cfgRef.current), accounts: ['Main'], code: newCode(), createdMs: Date.now(), noTips: (() => { try { return sessionStorage.getItem('tlv.noTips') === '1'; } catch { return false; } })(), signupIp: net.ip, ipCountry: net.country, lastIp: net.ip, lastSeenMs: Date.now(), termsVersion: TERMS_VERSION, termsAcceptedMs: (() => { try { return +(sessionStorage.getItem('tlv.consent') || 0) || Date.now(); } catch { return Date.now(); } })() } as Profile;
+          if (invited) { p.sub = { plan: 'pro', via: 'trial', startMs: Date.now(), endMs: Date.now() + REF_DAYS * DAY, lots: 0 }; p.refBy = rc as string; }
           await setDoc(ref, p);
+          await claimCode(p.code as string, u.uid);
+          if (invited) { try { await setDoc(doc(db, 'referrals', u.uid), { referrerUid: owner, code: rc, at: Date.now(), ip: net.ip, country: net.country, refereeName: p.name, qualifiedAt: null }); } catch (e) { console.warn('referral', e); } }
+          clearRef();
         }
       } catch (e) { console.error('profile', e); }
       logSignIn(u.uid, net);
       unsubProfile = onSnapshot(ref, (s) => { if (s.exists()) setProfile({ ...(s.data() as Profile), uid: u.uid }); setReady(true); }, () => setReady(true));
       loadData(u.uid);
+      if (unsubRefs) unsubRefs();
+      unsubRefs = onSnapshot(query(collection(db, 'referrals'), where('referrerUid', '==', u.uid)), (q) => { const o: Referral[] = []; q.forEach((d) => o.push({ ...(d.data() as Referral), id: d.id })); setRefs(o.sort((a, b) => b.at - a.at)); }, () => setRefs([]));
     });
-    return () => { off(); if (unsubProfile) unsubProfile(); };
+    return () => { off(); if (unsubProfile) unsubProfile(); if (unsubRefs) unsubRefs(); };
   }, []);
 
   async function loadData(id: string) {
@@ -124,6 +135,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
     const importId = 'imp_' + mkId();
     const add = ts.map((t) => ({ ...t, id: mkId(), importId: rec ? importId : t.importId || 'manual', tags: t.tags || [], mistakes: t.mistakes || [], setup: t.setup || '', notes: t.notes || '', rating: t.rating || 0 }));
     const all = [...trades, ...add].sort(byClose); setTrades(all);
+    if (!demo && user && profile?.refBy && add.length) qualifyReferral(user.uid);
     await writeMonths(new Set(add.map(monthOf)), all);
     if (rec) {
       const r: ImportRec = { ...rec, id: importId, at: Date.now() };
@@ -214,6 +226,12 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   };
   const logout = async () => { demoRef.current = false; setDemo(false); setProfile(null); setTrades([]); if (auth.currentUser) await signOut(auth); };
 
+  const profileX = useMemo(() => {
+    if (!profile) return profile;
+    const ips = [profile.signupIp, profile.lastIp].filter(Boolean) as string[];
+    const s = profile.sub; const startAfter = s && s.endMs > Date.now() && s.via !== 'trial' ? s.endMs : 0;
+    return { ...profile, refBonusEnd: bonusEnd(refs, ips, startAfter) };
+  }, [profile, refs]);
   const visible = useMemo(() => {
     let ts = trades; const now = Date.now();
     if (range === 'custom') {
@@ -228,7 +246,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   }, [trades, range, acct, custom]);
 
   return (
-    <AppCtx.Provider value={{ ready, user, demo, profile, config, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
+    <AppCtx.Provider value={{ ready, user, demo, profile: profileX, config, refs, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
       {children}
     </AppCtx.Provider>
   );
