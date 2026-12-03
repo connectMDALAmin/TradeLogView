@@ -8,7 +8,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useApp } from '@/lib/store';
 import { access } from '@/lib/plans';
-import { Ad, AdPlace, pickAd, safeImage, safeLink } from '@/lib/ads';
+import { Ad, AdPlace, SponsorPlace, pickAd, safeImage, safeLink } from '@/lib/ads';
 
 export type { AdPlace };
 
@@ -32,7 +32,7 @@ const HOUSE: Record<AdPlace, House[]> = {
 // Live sponsor ads. Shared by all slots on a page and fetched again after a minute, so an ad
 // created or paused in Admin → Ads shows up without a full page reload.
 let adsP: Promise<Ad[]> | null = null, adsAt = 0;
-const loadAds = () => {
+export const loadAds = () => {
   if (!adsP || Date.now() - adsAt > 60000) {
     adsAt = Date.now();
     adsP = getDocs(query(collection(db, 'ads'), where('active', '==', true)))
@@ -42,7 +42,7 @@ const loadAds = () => {
   return adsP;
 };
 
-const track = (id: string, place: AdPlace, ev: 'imp' | 'clk') => {
+export const track = (id: string, place: SponsorPlace, ev: 'imp' | 'clk') => {
   const body = JSON.stringify({ id, place, ev });
   try { if (navigator.sendBeacon && navigator.sendBeacon('/api/ads/track', body)) return; } catch {}
   fetch('/api/ads/track', { method: 'POST', body, keepalive: true }).catch(() => {});

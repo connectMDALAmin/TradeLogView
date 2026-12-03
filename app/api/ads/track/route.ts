@@ -2,7 +2,7 @@
 // Written only here (server), so visitors cannot edit stats directly. Bots are ignored and each IP is rate-limited.
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { adminApp } from '@/lib/fbadmin';
-import { AD_ID, AD_PLACES, dayKey } from '@/lib/ads';
+import { AD_ID, SPONSOR_PLACES, dayKey } from '@/lib/ads';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   if (limited(ip)) return ok();
   let b: any; try { b = JSON.parse(await req.text()); } catch { return new Response('bad', { status: 400 }); }
   const { id, place, ev } = b || {};
-  if (typeof id !== 'string' || !AD_ID.test(id) || !AD_PLACES.includes(place) || (ev !== 'imp' && ev !== 'clk')) return new Response('bad', { status: 400 });
+  if (typeof id !== 'string' || !AD_ID.test(id) || !(SPONSOR_PLACES as readonly string[]).includes(place) || (ev !== 'imp' && ev !== 'clk')) return new Response('bad', { status: 400 });
   const app = adminApp(); if (!app) return ok();
   const db = getFirestore(app);
   const seen = known.get(id);

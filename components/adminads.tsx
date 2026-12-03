@@ -5,8 +5,10 @@ import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } 
 import { db } from '@/lib/firebase';
 import { clean } from '@/lib/store';
 import type { SiteConfig } from '@/lib/plans';
-import { AD_MODES, AD_PLACES, Ad, AdPlace, AdStat, AdsConfig, PLACE_INFO, adProblems, adStatus, blankAd, dayKey, parseAdCode, safeImage, sumStats } from '@/lib/ads';
+import { AD_MODES, AD_PLACES, Ad, AdPlace, AdStat, AdsConfig, PLACE_INFO, SPONSOR_LABEL, SPONSOR_PLACES, adProblems, adStatus, blankAd, dayKey, parseAdCode, safeImage, sumStats } from '@/lib/ads';
 import { Modal, useToast } from './ui';
+import { previewPopup } from './cornerpopup';
+import type { PopupConfig, PopupMode } from '@/lib/ads';
 
 const MAX_IMG = 500 * 1024; // uploaded images are stored inside the ad, so keep them small
 const toDate = (ms: number) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '');
@@ -68,6 +70,8 @@ export function AdminAds({ config, save }: { config: SiteConfig; save: (c: SiteC
       <button className="btn pri" type="submit" style={{ marginTop: 6 }}>Save ad settings</button>
     </form>
 
+    <PopupEditor config={config} save={save} liveAds={(ads || []).filter((a) => a.places.includes('popup') && adStatus(a) === 'live').length} />
+
     <div className="card" style={{ marginTop: 14 }}>
       <h3>Sponsor ads<span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <select value={days} onChange={(e) => setDays(+e.target.value)} aria-label="Stats period" style={{ width: 'auto', minHeight: 34 }}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option></select>
@@ -83,7 +87,7 @@ export function AdminAds({ config, save }: { config: SiteConfig; save: (c: SiteC
           {ads.map((a) => { const s = sums[a.id] || { imp: 0, clk: 0, ctr: 0 }, st = STATUS[adStatus(a)]; return (<tr key={a.id}>
             <td><div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>{safeImage(a.image) ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={safeImage(a.image)} alt="" style={{ width: 64, height: 36, objectFit: 'cover', borderRadius: 6, background: 'var(--panel2)' }} /> : <span className="tag">Text</span>}
               <div><b>{a.name}</b><div className="mute small">{a.sponsor || '—'} · {a.kind === 'banner' ? 'Banner' : 'Text ad'}</div></div></div></td>
-            <td className="small">{a.places.map((p) => PLACE_INFO[p][0]).join(', ')}</td>
+            <td className="small">{a.places.map((p) => SPONSOR_LABEL[p] || p).join(', ')}</td>
             <td><span className={'tag ' + st[1]}>{st[0]}</span></td>
             <td className="small">{toDate(a.startMs) || 'now'} → {toDate(a.endMs) || 'no end'}</td>
             <td className="n">{s.imp.toLocaleString()}</td><td className="n">{s.clk.toLocaleString()}</td><td className="n">{s.imp ? pct(s.ctr) : '–'}</td>
@@ -157,7 +161,7 @@ function AdEditor({ ad, onClose, onSaved }: { ad: Ad; onClose: () => void; onSav
           <label className="f">Text<textarea value={a.text} maxLength={200} onChange={(e) => up('text', e.target.value)} /></label>
           <label className="f">Button text<input value={a.cta} maxLength={30} onChange={(e) => up('cta', e.target.value)} /></label></>}
       <label className="f">Link (where a click goes)<input value={a.link} onChange={(e) => up('link', e.target.value)} placeholder="https://one.exness.link/a/…" /></label>
-      <div className="cf" style={{ marginBottom: 12 }}><span>Show in</span><div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>{AD_PLACES.map((p) => <label key={p} className="achk"><input type="checkbox" checked={a.places.includes(p)} onChange={(e) => up('places', e.target.checked ? [...a.places, p] : a.places.filter((x) => x !== p))} /> {PLACE_INFO[p][0]}</label>)}</div></div>
+      <div className="cf" style={{ marginBottom: 12 }}><span>Show in</span><div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>{SPONSOR_PLACES.map((p) => <label key={p} className="achk"><input type="checkbox" checked={a.places.includes(p)} onChange={(e) => up('places', e.target.checked ? [...a.places, p] : a.places.filter((x) => x !== p))} /> {SPONSOR_LABEL[p]}</label>)}</div></div>
       <div className="grid2">
         <label className="f">Start date<input type="date" value={toDate(a.startMs)} onChange={(e) => up('startMs', fromDate(e.target.value))} /></label>
         <label className="f">End date (empty = no end)<input type="date" value={toDate(a.endMs)} onChange={(e) => up('endMs', fromDate(e.target.value, true))} /></label>
@@ -170,4 +174,40 @@ function AdEditor({ ad, onClose, onSaved }: { ad: Ad; onClose: () => void; onSav
       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><button className="btn pri" disabled={busy} type="submit">{busy ? 'Saving…' : id ? 'Save ad' : 'Create ad'}</button><button className="btn" type="button" onClick={onClose}>Cancel</button></div>
     </form>
   </Modal>);
+}
+
+const POP_MODES: [PopupMode, string][] = [['off', 'Off'], ['feedback', 'Ask for feedback'], ['sponsor', 'Sponsor ad'], ['message', 'My own message']];
+function PopupEditor({ config, save, liveAds }: { config: SiteConfig; save: (c: SiteConfig) => Promise<void>; liveAds: number }) {
+  const toast = useToast();
+  const [p, setP] = useState<PopupConfig>(config.ads.popup);
+  useEffect(() => setP(config.ads.popup), [config.ads.popup]);
+  const up = <K extends keyof PopupConfig>(k: K, v: PopupConfig[K]) => setP((x) => ({ ...x, [k]: v }));
+  const submit = async (andPreview: boolean) => {
+    if (p.mode === 'message' && p.link && !p.link.startsWith('/') && !/^https:\/\//.test(p.link)) { toast('Link must start with https:// or / (a page on this site)'); return; }
+    try {
+      await save({ ...config, ads: { ...config.ads, popup: { ...p, delaySec: Math.max(5, Math.round(p.delaySec) || 40), snoozeDays: Math.max(0, Math.round(p.snoozeDays) || 0), version: Date.now() } } });
+      toast('Popup saved'); if (andPreview) setTimeout(previewPopup, 600);
+    } catch (e: any) { toast(e?.message || 'Could not save'); }
+  };
+  return (<form className="card" style={{ marginTop: 14 }} onSubmit={(e) => { e.preventDefault(); submit(false); }}>
+    <h3>Corner popup<span className="mute small">A small card in the bottom-right corner after a while</span></h3>
+    <div className="grid2">
+      <label className="f">What it shows<select value={p.mode} onChange={(e) => up('mode', e.target.value as PopupMode)}>{POP_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+      <label className="f">Where<select value={p.where} onChange={(e) => up('where', e.target.value as PopupConfig['where'])}><option value="all">Whole site</option><option value="public">Public pages only</option><option value="app">Inside the app only</option></select></label>
+      <label className="f">Show after (seconds on the site)<input type="number" min={5} value={p.delaySec} onChange={(e) => up('delaySec', +e.target.value)} /></label>
+      <label className="f">After someone closes it, hide for (days)<input type="number" min={0} value={p.snoozeDays} onChange={(e) => up('snoozeDays', +e.target.value)} /></label>
+    </div>
+    {p.mode === 'sponsor' && <p className={'small ' + (liveAds ? 'mute' : 'err')}>{liveAds ? `${liveAds} live sponsor ad${liveAds > 1 ? 's have' : ' has'} “Corner popup” ticked.` : 'No live sponsor ad has “Corner popup” ticked yet. Tick it in an ad below.'}</p>}
+    {(p.mode === 'feedback' || p.mode === 'message') && <>
+      <label className="f">Title<input value={p.title} maxLength={70} onChange={(e) => up('title', e.target.value)} /></label>
+      <label className="f">Text<textarea value={p.text} maxLength={180} onChange={(e) => up('text', e.target.value)} /></label>
+    </>}
+    {p.mode === 'message' && <div className="grid2">
+      <label className="f">Button text<input value={p.cta} maxLength={30} onChange={(e) => up('cta', e.target.value)} /></label>
+      <label className="f">Button link (https://… or /pricing)<input value={p.link} onChange={(e) => up('link', e.target.value)} /></label>
+      <label className="f">Image URL (optional, https://…)<input value={p.image} onChange={(e) => up('image', e.target.value)} /></label>
+    </div>}
+    <p className="mute small">Admins never see it automatically. Use “Save and preview” to see it yourself. Saving shows the popup again to people who closed an older one.</p>
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="btn pri" type="submit">Save popup</button>{p.mode !== 'off' && <button className="btn" type="button" onClick={() => submit(true)}>Save and preview</button>}</div>
+  </form>);
 }

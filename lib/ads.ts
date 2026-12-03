@@ -2,6 +2,26 @@
 
 export const AD_PLACES = ['guide', 'tool', 'app'] as const;
 export type AdPlace = (typeof AD_PLACES)[number];
+/** Places a sponsor ad can be shown: the three ad slots plus the corner popup. */
+export const SPONSOR_PLACES = [...AD_PLACES, 'popup'] as const;
+export type SponsorPlace = (typeof SPONSOR_PLACES)[number];
+export const SPONSOR_LABEL: Record<SponsorPlace, string> = { guide: 'Guides', tool: 'Calculators', app: 'Dashboard', popup: 'Corner popup' };
+
+/**
+ * The small card in the bottom-right corner (like TradingView's "Upgrade" card).
+ * off · feedback (ask for a rating) · sponsor (a sponsor ad with "Corner popup" ticked) · message (your own text and link)
+ */
+export type PopupMode = 'off' | 'feedback' | 'sponsor' | 'message';
+export type PopupConfig = {
+  mode: PopupMode; delaySec: number; where: 'all' | 'public' | 'app'; snoozeDays: number;
+  title: string; text: string; cta: string; link: string; image: string;
+  /** Changes whenever the popup is saved, so people who closed an older popup see the new one. */
+  version: number;
+};
+export const DEFAULT_POPUP: PopupConfig = {
+  mode: 'off', delaySec: 40, where: 'all', snoozeDays: 7,
+  title: 'How is TradeLogView working for you?', text: 'Tell us in 10 seconds what to improve next.', cta: 'Give feedback', link: '', image: '', version: 0,
+};
 export const PLACE_INFO: Record<AdPlace, [string, string]> = {
   guide: ['Guides', 'Inside every guide, after the second section'],
   tool: ['Calculators', 'Under each free calculator'],
@@ -18,22 +38,24 @@ export type AdsConfig = {
   /** Pro / Ultra users see no ads. */
   hidePaid: boolean;
   places: Record<AdPlace, { mode: AdMode; slot: string }>;
+  popup: PopupConfig;
 };
 export const DEFAULT_ADS: AdsConfig = {
   client: '', hidePaid: true,
   places: { guide: { mode: 'house', slot: '' }, tool: { mode: 'house', slot: '' }, app: { mode: 'house', slot: '' } },
+  popup: DEFAULT_POPUP,
 };
 export function mergeAds(a: Partial<AdsConfig> | undefined | null): AdsConfig {
   const p = (a && a.places) || ({} as Partial<AdsConfig['places']>);
   const places = Object.fromEntries(AD_PLACES.map((k) => [k, { ...DEFAULT_ADS.places[k], ...(p[k] || {}) }])) as AdsConfig['places'];
-  return { client: (a && a.client) || '', hidePaid: a ? a.hidePaid !== false : true, places };
+  return { client: (a && a.client) || '', hidePaid: a ? a.hidePaid !== false : true, places, popup: { ...DEFAULT_POPUP, ...((a && a.popup) || {}) } };
 }
 
 /** A sponsor ad (Firestore: ads/{id}). Banner = an image or GIF; card = text with a button. */
 export type Ad = {
   id: string; name: string; sponsor: string; kind: 'banner' | 'card';
   image: string; alt: string; title: string; text: string; cta: string; link: string;
-  places: AdPlace[]; active: boolean; startMs: number; endMs: number; weight: number; createdMs: number;
+  places: SponsorPlace[]; active: boolean; startMs: number; endMs: number; weight: number; createdMs: number;
 };
 export const blankAd = (): Omit<Ad, 'id'> => ({
   name: '', sponsor: '', kind: 'banner', image: '', alt: '', title: '', text: '', cta: 'Learn more', link: '',
@@ -67,7 +89,7 @@ export const adProblems = (a: Omit<Ad, 'id'>): string[] => {
 };
 
 /** Picks one live ad for a place, weighted by `weight`. `r` is a random number in [0, 1). */
-export function pickAd(ads: Ad[], place: AdPlace, now: number, r: number): Ad | null {
+export function pickAd(ads: Ad[], place: SponsorPlace, now: number, r: number): Ad | null {
   const ok = ads.filter((a) => a.places.includes(place) && adStatus(a, now) === 'live' && (a.kind === 'card' ? !!a.title : !!safeImage(a.image)) && !!safeLink(a.link));
   if (!ok.length) return null;
   const total = ok.reduce((s, a) => s + Math.max(1, a.weight || 1), 0);
@@ -113,3 +135,19 @@ export function parseAdCode(html: string): ParsedAdCode | null {
   const sponsor = (KNOWN_SPONSORS.find(([re]) => re.test(link) || re.test(host)) || [, ''])[1] as string;
   return { link, image, alt: attr(img, 'alt'), width: parseInt(attr(img, 'width')) || 0, height: parseInt(attr(img, 'height')) || 0, sponsor };
 }
+
+/**
+ * Should the corner popup show now? `closedAt` is when this person last closed or answered it (0 = never),
+ * `closedVersion` the popup version they closed.
+ */
+export function popupDue(p: PopupConfig, path: string, closedAt: number, closedVersion: number, now: number): boolean {
+  if (p.mode === 'off') return false;
+  const inApp = path.startsWith('/app');
+  if (path.startsWith('/app/admin') || path === '/login' || path === '/signup') return false;
+  if ((p.where === 'public' && inApp) || (p.where === 'app' && !inApp)) return false;
+  if (closedAt && closedVersion === p.version && now - closedAt < Math.max(0, p.snoozeDays) * 86400000) return false;
+  return true;
+}
+
+export type Feedback = { id?: string; rating: number; text: string; page: string; at: number; uid?: string; name?: string; email?: string; country?: string; device?: string };
+export const FEEDBACK_MAX = 1000;

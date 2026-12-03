@@ -19,10 +19,11 @@ import { initials } from '@/lib/format';
 import { Ico } from '@/components/ui';
 import { TicketThread, StatusTag } from '@/components/tickets';
 import { AdminAds } from '@/components/adminads';
+import { AdminFeedback } from '@/components/adminfeedback';
 import { AdminOverview, OverviewNav } from '@/components/adminoverview';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
-const TABS = [['overview', 'Overview'], ['req', 'Requests'], ['support', 'Tickets'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment, IB & referral'], ['ads', 'Ads'], ['site', 'Site content']] as const;
+const TABS = [['overview', 'Overview'], ['req', 'Requests'], ['support', 'Tickets'], ['feedback', 'Feedback'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment, IB & referral'], ['ads', 'Ads'], ['site', 'Site content']] as const;
 
 function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
   const a = access(u), n = Date.now(), keep = u.sub || ({} as Sub);
@@ -104,6 +105,7 @@ export default function Admin() {
     {tab === 'plans' && <PlansEditor config={config} onAct={act} />}
     {tab === 'pay' && <PayEditor config={config} onAct={act} />}
     {tab === 'ads' && <AdminAds config={config} save={saveCfg} />}
+    {tab === 'feedback' && <AdminFeedback />}
     {tab === 'site' && <SiteEditor config={config} onAct={act} />}
   </>);
 }

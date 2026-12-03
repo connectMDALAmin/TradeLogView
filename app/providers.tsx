@@ -4,9 +4,10 @@ import { AppProvider } from '@/lib/store';
 import { ToastProvider } from '@/components/ui';
 import { installErrorHandlers } from '@/lib/errors';
 import { VisitTracker } from '@/components/visittracker';
+import { CornerPopup } from '@/components/cornerpopup';
 
 if (typeof window !== 'undefined') installErrorHandlers();
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-  return (<I18nProvider><ToastProvider><AppProvider><VisitTracker />{children}</AppProvider></ToastProvider></I18nProvider>);
+  return (<I18nProvider><ToastProvider><AppProvider><VisitTracker />{children}<CornerPopup /></AppProvider></ToastProvider></I18nProvider>);
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Ad, adProblems, adStatus, blankAd, dayKey, mergeAds, parseAdCode, pickAd, safeImage, safeLink, sumStats } from '../lib/ads';
+import { Ad, DEFAULT_POPUP, adProblems, adStatus, blankAd, dayKey, mergeAds, parseAdCode, pickAd, popupDue, safeImage, safeLink, sumStats } from '../lib/ads';
 
 const D = 86400000, now = Date.UTC(2026, 11, 3, 12);
 const ad = (o: Partial<Ad>): Ad => ({ ...blankAd(), id: 'ad_' + Math.random().toString(36).slice(2, 8), name: 'A', image: 'https://x.com/a.gif', link: 'https://broker.com', startMs: now - D, ...o });
@@ -56,4 +56,18 @@ test('banner code from a broker is read into link, image and size', () => {
   assert.equal(parseAdCode('<script>alert(1)</script>'), null);
   assert.equal(parseAdCode('<a href="javascript:alert(1)"><img src="http://x.com/a.png"></a>'), null);
   assert.equal(parseAdCode("<a href='https://x.com/?a=1&amp;b=2'><img src='https://x.com/b.gif'></a>")!.link, 'https://x.com/?a=1&b=2');
+});
+
+test('corner popup timing and where it shows', () => {
+  const p = { ...DEFAULT_POPUP, mode: 'feedback' as const, version: 3, snoozeDays: 7 };
+  assert.equal(popupDue({ ...p, mode: 'off' }, '/', 0, 0, now), false);
+  assert.equal(popupDue(p, '/', 0, 0, now), true);
+  assert.equal(popupDue(p, '/app/admin', 0, 0, now), false);
+  assert.equal(popupDue(p, '/signup', 0, 0, now), false);
+  assert.equal(popupDue({ ...p, where: 'app' }, '/pricing', 0, 0, now), false);
+  assert.equal(popupDue({ ...p, where: 'public' }, '/app/trades', 0, 0, now), false);
+  assert.equal(popupDue(p, '/', now - 2 * D, 3, now), false);   // closed 2 days ago
+  assert.equal(popupDue(p, '/', now - 8 * D, 3, now), true);    // snooze over
+  assert.equal(popupDue(p, '/', now - 2 * D, 2, now), true);    // a newer popup was saved
+  assert.equal(mergeAds({ popup: { mode: 'feedback' } } as any).popup.delaySec, DEFAULT_POPUP.delaySec);
 });
