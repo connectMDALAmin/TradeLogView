@@ -91,6 +91,13 @@ export default function Home() {
         <Link className="btn pri lg" href="/signup">{t('Get your invite link')} →</Link>
       </div></div></section>
 
+      <section className="band" style={{ paddingTop: 0 }}><div className="wrap"><h2>{t('Free tools and guides')}</h2>
+        <div className="reshub">
+          <div><h3>{t('Calculators')}</h3><ul>{[['/tools/position-size-calculator', 'Position size calculator'], ['/tools/prop-firm-challenge-tracker', 'Prop firm challenge tracker'], ['/tools/margin-calculator', 'Margin calculator'], ['/tools/drawdown-recovery-calculator', 'Drawdown recovery calculator'], ['/tools', 'All 8 free tools →']].map(([h, n]) => <li key={h}><Link href={h}>{n}</Link></li>)}</ul></div>
+          <div><h3>{t('Prop firm traders')}</h3><ul>{[['/guides/how-to-pass-ftmo-challenge', 'How to pass the FTMO Challenge'], ['/guides/prop-firm-daily-drawdown-explained', 'Daily drawdown explained'], ['/guides/ftmo-vs-fundednext-vs-the5ers', 'FTMO vs FundedNext vs The5ers'], ['/guides', 'All guides →']].map(([h, n]) => <li key={h}><Link href={h}>{n}</Link></li>)}</ul></div>
+          <div><h3>{t('Journaling')}</h3><ul>{[['/trading-journal-template', 'Free trading journal template (Excel)'], ['/guides/how-to-keep-a-trading-journal', 'How to keep a trading journal'], ['/guides/export-mt5-trade-history', 'Export your MT5 history'], ['/compare/best-trading-journal', 'Best trading journals compared']].map(([h, n]) => <li key={h}><Link href={h}>{n}</Link></li>)}</ul></div>
+        </div>
+      </div></section>
       {c.faq.length > 0 && <section className="band glassband"><div className="wrap" style={{ maxWidth: 820 }}><h2>{t('Frequently asked questions')}</h2>
         <div className="faq">{c.faq.map((f, i) => <details key={i}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div></div></section>}
     </PublicShell>

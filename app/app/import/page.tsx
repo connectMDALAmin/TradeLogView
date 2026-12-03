@@ -53,6 +53,7 @@ export default function ImportPage() {
           <input type="file" accept=".csv,.txt,text/csv" hidden onChange={(e) => readFile(e.target.files?.[0])} />
         </label>
         <p className="mute small">Try a sample: <button className="linkbtn" style={{ textDecoration: 'underline' }} onClick={() => load(SAMPLE_MT, 'sample_mt5.csv')}>MetaTrader closed trades</button> · <button className="linkbtn" style={{ textDecoration: 'underline' }} onClick={() => load(SAMPLE_FILLS, 'sample_fills.csv')}>stock executions</button></p>
+        <p className="mute small">Keeping trades by hand? Use our <a href="/templates/trading-journal-template.csv" download style={{ textDecoration: 'underline' }}>CSV template</a> (or the <a href="/trading-journal-template" target="_blank" rel="noopener" style={{ textDecoration: 'underline' }}>Excel version</a>): its stop loss, take profit, setup, mistakes and notes columns import too.</p>
       </div>
       <div className="card"><h3>How it works</h3>
         <ol className="ibsteps">
