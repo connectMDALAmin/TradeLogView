@@ -1,0 +1,95 @@
+// Ads: where they show, what shows there, and sponsor ads managed from Admin → Ads. Pure functions, unit-tested.
+
+export const AD_PLACES = ['guide', 'tool', 'app'] as const;
+export type AdPlace = (typeof AD_PLACES)[number];
+export const PLACE_INFO: Record<AdPlace, [string, string]> = {
+  guide: ['Guides', 'Inside every guide, after the second section'],
+  tool: ['Calculators', 'Under each free calculator'],
+  app: ['Dashboard', 'Bottom of the dashboard, Starter users only'],
+};
+
+/** off = nothing · house = our own promos · sponsor = sponsor ads from Admin → Ads (house if none is live) · adsense = Google AdSense unit */
+export type AdMode = 'off' | 'house' | 'sponsor' | 'adsense';
+export const AD_MODES: [AdMode, string][] = [['house', 'Our own promos'], ['sponsor', 'Sponsor ads'], ['adsense', 'Google AdSense'], ['off', 'Off']];
+
+export type AdsConfig = {
+  /** Google AdSense publisher id, ca-pub-… */
+  client: string;
+  /** Pro / Ultra users see no ads. */
+  hidePaid: boolean;
+  places: Record<AdPlace, { mode: AdMode; slot: string }>;
+};
+export const DEFAULT_ADS: AdsConfig = {
+  client: '', hidePaid: true,
+  places: { guide: { mode: 'house', slot: '' }, tool: { mode: 'house', slot: '' }, app: { mode: 'house', slot: '' } },
+};
+export function mergeAds(a: Partial<AdsConfig> | undefined | null): AdsConfig {
+  const p = (a && a.places) || ({} as Partial<AdsConfig['places']>);
+  const places = Object.fromEntries(AD_PLACES.map((k) => [k, { ...DEFAULT_ADS.places[k], ...(p[k] || {}) }])) as AdsConfig['places'];
+  return { client: (a && a.client) || '', hidePaid: a ? a.hidePaid !== false : true, places };
+}
+
+/** A sponsor ad (Firestore: ads/{id}). Banner = an image or GIF; card = text with a button. */
+export type Ad = {
+  id: string; name: string; sponsor: string; kind: 'banner' | 'card';
+  image: string; alt: string; title: string; text: string; cta: string; link: string;
+  places: AdPlace[]; active: boolean; startMs: number; endMs: number; weight: number; createdMs: number;
+};
+export const blankAd = (): Omit<Ad, 'id'> => ({
+  name: '', sponsor: '', kind: 'banner', image: '', alt: '', title: '', text: '', cta: 'Learn more', link: '',
+  places: ['guide', 'tool'], active: true, startMs: Date.now(), endMs: 0, weight: 1, createdMs: Date.now(),
+});
+
+export type AdStatus = 'live' | 'paused' | 'scheduled' | 'ended';
+export function adStatus(a: Ad, now = Date.now()): AdStatus {
+  if (!a.active) return 'paused';
+  if (a.startMs && a.startMs > now) return 'scheduled';
+  if (a.endMs && a.endMs <= now) return 'ended';
+  return 'live';
+}
+
+/** Links must be http(s); anything else (javascript:, data:) is rejected. */
+export const safeLink = (u: string) => /^https?:\/\/[^\s]+$/i.test((u || '').trim()) ? u.trim() : '';
+/** Images may be https URLs or an uploaded image stored as a data URL. */
+export const safeImage = (u: string) => {
+  const s = (u || '').trim();
+  return /^https:\/\/[^\s]+$/i.test(s) || /^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/i.test(s) ? s : '';
+};
+export const adProblems = (a: Omit<Ad, 'id'>): string[] => {
+  const p: string[] = [];
+  if (!a.name.trim()) p.push('Give the ad a name');
+  if (!safeLink(a.link)) p.push('Link must start with https://');
+  if (a.kind === 'banner' && !safeImage(a.image)) p.push('Add an image URL (https://) or upload an image');
+  if (a.kind === 'card' && !a.title.trim()) p.push('Add a title for the text ad');
+  if (!a.places.length) p.push('Choose at least one place');
+  if (a.endMs && a.startMs && a.endMs <= a.startMs) p.push('End date must be after the start date');
+  return p;
+};
+
+/** Picks one live ad for a place, weighted by `weight`. `r` is a random number in [0, 1). */
+export function pickAd(ads: Ad[], place: AdPlace, now: number, r: number): Ad | null {
+  const ok = ads.filter((a) => a.places.includes(place) && adStatus(a, now) === 'live' && (a.kind === 'card' ? !!a.title : !!safeImage(a.image)) && !!safeLink(a.link));
+  if (!ok.length) return null;
+  const total = ok.reduce((s, a) => s + Math.max(1, a.weight || 1), 0);
+  let x = r * total;
+  for (const a of ok) { x -= Math.max(1, a.weight || 1); if (x < 0) return a; }
+  return ok[ok.length - 1];
+}
+
+/** UTC day key used for the daily stats documents: 20261203. */
+export const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
+export const AD_ID = /^[A-Za-z0-9_-]{6,40}$/;
+
+export type AdStat = { ad: string; day: string; imp: number; clk: number };
+/** Totals per ad over the last `days` days (days = 0: all time). */
+export function sumStats(rows: AdStat[], days: number, now = Date.now()): Record<string, { imp: number; clk: number; ctr: number }> {
+  const from = days ? dayKey(now - (days - 1) * 86400000) : '';
+  const out: Record<string, { imp: number; clk: number; ctr: number }> = {};
+  for (const r of rows) {
+    if (from && r.day < from) continue;
+    const o = (out[r.ad] = out[r.ad] || { imp: 0, clk: 0, ctr: 0 });
+    o.imp += r.imp || 0; o.clk += r.clk || 0;
+  }
+  for (const k in out) out[k].ctr = out[k].imp ? out[k].clk / out[k].imp : 0;
+  return out;
+}

@@ -1,4 +1,5 @@
 import { DAY } from './format';
+import { AdsConfig, DEFAULT_ADS, mergeAds } from './ads';
 
 export type Plan = {
   id: string; name: string; tag: string; m: number; a: number; trialDays: number; ibLots: number;
@@ -12,6 +13,8 @@ export type SiteConfig = {
   ib: { days: number; brokers: { name: string; code: string; link: string }[] };
   /** Refer & earn: Pro days for a new user who joins with an invite link, and for the inviter per successful referral. */
   ref: { inviteDays: number; rewardDays: number };
+  /** Ad placements and Google AdSense (Admin → Ads). */
+  ads: AdsConfig;
   cms: {
     siteName: string;
     announcement: { on: boolean; text: string };
@@ -47,6 +50,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
   },
   ib: { days: 30, brokers: [{ name: 'Exness', code: 'SET-IN-ADMIN', link: '' }] },
   ref: { inviteDays: 30, rewardDays: 30 },
+  ads: DEFAULT_ADS,
   cms: {
     siteName: 'TradeLogView',
     announcement: { on: true, text: '🎁 Refer & earn: invite a friend — they get {invite} of Pro free, you get +{reward} for every friend who joins.' },
@@ -101,6 +105,7 @@ function mergeRaw(c: Partial<SiteConfig>, d: SiteConfig): SiteConfig {
     pay: c.pay || d.pay,
     ib: c.ib || d.ib,
     ref: { ...d.ref, ...(c.ref || {}) },
+    ads: mergeAds(c.ads),
     cms: migrateCms({ ...d.cms, ...(c.cms || {}), dev: { ...d.cms.dev, ...((c.cms && c.cms.dev) || {}) }, contributors: (c.cms && c.cms.contributors) || d.cms.contributors }),
     allowSignup: c.allowSignup !== false,
   };

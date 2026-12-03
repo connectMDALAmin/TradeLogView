@@ -19,6 +19,8 @@ export type ImportRec = { id: string; file: string; mode: string; added: number;
 export type Range = 'all' | '1' | '3' | '7' | '30' | '90' | 'ytd' | 'custom';
 
 type Ctx = {
+  /** True once the live site settings have loaded (or failed and fell back to defaults). */
+  cfgReady: boolean;
   ready: boolean; user: User | null; demo: boolean; profile: Profile | null; config: SiteConfig;
   trades: Trade[]; tradesLoaded: boolean; journal: Record<string, JournalEntry>; imports: ImportRec[];
   range: Range; setRange: (r: Range) => void; custom: { from: string; to: string }; setCustom: (c: { from: string; to: string }) => void; updateMany: (ts: Trade[]) => Promise<void>; acct: string; setAcct: (a: string) => void; visible: Trade[];
@@ -60,7 +62,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   const [user, setUser] = useState<User | null>(null);
   const [demo, setDemo] = useState(initialDemo);
   const [profile, setProfile] = useState<Profile | null>(initialDemo ? demoProfile() : null); const [profileErr, setProfileErr] = useState('');
-  const [config, setConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
+  const [config, setConfig] = useState<SiteConfig>(DEFAULT_CONFIG); const [cfgReady, setCfgReady] = useState(false);
   const [trades, setTrades] = useState<Trade[]>(() => (initialDemo ? sampleTrades() : []));
   const [tradesLoaded, setTradesLoaded] = useState(initialDemo);
   const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
@@ -74,7 +76,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   const cfgRef = useRef(config); cfgRef.current = config;
   const demoRef = useRef(demo); demoRef.current = demo;
 
-  useEffect(() => onSnapshot(doc(db, 'config', 'site'), (s) => setConfig(mergeConfig(s.exists() ? (s.data() as any) : null)), () => setConfig(DEFAULT_CONFIG)), []);
+  useEffect(() => onSnapshot(doc(db, 'config', 'site'), (s) => { setConfig(mergeConfig(s.exists() ? (s.data() as any) : null)); setCfgReady(true); }, () => { setConfig(DEFAULT_CONFIG); setCfgReady(true); }), []);
 
   useEffect(() => {
     let unsubProfile: (() => void) | null = null; let unsubRefs: (() => void) | null = null;
@@ -261,7 +263,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   }, [trades, range, acct, custom]);
 
   return (
-    <AppCtx.Provider value={{ ready, user, demo, profile: profileX, profileErr, config, refs, refsReady, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
+    <AppCtx.Provider value={{ cfgReady, ready, user, demo, profile: profileX, profileErr, config, refs, refsReady, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook }}>
       {children}
     </AppCtx.Provider>
   );

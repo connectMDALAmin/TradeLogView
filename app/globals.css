@@ -973,3 +973,7 @@ td[data-l="IB lots"] input{width:70px!important}
 .adlbl{position:absolute;top:-9px;left:14px;padding:0 6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);background:var(--bg)}
 /* Home link gives way first on narrow tablets (the logo also goes home) */
 @media(max-width:780px) and (min-width:601px){.pnav nav .l[href="/"]{display:none}}
+/* Sponsor ads */
+.adslot.banner{padding:18px 10px 10px;display:flex;justify-content:center;background:var(--panel)}
+.adslot.banner a{display:block;line-height:0;max-width:100%}.adslot.banner img{max-width:100%;max-height:260px;height:auto;border-radius:8px}
+.adslot .adlogo{width:52px;height:52px;object-fit:contain;border-radius:10px;background:#fff;flex:none}
