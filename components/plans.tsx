@@ -41,7 +41,7 @@ export function PlanCards({ ctx, onDone }: { ctx: 'home' | 'billing'; onDone?: (
             ? <><div className="pr">{t('Free')}</div><span className="chipv">{t('with our partner broker')}</span></>
             : p.m
             ? <><div className="pr">${price}<small> /mo</small></div><span className="chipv">{cyc === 'annual' ? `$${(p.a * 12).toLocaleString()} billed yearly` : `Save ${Math.round((1 - p.a / p.m) * 100)}% on annual`}</span></>
-            : <><div className="pr">$0</div><span className="chipv">{t(daysText(p.trialDays || 30) + ' free')}</span></>}</div>
+            : <><div className="pr">$0</div><span className="chipv">{t('No card needed')}</span></>}</div>
         </div>
         {free && <div className="ibline"><Ico k="sync" /><span><b>{t('How it is free')}</b><br /><span className="mute small">Open your trading account under our partner code and trade {p.ibLots}+ lots every {ibd} days.</span><br /><span className="mute small">Or pay ${price}/mo{cyc === 'annual' ? ` ($${(p.a * 12).toLocaleString()} billed yearly)` : ''}.</span></span></div>}
         {!p.m && config.ref.rewardDays > 0 && <div className="ibline"><Ico k="gift" /><span><b>{t('Want more free time?')}</b><br /><span className="mute small">Invite a friend: you both get +{daysText(config.ref.rewardDays)} of Pro.</span></span></div>}
