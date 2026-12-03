@@ -59,7 +59,8 @@ export function GuidePage({ g }: { g: Guide }) {
       <p className="mute small">{BRAND} guide · {g.minutes} min read · Updated <time dateTime={g.date}>{new Date(g.date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time></p>
       <p className="seolead">{g.intro}</p>
       <div className="seokey"><b>Key takeaways</b><ul>{g.takeaways.map((t) => <li key={t}>{t}</li>)}</ul></div>
-      {g.sections.map((s, n) => <section key={s.h}><h2>{s.h}</h2>{s.p.filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}{s.list && <ul className="seolist">{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}{n === 1 && <AdSlot place="guide" n={g.slug.length} />}</section>)}
+      {g.sections.map((s, n) => <section key={s.h}><h2>{s.h}</h2>{s.p.filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}{s.list && <ul className="seolist">{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}{s.table && <div className="cmpwrap"><table className="cmp"><thead><tr>{s.table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{s.table.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>)}</tr>)}</tbody></table></div>}{n === 1 && <AdSlot place="guide" n={g.slug.length} />}</section>)}
+      {g.sources && <section><h2>Sources</h2><ul className="seolist">{g.sources.map(([t, u]) => <li key={u}><a href={u} target="_blank" rel="noopener nofollow">{t}</a></li>)}</ul><p className="mute small">Rules checked on {new Date(g.date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Prop firms change their rules often; your account dashboard is the final word. We are not affiliated with these firms.</p></section>}
       <p className="mute small">This guide is educational and is not financial advice. Trading carries a high risk of loss.</p>
       <Cta />
       <Related slugs={g.related} />

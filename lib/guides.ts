@@ -1,8 +1,9 @@
 // Educational guides that answer common trader questions. Plain data so pages, sitemap and JSON-LD share it.
 export type Guide = {
   slug: string; title: string; desc: string; h1: string; date: string; minutes: number;
-  intro: string; sections: { h: string; p: string[]; list?: string[] }[];
+  intro: string; sections: { h: string; p: string[]; list?: string[]; table?: { head: string[]; rows: string[][] } }[];
   takeaways: string[]; related: string[];
+  sources?: [string, string][]; // pages the facts come from (title, url)
 };
 
 export const GUIDES: Guide[] = [
@@ -286,6 +287,123 @@ export const GUIDES: Guide[] = [
     ],
     takeaways: ['MT4/MT5: save the history report, convert to CSV', 'cTrader desktop and TradingView export directly', 'Archived account: ask Pepperstone support'],
     related: ['export-mt5-trade-history', 'export-ic-markets-trade-history', 'forex-trading-journal'],
+  },
+  {
+    slug: 'how-to-pass-ftmo-challenge',
+    title: 'How to Pass the FTMO Challenge: Rules, Risk Plan and Common Mistakes',
+    desc: 'The FTMO 2-Step and 1-Step rules explained with numbers, a simple risk plan that fits inside the daily loss limit, and the mistakes that end most attempts.',
+    h1: 'How to pass the FTMO Challenge',
+    date: '2026-12-03', minutes: 8,
+    intro: 'Passing FTMO is mostly about staying inside two loss limits while you reach a modest target. This guide sets out the current rules with numbers, a risk plan that fits them, and the habits that protect an account on a bad day.',
+    sections: [
+      { h: 'The rules on a $100,000 account', p: ['All limits are checked against equity: balance plus open profit or loss, minus commission, plus or minus swaps. The daily limit is reset at midnight Prague time (CE(S)T) from the balance at that moment.'], table: { head: ['Rule', '2-Step: Challenge', '2-Step: Verification', '1-Step'], rows: [
+        ['Profit target', '10% ($10,000)', '5% ($5,000)', '10% ($10,000)'],
+        ['Maximum daily loss', '5% ($5,000)', '5% ($5,000)', '3% ($3,000)'],
+        ['Maximum loss', '10%, static ($90,000 floor)', '10%, static', '10%, trails the highest end-of-day balance'],
+        ['Minimum trading days', '4', '4', 'Not required'],
+        ['Best day rule', 'No', 'No', 'Best day ≤ 50% of total profit'],
+      ] } },
+      { h: 'Size your risk from the daily limit, not the target', p: ['The target tells you how far to go; the daily limit tells you how fast you are allowed to fall. At 1% risk per trade, five losses in a row hit the 2-Step daily limit; at 0.5% it takes ten. On the 1-Step, with only 3%, three 1% losses end the day.', 'A simple plan: risk 0.5–1% per trade, stop trading for the day after losing 2% (1.5% on the 1-Step), and never hold a position whose stop would take you past the day’s floor.'] },
+      { h: 'How the daily floor moves', p: ['On a 2-Step account that started today at $104,000, the floor is $104,000 − $5,000 = $99,000. Profits from earlier days raise the floor along with your balance, so your room each day stays $5,000 however well yesterday went.', 'Positions you carry past midnight bring their floating loss into the new day, which is measured from the closed balance at midnight. A trade that is $2,000 down at the reset has already used $2,000 of tomorrow’s limit.'] },
+      { h: 'The 1-Step: trailing max loss and the best day rule', p: ['On the 1-Step the max loss floor is the highest end-of-day balance minus $10,000. Close a day at $106,000 and the floor rises to $96,000 for good. Early profits therefore tighten your room; they do not widen it.', 'The best day rule asks that no single day makes more than half of your total profit. Breaking it is not a breach, but you must keep trading until the ratio is met, so one huge day can slow your pass.'] },
+      { h: 'Mistakes that end attempts', p: [''], list: [
+        'Ignoring open losses: the limit uses equity, so a floating loss can breach it before you close anything',
+        'Raising risk after a losing day to “catch up”',
+        'Trading high-impact news with a stop close to the daily floor',
+        'Holding trades over midnight without checking how much of tomorrow’s limit they use',
+        'Forcing trades late in the day or week to reach the target faster',
+      ] },
+      { h: 'Track every challenge trade', p: ['Use the free prop firm challenge tracker to see your room before each trade, and log every trade in a journal. After 20–30 trades you will see which setups and sessions keep you inside the limits and which ones put you near them.'] },
+    ],
+    takeaways: ['2-Step: 10% then 5%, 5% daily, 10% static, 4 days', '1-Step: 10%, 3% daily, trailing 10%, best day ≤ 50%', 'Risk 0.5–1% per trade; stop for the day after −2%'],
+    related: ['prop-firm-challenge-tracker', 'prop-firm-daily-drawdown-explained', 'ftmo-vs-fundednext-vs-the5ers'],
+    sources: [
+      ['FTMO – Trading Objectives', 'https://ftmo.com/en/trading-objectives/'],
+      ['FTMO – Drawdowns and Maximum Daily Loss', 'https://ftmo.com/blog/drawdowns/'],
+      ['FundedNext – Stellar challenge models', 'https://fundednext.com/usa/stellar-model'],
+      ['FundedNext – How to calculate the daily loss limit', 'https://help.fundednext.com/en/articles/8019811-how-can-i-calculate-the-daily-loss-limit'],
+      ['The5ers – High Stakes', 'https://the5ers.com/high-stakes/'],
+      ['The5ers – Hyper Growth', 'https://the5ers.com/hyper-growth/'],
+    ],
+  },
+  {
+    slug: 'prop-firm-daily-drawdown-explained',
+    title: 'Prop Firm Daily Drawdown Explained (FTMO, FundedNext, The5ers)',
+    desc: 'How the daily loss limit works at FTMO, FundedNext and The5ers: what it is measured from, when it resets, why open trades count, and worked examples.',
+    h1: 'Prop firm daily drawdown explained',
+    date: '2026-12-03', minutes: 6,
+    intro: 'The daily loss limit (daily drawdown) is a floor your equity must stay above until the next reset. It is the rule that ends many challenges, because it counts open trades and resets from a number that changes every day.',
+    sections: [
+      { h: 'The formula', p: ['At the reset the firm takes the closed balance, subtracts a fixed allowance (a % of the initial account size), and your equity must not touch the result until the next reset.', 'Daily floor = Balance at reset − Daily loss % × Initial account size'] },
+      { h: 'How the big firms do it', p: ['All three firms below check the limit against equity, so floating losses count. FTMO also counts commissions and swaps.'], table: { head: ['Firm / program', 'Daily limit', 'Measured from', 'Resets'], rows: [
+        ['FTMO 2-Step', '5% of initial size', 'Balance at reset', '00:00 CE(S)T'],
+        ['FTMO 1-Step', '3% of initial size', 'Balance at reset', '00:00 CE(S)T'],
+        ['FundedNext Stellar 2-Step', '5% of initial size', 'Balance at reset', '00:00 server time'],
+        ['FundedNext Stellar 1-Step', '3% of initial size', 'Balance at reset', '00:00 server time'],
+        ['The5ers High Stakes', '5%', 'See your dashboard', 'Daily'],
+        ['The5ers Hyper Growth', '3% “daily pause”', 'See your dashboard', 'Daily'],
+      ] } },
+      { h: 'What happens when you hit it', p: ['At FTMO, going below the daily floor is a rule breach and the challenge is failed. The5ers calls the Hyper Growth limit a daily pause: trading stops until the next day instead of the account being closed. For other programs, check the rule wording on your firm’s site.'] },
+      { h: 'Worked examples', p: ['$100,000 FTMO 2-Step, you start the day at $103,000: the floor is $98,000. Close a $2,000 loss and your equity is $101,000, so $3,000 of room is left, including any open trades.', 'FundedNext gives the same picture from the other side: if you are $2,000 up by noon, you can now lose $7,000 from that point before breaching, because the floor was fixed at the start of the day.'] },
+      { h: 'Traps', p: [''], list: [
+        'Floating losses count. A trade that is open and losing uses the limit even if you never close it.',
+        'Commissions and swaps count at FTMO. Large positions held for days add up.',
+        'Trades carried over the reset bring their floating loss into the new day.',
+        'Server time is not your time. Know exactly when your firm resets, especially around daylight saving changes.',
+        'A profitable day does not raise tomorrow’s allowance; the allowance stays a fixed % of the initial size.',
+      ] },
+      { h: 'How to stay inside it', p: ['Decide your daily stop before you start: for example 2% on a 5% limit. Size each trade so three or four losses still fit. Check your room before every new trade with the prop firm challenge tracker, and write down in your journal every day you came close, with what you traded.'] },
+    ],
+    takeaways: ['Floor = balance at reset − % of initial size', 'Checked on equity: open trades count', 'Set your own daily stop well inside the firm’s'],
+    related: ['prop-firm-challenge-tracker', 'how-to-pass-ftmo-challenge', 'drawdown-recovery-calculator'],
+    sources: [
+      ['FTMO – Trading Objectives', 'https://ftmo.com/en/trading-objectives/'],
+      ['FTMO – Drawdowns and Maximum Daily Loss', 'https://ftmo.com/blog/drawdowns/'],
+      ['FundedNext – Stellar challenge models', 'https://fundednext.com/usa/stellar-model'],
+      ['FundedNext – How to calculate the daily loss limit', 'https://help.fundednext.com/en/articles/8019811-how-can-i-calculate-the-daily-loss-limit'],
+      ['The5ers – High Stakes', 'https://the5ers.com/high-stakes/'],
+      ['The5ers – Hyper Growth', 'https://the5ers.com/hyper-growth/'],
+    ],
+  },
+  {
+    slug: 'ftmo-vs-fundednext-vs-the5ers',
+    title: 'FTMO vs FundedNext vs The5ers (2026): Challenge Rules Compared',
+    desc: 'FTMO, FundedNext and The5ers compared side by side: profit targets, daily loss, max loss, minimum days and how each program works, from each firm’s own rules.',
+    h1: 'FTMO vs FundedNext vs The5ers',
+    date: '2026-12-03', minutes: 6,
+    intro: 'The three firms run similar two-step challenges, but the details differ: target sizes, how tight the daily limit is, whether the max loss trails, and how many days you must trade. Here are the rules side by side, taken from each firm’s own pages.',
+    sections: [
+      { h: 'Two-step challenges', p: ['The classic route: a larger target in phase 1, a smaller one in phase 2, then a funded account.'], table: { head: ['Program', 'Targets', 'Daily loss', 'Max loss', 'Min. days'], rows: [
+        ['FTMO 2-Step', '10% / 5%', '5%', '10% static', '4 trading days'],
+        ['FundedNext Stellar 2-Step', '8% / 5%', '5%', '10%', '5 trading days'],
+        ['FundedNext Stellar Lite', '8% / 4%', '4%', '8%', '5 trading days'],
+        ['The5ers High Stakes', '10% / 5%', '5%', '10%', '3 profitable days per step'],
+      ] } },
+      { h: 'One-step challenges', p: ['One phase, but tighter limits.'], table: { head: ['Program', 'Target', 'Daily loss', 'Max loss', 'Min. days / other'], rows: [
+        ['FTMO 1-Step', '10%', '3%', '10%, end-of-day trailing', 'Best day ≤ 50% of total profit'],
+        ['FundedNext Stellar 1-Step', '10%', '3%', '6%', '2 trading days'],
+        ['The5ers Hyper Growth', '10%', '3% daily pause', '6% stop-out', 'None'],
+      ] } },
+      { h: 'Key differences', p: [''], list: [
+        'Lowest phase 1 target: FundedNext Stellar 2-Step and Lite at 8%.',
+        'Most room to lose: FTMO 2-Step, FundedNext Stellar 2-Step and The5ers High Stakes, all 5% daily and 10% max.',
+        'Trailing max loss: FTMO 1-Step trails the highest end-of-day balance; the others listed here are fixed.',
+        'Softest daily rule: The5ers Hyper Growth pauses trading for the day instead of failing the account.',
+        'Day requirements differ: The5ers counts profitable days (at least 0.5% of the initial balance), FTMO and FundedNext count days you trade.',
+      ] },
+      { h: 'Which one fits you', p: ['If you trade a few setups a week with wide stops, the 5% daily and 10% max programs give the most breathing room. If you want one phase and can keep losses small, the one-step programs are faster but leave less margin for a bad day. Fees, profit splits and payout schedules change often, so compare them on the firms’ sites on the day you buy.'] },
+      { h: 'Track the challenge you choose', p: ['Whichever firm you pick, the free prop firm challenge tracker has presets for all of these programs and shows how much room you have left today. Journal every trade so you know which setups pass challenges and which ones fail them.'] },
+    ],
+    takeaways: ['8% phase 1: FundedNext Stellar 2-Step and Lite', 'Trailing max loss: FTMO 1-Step', 'Daily pause instead of fail: The5ers Hyper Growth'],
+    related: ['prop-firm-challenge-tracker', 'how-to-pass-ftmo-challenge', 'prop-firm-daily-drawdown-explained'],
+    sources: [
+      ['FTMO – Trading Objectives', 'https://ftmo.com/en/trading-objectives/'],
+      ['FTMO – Drawdowns and Maximum Daily Loss', 'https://ftmo.com/blog/drawdowns/'],
+      ['FundedNext – Stellar challenge models', 'https://fundednext.com/usa/stellar-model'],
+      ['FundedNext – How to calculate the daily loss limit', 'https://help.fundednext.com/en/articles/8019811-how-can-i-calculate-the-daily-loss-limit'],
+      ['The5ers – High Stakes', 'https://the5ers.com/high-stakes/'],
+      ['The5ers – Hyper Growth', 'https://the5ers.com/hyper-growth/'],
+    ],
   },
 ];
 

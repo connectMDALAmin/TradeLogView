@@ -19,7 +19,8 @@ export function VisitTracker() {
       if (!prev) n = 1;
     } catch { v = 1; }
     // The referrer only matters on the first page of the visit.
-    const body = JSON.stringify({ p: path, r: v ? document.referrer : '', v, n });
+    let utm = ''; try { utm = new URLSearchParams(location.search).get('utm_source') || ''; } catch {}
+    const body = JSON.stringify({ p: path, r: v ? (utm ? 'utm:' + utm : document.referrer) : '', v, n });
     try { if (navigator.sendBeacon && navigator.sendBeacon('/api/visit', body)) return; } catch {}
     fetch('/api/visit', { method: 'POST', body, keepalive: true }).catch(() => {});
   }, [path, ready, profile?.role]);

@@ -26,6 +26,8 @@ const SOURCES: [RegExp, string][] = [
 
 /** Where a visit came from: a named site, "Direct", or the other site's domain. Our own domains count as Direct. */
 export function sourceOf(referrer: string, ownHosts: string[] = ['tradelogview.com', 'www.tradelogview.com', 'tradelogview.vercel.app']): string {
+  // Campaign links (?utm_source=reddit) win over the referrer, so posts can be told apart.
+  if (referrer.startsWith('utm:')) { const u = referrer.slice(4).toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 30); if (u) return 'utm: ' + u; }
   let h = '';
   try { h = new URL(referrer).hostname.toLowerCase(); } catch { return 'Direct'; }
   if (!h || ownHosts.includes(h)) return 'Direct';

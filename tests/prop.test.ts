@@ -21,3 +21,11 @@ test('prop: pass needs min days, breach wins', () => {
   assert.equal(s.binding, 'max'); assert.equal(s.room, 2000); assert.equal(s.lossesLeft, 4);
   assert.equal(challenge({ ...ftmo, size: 0, balance: 1, days: 0, riskPct: 1 }), null);
 });
+
+test('prop: trailing max loss follows the highest end-of-day balance', () => {
+  const p = PRESETS.find((x) => x.id === 'ftmo1')!;
+  const r = challenge({ ...p, size: 100000, balance: 104000, peakEod: 106000, days: 3, riskPct: 1 })!;
+  assert.equal(r.maxFloor, 96000); assert.equal(r.roomTotal, 8000);
+  assert.equal(challenge({ ...p, size: 100000, balance: 99000, peakEod: 98000, days: 3, riskPct: 1 })!.maxFloor, 90000);
+  assert.equal(challenge({ ...p, trailing: false, size: 100000, balance: 104000, peakEod: 106000, days: 3, riskPct: 1 })!.maxFloor, 90000);
+});

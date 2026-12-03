@@ -1070,3 +1070,5 @@ td[data-l="IB lots"] input{width:70px!important}
 .modal .refshare a{--sc:#3b4a55}
 .ctable{margin-top:14px}
 .ctable td,.ctable th{white-space:nowrap}
+.cform .sharechk{grid-column:1/-1;margin:2px 0}
+.cform .sharechk input{width:auto;height:auto;min-height:0;padding:0;flex:none}

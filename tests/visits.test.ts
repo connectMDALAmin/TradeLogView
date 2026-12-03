@@ -40,3 +40,10 @@ test('summing days and change', () => {
   assert.equal(change(15, 10), 0.5); assert.equal(change(5, 0), null); assert.equal(change(0, 0), 0);
   assert.deepEqual(dayRange(Date.UTC(2026, 11, 3), 3), ['20261201', '20261202', '20261203']);
 });
+
+test('visits: utm_source wins over referrer', () => {
+  assert.equal(sourceOf('utm:Reddit'), 'utm: reddit');
+  assert.equal(sourceOf('utm:<script>'), 'utm: script');
+  assert.equal(sourceOf('utm:'), 'Direct');
+  assert.ok(mapKey(sourceOf('utm:forexfactory')).length > 0);
+});
