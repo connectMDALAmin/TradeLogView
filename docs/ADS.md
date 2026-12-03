@@ -32,8 +32,12 @@ The admin tab shows views, clicks and click rate for the last 7, 30 or 90 days.
 ## Google AdSense
 
 1. Apply at https://adsense.google.com with `tradelogview.com`. Approval usually needs real content and some traffic.
-2. Before going live, update the Privacy Policy (`lib/legal.ts`) to say that Google sets advertising cookies,
-   and add a cookie-consent banner for visitors from the EEA/UK (AdSense requires a certified consent tool there).
+2. Privacy and consent are in place: the Privacy Policy (section 2a) covers AdSense and Google Ads, and visitors in Europe
+   get a cookie banner (`components/cookiebanner.tsx`) wired to Google Consent Mode v2 (`lib/consent.ts`). Without consent
+   AdSense is asked for non-personalised ads only.
+   **For personalised ads in the EEA, UK and Switzerland Google requires a Google-certified CMP (TCF).** Our own banner is not
+   certified. When AdSense is approved, open AdSense → Privacy & messaging → European regulations, create the GDPR message
+   (Google's certified CMP) and publish it. Then you can hide our banner for Europe or keep it for the Google Ads tag.
 3. Admin → Ads: enter the publisher ID, set a place to *Google AdSense* and enter its ad unit ID.
    `https://tradelogview.com/ads.txt` picks up the publisher ID automatically (within about 10 minutes).
 
@@ -45,7 +49,7 @@ Sign-ups can be tracked as a conversion:
 
 1. In Google Ads create a conversion action “Sign-up” (website, manual setup).
 2. In Vercel add `NEXT_PUBLIC_GADS_ID` = `AW-…` and `NEXT_PUBLIC_GADS_SIGNUP_LABEL` = the conversion label. Redeploy.
-3. Same privacy and consent step as above.
+3. Nothing else: Consent Mode v2 defaults are set in `<head>` before the tag loads (denied in Europe until the visitor accepts).
 
 Ad copy and landing pages:
 

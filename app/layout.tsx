@@ -3,6 +3,7 @@ import { Inter, Inter_Tight, Poppins } from 'next/font/google';
 import './globals.css';
 import Providers from './providers';
 import { THEME_SCRIPT } from '@/components/theme';
+import { CONSENT_SCRIPT } from '@/lib/consent';
 import { BRAND, DEFAULT_DESC, DEFAULT_TITLE, SITE_URL, ld, orgLd, siteLd } from '@/lib/seo';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -29,7 +30,7 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${interTight.variable} ${poppins.variable}`} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script type="application/ld+json" dangerouslySetInnerHTML={ld([orgLd, siteLd])} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: CONSENT_SCRIPT }} /><script type="application/ld+json" dangerouslySetInnerHTML={ld([orgLd, siteLd])} /></head>
       <body><Providers>{children}</Providers></body>
     </html>
   );

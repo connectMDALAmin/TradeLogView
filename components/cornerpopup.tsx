@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { consentSettled } from '@/lib/consent';
 import { auth } from '@/lib/firebase';
 import { useApp } from '@/lib/store';
 import { access } from '@/lib/plans';
@@ -23,12 +24,15 @@ export function CornerPopup() {
   const [step, setStep] = useState<'ask' | 'form' | 'sending' | 'thanks'>('ask'), [rating, setRating] = useState(0), [text, setText] = useState(''), [err, setErr] = useState('');
   const shown = useRef(false);
 
+  const [settled, setSettled] = useState(false);
+  useEffect(() => { setSettled(consentSettled()); const f = () => setSettled(consentSettled()); window.addEventListener('tlv:consent', f); return () => window.removeEventListener('tlv:consent', f); }, []);
   useEffect(() => { const f = () => { setPreview(true); setOpen(true); setStep('ask'); }; window.addEventListener('tlv:popup-preview', f); return () => window.removeEventListener('tlv:popup-preview', f); }, []);
 
   // Decide whether and when to show it on this page.
   useEffect(() => {
     if (!cfgReady || open || shown.current) return;
     if (profile?.role === 'admin') return; // admins use Preview
+    if (!settled) return; // let the visitor answer the cookie banner first
     const c = readClosed();
     if (!popupDue(p, path, c.at, c.v, Date.now())) return;
     if (p.mode === 'sponsor' && config.ads.hidePaid && profile) { const a = access(profile); if (a.active && a.plan !== 'free') return; }
@@ -36,7 +40,7 @@ export function CornerPopup() {
     const wait = Math.max(1000, start + Math.max(5, p.delaySec) * 1000 - Date.now());
     const t = setTimeout(() => { shown.current = true; setOpen(true); }, wait);
     return () => clearTimeout(t);
-  }, [cfgReady, path, p, profile, open, config.ads.hidePaid]);
+  }, [cfgReady, path, p, profile, open, config.ads.hidePaid, settled]);
 
   // Sponsor mode: pick an ad that has "Corner popup" ticked.
   useEffect(() => {

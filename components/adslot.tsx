@@ -1,4 +1,5 @@
 'use client';
+import { adsAllowed } from '@/lib/consent';
 // Ad space, controlled from Admin → Ads. Each place shows one of: our own promos (house), sponsor ads
 // (banners/GIFs or text cards added in the admin panel), Google AdSense, or nothing.
 // Sponsor-ad views and clicks are counted by /api/ads/track. AdSense reports its own numbers.
@@ -52,6 +53,8 @@ let adsenseClient = '';
 function AdSense({ client, slot }: { client: string; slot: string }) {
   useEffect(() => {
     if (adsenseClient !== client) {
+      // Without consent (Europe) ask Google for non-personalised ads only.
+      if (!adsAllowed()) ((window as any).adsbygoogle = (window as any).adsbygoogle || []).requestNonPersonalizedAds = 1;
       const s = document.createElement('script');
       s.async = true; s.crossOrigin = 'anonymous';
       s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(client)}`;

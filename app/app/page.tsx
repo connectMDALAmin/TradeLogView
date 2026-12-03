@@ -1,4 +1,5 @@
 'use client';
+import { ShareResults } from '@/components/sharecard';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -24,6 +25,7 @@ export default function Dashboard() {
   const daily = Object.entries(s.days).slice(-40).map(([d, v]) => ({ l: d.slice(5).replace('-', '/'), full: fdate(d + 'T12:00'), v }));
   return (<>
     <GetStarted />
+    <div className="sharebar"><ShareResults trades={ts} /></div>
     <div className="kpis k5">
       <Kpi label={t('Net P&L')} tip="netpnl" val={<b className={cls(s.net)}>{sm(s.net)}</b>} foot={`${s.w} wins · ${s.l} losses · fees ${money(s.fees, 0)}`} pill={<span className="pill">{s.n} trades</span>} />
       <Kpi label={t('Trade win %')} tip="winrate" val={<b>{pct(s.wr)}</b>} side={<Gauge f={s.wr} />} foot={`${s.w} won · ${s.l} lost`} />

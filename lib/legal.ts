@@ -1,6 +1,6 @@
 // Legal texts. Bump TERMS_VERSION whenever the Terms or Privacy Policy change in a material way.
-export const TERMS_VERSION = '2026-12-02';
-export const LEGAL_UPDATED = 'December 2, 2026';
+export const TERMS_VERSION = '2026-12-03';
+export const LEGAL_UPDATED = 'December 3, 2026';
 
 export type Section = { h: string; p: string[] };
 type Ctx = { site: string; owner: string; email: string };
@@ -92,7 +92,13 @@ export const privacy = ({ site, owner, email }: Ctx): Section[] => [
     'Support data: the content of support tickets and replies.',
     'Technical and security data: IP address, approximate location derived from the IP (country), browser and device type (user agent), date and time of sign-up and sign-in, and the version of the Terms you accepted. Our hosting and authentication providers also keep standard server logs that include IP addresses.',
     'Website visit counts: when you open a page we count it in daily totals — the page, the site you came from, your country and device type. These totals contain no IP address or name; a random value stored in your browser only tells a first visit apart from a return visit. Administrators are not counted.',
-    'Data stored in your browser: language, theme, menu state and similar preferences (local storage). We do not use advertising or cross-site tracking cookies.',
+    'Data stored in your browser: essential local storage for sign-in, language, theme, menu state, your cookie choice and similar settings. This storage is needed for the site to work and does not track you across other sites.',
+  ] },
+  { h: '2a. Advertising and cookies', p: [
+    'Some public pages and the free plan show ads. Our own ads and sponsor banners (for example from brokers) are served by us; we count views and clicks per ad in daily totals without storing your IP address or name. Paid plans can hide these ads.',
+    'We may also show ads from Google AdSense and measure our own Google Ads campaigns (for example, whether a visit from an ad led to a sign-up). Google and its partners may use cookies or similar technologies to show ads based on your visits to this and other sites and to measure them. You can learn how Google uses this data at policies.google.com/technologies/partner-sites and manage personalised ads at adssettings.google.com.',
+    'Visitors in the European Economic Area, the UK and Switzerland are asked first: advertising cookies are only used after you choose “Accept all”. If you choose “Essential only”, Google may still show non-personalised ads. You can change your choice at any time with “Cookie settings” at the bottom of every public page. Elsewhere you can opt out of personalised ads in your Google ad settings.',
+    'Links in sponsor ads may be affiliate or partner links. If you open an account with a partner broker through our link, the broker may pay us a commission. This does not change what you pay.',
   ] },
   { h: '3. Why we use it (and legal basis)', p: [
     'To provide the Service you asked for — your journal, statistics, imports and plans (performance of our contract with you).',
@@ -104,7 +110,7 @@ export const privacy = ({ site, owner, email }: Ctx): Section[] => [
   ] },
   { h: '4. Who can see your data', p: [
     'You. Site administrators can see account, plan, payment, IB, security (including IP addresses) and support data, and may view trading data only when needed for support or security. Other users cannot see your data — this is enforced by database security rules.',
-    'Service providers that process data for us: Google Firebase (authentication and database), Vercel (hosting) and, when you open a chart, TradingView (which receives the symbol and your IP address as part of loading its widget). Brokers receive the account details you submit for IB verification.',
+    'Service providers that process data for us: Google Firebase (authentication and database), Vercel (hosting), Google advertising services (AdSense and Google Ads, as described in section 2a) and, when you open a chart, TradingView (which receives the symbol and your IP address as part of loading its widget). Brokers receive the account details you submit for IB verification.',
     'Authorities, courts or other parties when the law requires it, or to protect our rights, users or the public.',
     'A buyer or successor if the Service is reorganised or sold, under this policy.',
     'We do not sell or rent your personal data.',
