@@ -946,3 +946,7 @@ td[data-l="IB lots"] input{width:70px!important}
 .seotool{max-width:920px}.seo .formula code{display:block;padding:12px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:15px;white-space:pre-wrap}
 @media(max-width:720px){.calc{grid-template-columns:1fr;padding:14px}.cform{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.cform{grid-template-columns:1fr}}
+/* Keep the public header on one line between phone and desktop widths */
+@media(max-width:1000px) and (min-width:601px){.pnav{gap:12px;flex-wrap:nowrap}.pnav nav{flex-wrap:nowrap;gap:4px}.pnav nav .l{padding:0 7px;font-size:14px;white-space:nowrap}}
+@media(max-width:860px) and (min-width:601px){.pnav nav .l[href="/developer"]{display:none}}
+@media(max-width:700px) and (min-width:601px){.pnav nav .l[href="/#features"]{display:none}}
