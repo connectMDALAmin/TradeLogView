@@ -2,10 +2,11 @@
 import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase';
 import { DAY } from './format';
+import { SITE_URL } from './seo';
 
 /** Days for referrals made before the reward was configurable (they keep their original 30 days). */
 export const LEGACY_REF_DAYS = 30;
-export const SITE = 'https://tradelogview.vercel.app';
+export const SITE = SITE_URL;
 export type Referral = { id: string; referrerUid: string; code: string; at: number; ip?: string; country?: string; refereeName?: string; qualifiedAt?: number | null; revoked?: boolean; days?: number };
 export const refLink = (code: string) => `${SITE}/r/${code}`;
 

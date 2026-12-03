@@ -1,6 +1,6 @@
 # TradeLogView
 
-**Track all your trades — a community-built trading journal.** Free to use at the official website: https://tradelogview.vercel.app Import your trades from any broker CSV, see where your edge is, and fix what costs you money.
+**Track all your trades — a community-built trading journal.** Free to use at the official website: https://tradelogview.com Import your trades from any broker CSV, see where your edge is, and fix what costs you money.
 
 - **CSV import** for closed-trade history (MetaTrader, Exness) and executions/fills (IBKR, TradingView). Cent accounts, swaps, commissions and symbol suffixes are handled. Re-importing the same file skips duplicates.
 - **Dashboard**: net P&L, win %, profit factor, day win %, edge score, equity curve, daily P&L, P&L calendar, what-if tests and insights.

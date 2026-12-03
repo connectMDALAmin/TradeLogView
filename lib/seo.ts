@@ -1,5 +1,5 @@
-// Shared SEO settings. Set NEXT_PUBLIC_SITE_URL in Vercel when you move to a custom domain.
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tradelogview.vercel.app').replace(/\/$/, '');
+// Shared SEO settings. NEXT_PUBLIC_SITE_URL can override the domain (for example on a staging copy).
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tradelogview.com').replace(/\/$/, '');
 export const BRAND = 'TradeLogView';
 export const DEFAULT_TITLE = 'TradeLogView – Trading Journal for Forex, Gold, MT4/MT5 & Crypto';
 export const DEFAULT_DESC = 'TradeLogView is a community-built trading journal. Import trades from any broker CSV or MT4/MT5, see your win rate, profit factor and R-multiples, tag mistakes and find your edge. Start with a 7-day free trial.';
