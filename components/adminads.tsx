@@ -5,7 +5,7 @@ import { collection, deleteDoc, doc, getDocs, query, setDoc, updateDoc, where } 
 import { db } from '@/lib/firebase';
 import { clean } from '@/lib/store';
 import type { SiteConfig } from '@/lib/plans';
-import { AD_MODES, AD_PLACES, Ad, AdPlace, AdStat, AdsConfig, PLACE_INFO, adProblems, adStatus, blankAd, dayKey, safeImage, sumStats } from '@/lib/ads';
+import { AD_MODES, AD_PLACES, Ad, AdPlace, AdStat, AdsConfig, PLACE_INFO, adProblems, adStatus, blankAd, dayKey, parseAdCode, safeImage, sumStats } from '@/lib/ads';
 import { Modal, useToast } from './ui';
 
 const MAX_IMG = 500 * 1024; // uploaded images are stored inside the ad, so keep them small
@@ -100,6 +100,14 @@ function AdEditor({ ad, onClose, onSaved }: { ad: Ad; onClose: () => void; onSav
   const toast = useToast();
   const { id, ...init } = ad;
   const [a, setA] = useState<Omit<Ad, 'id'>>(init), [busy, setBusy] = useState(false);
+  const [code, setCode] = useState(''), [codeMsg, setCodeMsg] = useState('');
+  const useCode = () => {
+    const p = parseAdCode(code);
+    if (!p) { setCodeMsg('Could not find a https link or image in this code.'); return; }
+    setA((x) => ({ ...x, kind: 'banner', link: p.link || x.link, image: p.image || x.image, alt: p.alt || x.alt, sponsor: x.sponsor || p.sponsor,
+      name: x.name || [p.sponsor || 'Banner', p.width && p.height ? `${p.width}×${p.height}` : ''].filter(Boolean).join(' ') }));
+    setCodeMsg(`Read from the code: ${[p.link && 'link', p.image && 'image', p.width && p.height && `size ${p.width}×${p.height}`].filter(Boolean).join(', ')}. Check the fields below, then save.`);
+  };
   const up = <K extends keyof Omit<Ad, 'id'>>(k: K, v: Omit<Ad, 'id'>[K]) => setA((x) => ({ ...x, [k]: v }));
   const problems = adProblems(a);
   const pickFile = (f: File | undefined) => {
@@ -119,6 +127,15 @@ function AdEditor({ ad, onClose, onSaved }: { ad: Ad; onClose: () => void; onSav
   };
   return (<Modal open onClose={onClose} title={id ? 'Edit ad' : 'New sponsor ad'}>
     <form onSubmit={submit}>
+      <details className="adcode" open={!id}>
+        <summary>Paste banner code from a broker or partner</summary>
+        <p className="mute small">Copy the banner code from the partner area (for example Exness → Promo materials → Get code) and paste it here. We take only the link and the image from it; the code itself is never put on the site.</p>
+        <textarea value={code} onChange={(e) => { setCode(e.target.value); setCodeMsg(''); }} rows={4} placeholder={'<a href="https://…"><img src="https://…/banner.jpg" width="728" height="90" alt="" /></a>'} aria-label="Banner code" />
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
+          <button type="button" className="btn sm pri" disabled={!code.trim()} onClick={useCode}>Use this code</button>
+          {codeMsg && <span className="small" role="status">{codeMsg}</span>}
+        </div>
+      </details>
       <div className="grid2">
         <label className="f">Name (only you see it)<input value={a.name} onChange={(e) => up('name', e.target.value)} placeholder="Exness December banner" /></label>
         <label className="f">Sponsor (shown as “Sponsored · …”)<input value={a.sponsor} onChange={(e) => up('sponsor', e.target.value)} placeholder="Exness" /></label>

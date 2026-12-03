@@ -1015,3 +1015,5 @@ td[data-l="IB lots"] input{width:70px!important}
 @media(max-width:1200px){.aovtop{grid-template-columns:repeat(2,minmax(0,1fr))}.ohero{grid-column:1/-1}.aovlists{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.aovmid{grid-template-columns:1fr}}
 @media(max-width:600px){.aovtop{grid-template-columns:1fr 1fr}.aovlists{grid-template-columns:1fr}.ostat{min-height:170px;padding:12px 12px 0}.oval{font-size:22px;margin-top:10px}.ospark{margin:auto -12px 0;height:56px}.osum{grid-template-columns:1fr}.osum>div+div{border-left:0;border-top:1px solid var(--line)}.ohart{display:none}}
+.adcode{margin:0 0 14px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--panel2)}
+.adcode summary{cursor:pointer;font-weight:600}.adcode p{margin:8px 0}.adcode textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}

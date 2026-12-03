@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Ad, adProblems, adStatus, blankAd, dayKey, mergeAds, pickAd, safeImage, safeLink, sumStats } from '../lib/ads';
+import { Ad, adProblems, adStatus, blankAd, dayKey, mergeAds, parseAdCode, pickAd, safeImage, safeLink, sumStats } from '../lib/ads';
 
 const D = 86400000, now = Date.UTC(2026, 11, 3, 12);
 const ad = (o: Partial<Ad>): Ad => ({ ...blankAd(), id: 'ad_' + Math.random().toString(36).slice(2, 8), name: 'A', image: 'https://x.com/a.gif', link: 'https://broker.com', startMs: now - D, ...o });
@@ -42,4 +42,18 @@ test('daily stats add up per ad and window', () => {
   assert.equal(s.x.imp, 100); assert.equal(s.x.clk, 4); assert.equal(s.x.ctr, 0.04); assert.equal(s.y.ctr, 0);
   assert.equal(sumStats([{ ad: 'x', day: today, imp: 100, clk: 4 }, { ad: 'x', day: old, imp: 50, clk: 1 }], 0, now).x.imp, 150);
   assert.equal(dayKey(now), '20261203');
+});
+
+test('banner code from a broker is read into link, image and size', () => {
+  const code = `<a href="https://one.toexness.com/intl/en/a/vr253ebk">
+        <img src="https://d3dpet1g0ty5ed.cloudfront.net/EN-42_Gold-AffiliatesQ4-320x100.jpg" width="320" height="100" alt="" />
+    </a>`;
+  const p = parseAdCode(code)!;
+  assert.equal(p.link, 'https://one.toexness.com/intl/en/a/vr253ebk');
+  assert.equal(p.image, 'https://d3dpet1g0ty5ed.cloudfront.net/EN-42_Gold-AffiliatesQ4-320x100.jpg');
+  assert.equal(p.width, 320); assert.equal(p.height, 100); assert.equal(p.sponsor, 'Exness');
+  // Scripts and unsafe links are ignored
+  assert.equal(parseAdCode('<script>alert(1)</script>'), null);
+  assert.equal(parseAdCode('<a href="javascript:alert(1)"><img src="http://x.com/a.png"></a>'), null);
+  assert.equal(parseAdCode("<a href='https://x.com/?a=1&amp;b=2'><img src='https://x.com/b.gif'></a>")!.link, 'https://x.com/?a=1&b=2');
 });

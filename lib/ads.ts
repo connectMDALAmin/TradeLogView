@@ -93,3 +93,23 @@ export function sumStats(rows: AdStat[], days: number, now = Date.now()): Record
   for (const k in out) out[k].ctr = out[k].imp ? out[k].clk / out[k].imp : 0;
   return out;
 }
+
+export type ParsedAdCode = { link: string; image: string; alt: string; width: number; height: number; sponsor: string };
+const attr = (tag: string, name: string) => {
+  const m = tag.match(new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i'));
+  return m ? (m[2] ?? m[3] ?? m[4] ?? '').trim().replace(/&amp;/g, '&') : '';
+};
+const KNOWN_SPONSORS: [RegExp, string][] = [[/exness/i, 'Exness'], [/xm(global)?\b|xmtrading/i, 'XM'], [/icmarkets/i, 'IC Markets'], [/octa/i, 'Octa'], [/fbs\./i, 'FBS'], [/hfm|hotforex/i, 'HFM'], [/fxtm|forextime/i, 'FXTM'], [/pepperstone/i, 'Pepperstone'], [/binance/i, 'Binance'], [/bybit/i, 'Bybit']];
+
+/**
+ * Reads a broker's or partner's banner code (<a href="…"><img src="…" width height alt></a>) and returns the parts.
+ * The HTML itself is never shown on the site — only the safe link and image taken from it.
+ */
+export function parseAdCode(html: string): ParsedAdCode | null {
+  const a = (html || '').match(/<a\b[^>]*>/i)?.[0] || '', img = (html || '').match(/<img\b[^>]*>/i)?.[0] || '';
+  const link = safeLink(attr(a, 'href')), image = safeImage(attr(img, 'src'));
+  if (!link && !image) return null;
+  const host = (() => { try { return new URL(link || image).hostname; } catch { return ''; } })();
+  const sponsor = (KNOWN_SPONSORS.find(([re]) => re.test(link) || re.test(host)) || [, ''])[1] as string;
+  return { link, image, alt: attr(img, 'alt'), width: parseInt(attr(img, 'width')) || 0, height: parseInt(attr(img, 'height')) || 0, sponsor };
+}
