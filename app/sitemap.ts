@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { GUIDES } from '@/lib/guides';
 import { LANDINGS } from '@/lib/landings';
 import { TOOLS } from '@/lib/tools';
+import { COMPARES } from '@/lib/compare';
 import { SITE_URL } from '@/lib/seo';
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -13,6 +14,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page('/pricing', 0.9),
     page('/tools', 0.8),
     ...TOOLS.map((t) => page('/tools/' + t.slug, 0.8)),
+    page('/compare', 0.8),
+    ...COMPARES.map((c) => page('/compare/' + c.slug, 0.8)),
     page('/guides', 0.8, 'weekly'),
     ...GUIDES.map((g) => page('/guides/' + g.slug, 0.7, 'monthly', new Date(g.date + 'T00:00:00Z'))),
     page('/signup', 0.6),

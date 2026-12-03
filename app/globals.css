@@ -1037,3 +1037,14 @@ td[data-l="IB lots"] input{width:70px!important}
 .fbdist button{display:grid;grid-template-columns:30px 1fr 36px;gap:10px;align-items:center;padding:4px 6px;border:0;border-radius:8px;background:none;color:var(--ink);cursor:pointer;text-align:right}
 .fbdist button:hover,.fbdist button.on{background:var(--panel2)}.fbdist span{font-size:20px}
 .fbdist i{display:block;height:8px;border-radius:9px;background:var(--panel2);overflow:hidden}.fbdist i i{height:100%;background:linear-gradient(90deg,var(--brand2),#3b82f6)}
+
+.cmpwrap{overflow-x:auto;margin:12px 0 8px;border:1px solid var(--line)}
+.cmp{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
+.cmp th,.cmp td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.cmp thead th{background:var(--panel2);font-weight:700}
+.cmp tbody th{font-weight:600;white-space:nowrap;color:var(--mute)}
+.cmp .us{background:color-mix(in srgb,var(--brand2) 9%,transparent)}
+.cmp thead th.us{color:var(--brand2)}
+.procon{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.procon .seolist{margin-top:6px}
+@media(max-width:640px){.procon{grid-template-columns:1fr}}

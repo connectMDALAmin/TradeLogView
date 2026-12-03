@@ -111,7 +111,7 @@ export const LANDINGS: Landing[] = [
       { q: 'Can I move my trades from another journal?', a: 'Yes. Export your trades as CSV from your broker or your current journal and import the file. The importer maps common column names for you.' },
       { q: 'How much does it cost?', a: 'Starter is free for 1 month without a card. Pro and Ultra are free through our partner broker or paid monthly, and every friend you invite adds a free month of Pro for both of you. See the pricing page for details.' },
     ],
-    related: ['trading-journal', 'how-to-keep-a-trading-journal', 'trading-mistakes-to-track', 'forex-trading-journal'],
+    related: ['best-trading-journal', 'tradezella-vs-tradervue', 'tradezella-vs-edgewonk', 'trading-journal'],
   },
 ];
 
