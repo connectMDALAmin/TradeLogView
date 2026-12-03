@@ -6,6 +6,9 @@ import { LangPicker, useT } from '@/lib/i18n';
 import { Logo } from './ui';
 import { fillRef } from '@/lib/plans';
 import { ThemeToggle } from './theme';
+import { TOOLS } from '@/lib/tools';
+
+const TOOL_BLURB = { size: 'Lot size from your risk and stop', pip: 'What one pip is worth', rr: 'R:R and break-even win rate', profit: 'Profit or loss of a trade' } as const;
 
 export function PublicNav() {
   const { config, user, profile, demo } = useApp(); const { t } = useT(); const c = config.cms;
@@ -20,7 +23,13 @@ export function PublicNav() {
       <nav>
         <Link className="l" href="/#features">{t('Features')}</Link>
         <Link className="l" href="/#pricing">{t('Pricing')}</Link>
-        <Link className="l" href="/tools">{t('Tools')}</Link>
+        <div className="navdd">
+          <Link className="l" href="/tools" aria-haspopup="true">{t('Tools')}<svg className="ddcaret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></Link>
+          <div className="ddm" role="menu" aria-label={t('Tools')}>
+            {TOOLS.map((x) => <Link key={x.slug} role="menuitem" href={'/tools/' + x.slug}><b>{x.short} calculator</b><span>{TOOL_BLURB[x.kind]}</span></Link>)}
+            <Link role="menuitem" className="ddall" href="/tools">All free tools →</Link>
+          </div>
+        </div>
         <Link className="l" href="/guides">{t('Guides')}</Link>
         <Link className="l" href="/developer">{t('Contribute')}</Link>
         <ThemeToggle />
