@@ -29,11 +29,18 @@ const HOUSE: Record<AdPlace, House[]> = {
   ],
 };
 
-// Live sponsor ads, loaded once per page visit.
-let adsP: Promise<Ad[]> | null = null;
-const loadAds = () => (adsP = adsP || getDocs(query(collection(db, 'ads'), where('active', '==', true)))
-  .then((s) => s.docs.map((d) => ({ ...(d.data() as Omit<Ad, 'id'>), id: d.id })))
-  .catch(() => { adsP = null; return []; }));
+// Live sponsor ads. Shared by all slots on a page and fetched again after a minute, so an ad
+// created or paused in Admin → Ads shows up without a full page reload.
+let adsP: Promise<Ad[]> | null = null, adsAt = 0;
+const loadAds = () => {
+  if (!adsP || Date.now() - adsAt > 60000) {
+    adsAt = Date.now();
+    adsP = getDocs(query(collection(db, 'ads'), where('active', '==', true)))
+      .then((s) => s.docs.map((d) => ({ ...(d.data() as Omit<Ad, 'id'>), id: d.id })))
+      .catch(() => { adsP = null; return []; });
+  }
+  return adsP;
+};
 
 const track = (id: string, place: AdPlace, ev: 'imp' | 'clk') => {
   const body = JSON.stringify({ id, place, ev });
