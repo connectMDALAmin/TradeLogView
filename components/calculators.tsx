@@ -1,8 +1,9 @@
 'use client';
 // Interactive calculators for /tools pages. Math: lib/calc.ts.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ACCOUNT_CCYS, INSTRUMENTS, Inst, conversion, customInst, findInst, pipValue, positionSize, profit, riskReward } from '@/lib/calc';
 import type { ToolKind } from '@/lib/tools';
+import { PRESETS, challenge } from '@/lib/prop';
 
 const GROUPS = [...new Set(INSTRUMENTS.map((i) => i.g))];
 const num = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
@@ -109,7 +110,61 @@ function ProfitCalc() {
   </div>);
 }
 
+const FIRMS = [...new Set(PRESETS.map((p) => p.firm))];
+const PROP_KEY = 'tlv.prop';
+type PropForm = { preset: string; size: string; target: string; daily: string; max: string; minDays: string; balance: string; equity: string; dayStart: string; days: string; risk: string };
+const PROP_DEFAULT: PropForm = { preset: 'ftmo2-1', size: '100000', target: '10', daily: '5', max: '10', minDays: '4', balance: '103000', equity: '', dayStart: '', days: '2', risk: '1' };
+const Bar = ({ v, tone }: { v: number; tone: 'good' | 'warn' | 'bad' }) => <div className={'pbar ' + tone}><i style={{ width: Math.round(Math.min(1, Math.max(0, v)) * 100) + '%' }} /></div>;
+
+function PropCalc() {
+  const [f, setF] = useState<PropForm>(PROP_DEFAULT);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { try { const s = JSON.parse(localStorage.getItem(PROP_KEY) || 'null'); if (s && typeof s === 'object') setF({ ...PROP_DEFAULT, ...s }); } catch { /* private mode */ } setLoaded(true); }, []);
+  useEffect(() => { if (loaded) try { localStorage.setItem(PROP_KEY, JSON.stringify(f)); } catch { /* ignore */ } }, [f, loaded]);
+  const set = (k: keyof PropForm) => (v: string) => setF((o) => ({ ...o, [k]: v, ...(['target', 'daily', 'max', 'minDays'].includes(k) ? { preset: 'custom' } : {}) }));
+  const pick = (id: string) => { const p = PRESETS.find((x) => x.id === id); setF((o) => p ? { ...o, preset: id, target: String(p.target), daily: String(p.daily), max: String(p.max), minDays: String(p.minDays) } : { ...o, preset: 'custom' }); };
+  const r = challenge({ size: num(f.size), balance: num(f.balance), equity: f.equity ? num(f.equity) : undefined, dayStart: f.dayStart ? num(f.dayStart) : undefined, target: num(f.target), daily: num(f.daily), max: num(f.max), minDays: num(f.minDays) || 0, days: num(f.days) || 0, riskPct: num(f.risk) });
+  const size = num(f.size), $ = (n: number) => money(n, 'USD');
+  const label = r ? { passed: 'Target reached — challenge passed', days: `Target reached — ${r.daysLeft} more trading day${r.daysLeft === 1 ? '' : 's'} needed`, breached: 'Loss limit breached', open: `${$(r.toGo)} to the profit target` }[r.status] : undefined;
+  const tone = (room: number, lim: number) => room <= 0 ? 'bad' : room < lim * 0.35 ? 'warn' : 'good';
+  return (<div className="calc"><div className="cform">
+    <F label="Challenge" hint="Rules change often. Check your firm's dashboard and edit the numbers if they differ.">
+      <select value={f.preset} onChange={(e) => pick(e.target.value)}>
+        {FIRMS.map((g) => <optgroup key={g} label={g}>{PRESETS.filter((p) => p.firm === g).map((p) => <option key={p.id} value={p.id}>{p.firm} {p.name}</option>)}</optgroup>)}
+        <option value="custom">Custom rules…</option>
+      </select></F>
+    <F label="Account size ($)"><In v={f.size} set={set('size')} /></F>
+    <div className="crow3">
+      <F label="Profit target %"><In v={f.target} set={set('target')} /></F>
+      <F label="Daily loss %"><In v={f.daily} set={set('daily')} /></F>
+      <F label="Max loss %"><In v={f.max} set={set('max')} /></F>
+    </div>
+    <F label="Balance now ($)" hint="Closed balance, without open trades."><In v={f.balance} set={set('balance')} /></F>
+    <F label="Equity now ($, optional)" hint="Balance plus open profit or loss. Leave empty if you have no open trades."><In v={f.equity} set={set('equity')} /></F>
+    <F label="Balance at start of today ($, optional)" hint="Daily loss counts from here. Leave empty if you haven't traded today."><In v={f.dayStart} set={set('dayStart')} /></F>
+    <div className="crow3">
+      <F label="Trading days done"><In v={f.days} set={set('days')} step="1" /></F>
+      <F label="Min. trading days"><In v={f.minDays} set={set('minDays')} step="1" /></F>
+      <F label="Risk per trade %"><In v={f.risk} set={set('risk')} /></F>
+    </div>
+  </div>
+    <div className="cres" aria-live="polite">{r ? <>
+      <span className="mute small">Status</span>
+      <b className={'cmain prop-' + r.status}>{label}</b>
+      <div className="pmeter"><div><span>Profit target</span><b>{Math.round(r.progress * 100)}%</b></div><Bar v={r.progress} tone="good" /><small>Goal balance {$(r.goal)}</small></div>
+      <div className="pmeter"><div><span>Left before daily limit</span><b>{$(Math.max(0, r.roomToday))}</b></div><Bar v={r.roomToday / (size * num(f.daily) / 100)} tone={tone(r.roomToday, size * num(f.daily) / 100)} /><small>Equity must stay above {$(r.dailyFloor)} today</small></div>
+      <div className="pmeter"><div><span>Left before max loss</span><b>{$(Math.max(0, r.roomTotal))}</b></div><Bar v={r.roomTotal / (size * num(f.max) / 100)} tone={tone(r.roomTotal, size * num(f.max) / 100)} /><small>Equity must never go below {$(r.maxFloor)}</small></div>
+      <dl>
+        <div><dt>Risk per trade</dt><dd>{$(r.riskAmt)}</dd></div>
+        <div><dt>Losing trades in a row you can take</dt><dd>{Number.isFinite(r.lossesLeft) ? `${r.lossesLeft} (${r.binding === 'daily' ? 'daily' : 'max'} limit first)` : '–'}</dd></div>
+        <div><dt>Trading days still needed</dt><dd>{r.daysLeft}</dd></div>
+      </dl>
+      <p className="mute psave">Saved in this browser so you can come back tomorrow.</p>
+    </> : <p className="mute">Enter your account size and balance to see your challenge status.</p>}</div>
+  </div>);
+}
+
 export function Calculator({ kind }: { kind: ToolKind }) {
-  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc }[kind]), [kind]);
+  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc }[kind]), [kind]);
   return <C />;
 }

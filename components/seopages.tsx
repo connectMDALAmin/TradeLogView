@@ -5,6 +5,7 @@ import { GUIDES, Guide } from '@/lib/guides';
 import { LANDINGS, Landing } from '@/lib/landings';
 import { TOOLS, Tool } from '@/lib/tools';
 import { COMPARES, Cmp, TOOLS_CMP, CHECKED } from '@/lib/compare';
+import { PROP_CHECKED } from '@/lib/prop';
 import { Calculator } from './calculators';
 import { AdSlot } from './adslot';
 import { crumbsLd, faqLd, ld, SITE_URL, BRAND } from '@/lib/seo';
@@ -84,7 +85,7 @@ export function GuidesIndex() {
 }
 
 const ToolLinks = ({ not }: { not?: string }) => (
-  <div className="seogrid">{TOOLS.filter((t) => t.slug !== not).map((t) => <Link key={t.slug} href={'/tools/' + t.slug} className="seocard"><b>{t.h1}</b><span>{t.desc}</span><small>Open calculator →</small></Link>)}</div>
+  <div className="seogrid">{TOOLS.filter((t) => t.slug !== not).map((t) => <Link key={t.slug} href={'/tools/' + t.slug} className="seocard"><b>{t.h1}</b><span>{t.desc}</span><small>Open tool →</small></Link>)}</div>
 );
 
 export function ToolPage({ t }: { t: Tool }) {
@@ -96,18 +97,18 @@ export function ToolPage({ t }: { t: Tool }) {
   return (<PublicShell>
     <script type="application/ld+json" dangerouslySetInnerHTML={ld([app, faqLd(t.faq), crumbsLd([['Home', '/'], ['Tools', '/tools'], [t.h1, '/tools/' + t.slug]])])} />
     <section className="band"><div className="wrap seo seotool">
-      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <Link href="/tools">Tools</Link> <span aria-hidden="true">/</span> <span>{t.short} calculator</span></nav>
-      <span className="kick">Free trading calculator</span>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <Link href="/tools">Tools</Link> <span aria-hidden="true">/</span> <span>{t.kind === 'prop' ? t.short : t.short + ' calculator'}</span></nav>
+      <span className="kick">{t.kind === 'prop' ? 'Free prop firm tool' : 'Free trading calculator'}</span>
       <h1>{t.h1}</h1>
       <p className="seolead">{t.intro}</p>
       <Calculator kind={t.kind} />
       <AdSlot place="tool" n={t.slug.length} />
-      <p className="mute small">Results are estimates for planning. Contract sizes and pip conventions differ between brokers; check your broker&apos;s specifications. Not financial advice.</p>
+      <p className="mute small">{t.kind === 'prop' ? <>Presets follow each firm&apos;s published rules as of {new Date(PROP_CHECKED + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Firms change rules and some count limits differently, so your firm&apos;s dashboard is always the final word. Not affiliated with any prop firm. Not financial advice.</> : <>Results are estimates for planning. Contract sizes and pip conventions differ between brokers; check your broker&apos;s specifications. Not financial advice.</>}</p>
       <section><h2>How to use it</h2><ol className="seosteps">{t.steps.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}</ol></section>
       {t.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.formula && <p className="formula"><code>{s.formula}</code></p>}{s.p.map((p, i) => <p key={i}>{p}</p>)}</section>)}
       <section className="faq"><h2>Frequently asked questions</h2>{t.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
       <Cta />
-      <h2>More free calculators</h2>
+      <h2>More free tools</h2>
       <ToolLinks not={t.slug} />
       <Related slugs={t.related} />
     </div></section>
@@ -120,7 +121,7 @@ export function ToolsIndex() {
     <section className="band"><div className="wrap seo">
       <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <span>Tools</span></nav>
       <h1>Free trading calculators</h1>
-      <p className="seolead">Plan every trade before you take it: lot size from your risk, the value of a pip, the risk-reward of a setup and the profit of a trade. Free, no sign-up, for forex, gold, indices and crypto.</p>
+      <p className="seolead">Plan every trade before you take it: lot size from your risk, the value of a pip, the risk-reward of a setup, the profit of a trade, and how much room you have left in a prop firm challenge. Free, no sign-up, for forex, gold, indices and crypto.</p>
       <ToolLinks />
       <Cta />
     </div></section>

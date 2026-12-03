@@ -8,7 +8,7 @@ import { fillRef } from '@/lib/plans';
 import { ThemeToggle } from './theme';
 import { TOOLS } from '@/lib/tools';
 
-const TOOL_BLURB = { size: 'Lot size from your risk and stop', pip: 'What one pip is worth', rr: 'R:R and break-even win rate', profit: 'Profit or loss of a trade' } as const;
+const TOOL_BLURB = { size: 'Lot size from your risk and stop', pip: 'What one pip is worth', rr: 'R:R and break-even win rate', profit: 'Profit or loss of a trade', prop: 'Daily loss, max loss and target' } as const;
 
 export function PublicNav() {
   const { config, user, profile, demo } = useApp(); const { t } = useT(); const c = config.cms;
@@ -27,7 +27,7 @@ export function PublicNav() {
         <div className="navdd">
           <Link className="l" href="/tools" aria-haspopup="true">{t('Tools')}<svg className="ddcaret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></Link>
           <div className="ddm" role="menu" aria-label={t('Tools')}>
-            {TOOLS.map((x) => <Link key={x.slug} role="menuitem" href={'/tools/' + x.slug}><b>{x.short} calculator</b><span>{TOOL_BLURB[x.kind]}</span></Link>)}
+            {TOOLS.map((x) => <Link key={x.slug} role="menuitem" href={'/tools/' + x.slug}><b>{x.kind === 'prop' ? x.short : x.short + ' calculator'}</b><span>{TOOL_BLURB[x.kind]}</span></Link>)}
             <Link role="menuitem" className="ddall" href="/tools">All free tools →</Link>
           </div>
         </div>
@@ -50,7 +50,7 @@ export function Footer() {
       <nav className="foot-seo" aria-label="Learn">
         <b>Trading journal</b><Link href="/trading-journal">Online trading journal</Link><Link href="/forex-trading-journal">Forex trading journal</Link><Link href="/mt5-trading-journal">MT5 trading journal</Link><Link href="/tradezella-alternative">TradeZella alternative</Link><Link href="/compare/best-trading-journal">Best trading journals</Link><Link href="/compare/tradezella-vs-tradervue">TradeZella vs Tradervue</Link><Link href="/compare/tradezella-vs-edgewonk">TradeZella vs Edgewonk</Link>
         <b>Guides</b><Link href="/guides/how-to-keep-a-trading-journal">How to keep a trading journal</Link><Link href="/guides/profit-factor-explained">Profit factor explained</Link><Link href="/guides/r-multiple-explained">R-multiple explained</Link><Link href="/guides/export-mt5-trade-history">Export MT5 history</Link><Link href="/guides">All guides</Link>
-        <b>Free tools</b><Link href="/tools/position-size-calculator">Position size calculator</Link><Link href="/tools/pip-value-calculator">Pip value calculator</Link><Link href="/tools/risk-reward-calculator">Risk-reward calculator</Link><Link href="/tools/profit-calculator">Profit calculator</Link>
+        <b>Free tools</b><Link href="/tools/position-size-calculator">Position size calculator</Link><Link href="/tools/pip-value-calculator">Pip value calculator</Link><Link href="/tools/risk-reward-calculator">Risk-reward calculator</Link><Link href="/tools/profit-calculator">Profit calculator</Link><Link href="/tools/prop-firm-challenge-tracker">Prop firm challenge tracker</Link>
       </nav>
       <span>© {new Date().getFullYear()} {c.siteName}. All rights reserved. Community-built — <Link href="/developer">contribute on GitHub</Link>.{c.dev.name ? <> Built by <Link href="/developer">{c.dev.name}</Link>.</> : null}</span>
       <p className="riskline">Risk warning: trading forex, CFDs, metals and crypto carries a high risk of losing money. {c.siteName} is a journal and analytics tool, not a broker or financial adviser, and nothing on this site is financial advice.</p>
