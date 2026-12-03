@@ -6,6 +6,7 @@ import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc, updateDoc, addDoc, query, where } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { DEFAULT_CONFIG, SiteConfig, Profile, mergeConfig, trialSub, newCode, MAX_REF_DAYS } from './plans';
+import { trackSignup } from './adtrack';
 import { Trade, byClose, sampleTrades } from './stats';
 import { uid as mkId, DAY } from './format';
 import { Playbook, SAMPLE_PLAYBOOKS } from './tags';
@@ -103,6 +104,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
           await claimCode(p.code as string, u.uid);
           if (invited) { try { await setDoc(doc(db, 'referrals', u.uid), { referrerUid: owner, code: rc, at: Date.now(), ip: net.ip, country: net.country, refereeName: p.name, qualifiedAt: null, days: Math.min(MAX_REF_DAYS, cfgRef.current.ref.rewardDays) }); } catch (e) { console.warn('referral', e); } }
           clearRef();
+          trackSignup(); // Google Ads conversion (no-op until configured)
         }
       } catch (e) { console.error('profile', e); reportError(e, 'profile-setup'); setProfileErr((e as any)?.code || (e as any)?.message || 'error'); }
       logSignIn(u.uid, net, { email: u.email || '', name: u.displayName || (u.email || '').split('@')[0], isNew });

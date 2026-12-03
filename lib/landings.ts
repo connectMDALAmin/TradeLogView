@@ -31,7 +31,7 @@ export const LANDINGS: Landing[] = [
     steps: [['Create your trading account', 'Name each broker or prop account so results stay separate.'], ['Import your history', 'Upload your broker CSV or MT4/MT5 export. TradeLogView reads the columns for you.'], ['Review and tag', 'Open trades, add notes and tags, mark them reviewed.'], ['Read the reports', 'See which setups, symbols and hours make or lose money.']],
     faq: [
       { q: 'What is a trading journal?', a: 'A trading journal is a record of every trade you take with the reason, the result and what you learned. Reviewed regularly, it shows which habits make you money and which cost you.' },
-      { q: 'Is TradeLogView free?', a: 'You can start with a 7-day free trial without a card. After that you can pay for Pro, invite friends to earn free Pro days, or get Pro free by trading through our IB partner.' },
+      { q: 'Is TradeLogView free?', a: 'Yes, to start. Starter is free for 1 month without a card. Invite a friend and you both get another free month of Pro. Pro and Ultra are free when you trade through our partner broker, or you can pay monthly.' },
       { q: 'Which markets can I journal?', a: 'Forex, gold and other metals, indices, stocks and crypto. Anything your broker exports as a trade history file can be imported.' },
       { q: 'Do you need my trading password?', a: 'No. You upload a history file. We never ask for your trading password.' },
     ],
@@ -89,7 +89,7 @@ export const LANDINGS: Landing[] = [
   {
     slug: 'tradezella-alternative',
     title: 'TradeZella Alternative – A Community-Built Trading Journal',
-    desc: 'Looking for a TradeZella alternative? TradeLogView is a community-built trading journal with CSV and MT4/MT5 import, R-multiples, tags, playbooks and a 7-day free trial.',
+    desc: 'Looking for a TradeZella alternative? TradeLogView is a community-built trading journal with CSV and MT4/MT5 import, R-multiples, tags, playbooks and 1 month free.',
     h1: 'A community-built alternative to TradeZella',
     kicker: 'TradeZella alternative',
     intro: 'TradeZella is a popular trading journal. TradeLogView covers the core of what most traders use a journal for — importing trades, reviewing each one, tagging setups and mistakes, and reading reports — and is built in the open by its community, with ways to use Pro for free through referrals and our IB partner.',
@@ -103,13 +103,13 @@ export const LANDINGS: Landing[] = [
         'Calendar, filters by date range and account, and reports by symbol, weekday and hour',
         'Ten languages, including Bangla, Hindi, Arabic and Spanish',
       ] },
-      { h: 'How TradeLogView is different', p: 'The code is public on GitHub and improvements come from traders who use it. Contributors get lifetime access. You can start with a 7-day free trial, earn free Pro days by inviting friends, or get Pro free by trading through our IB partner.' },
+      { h: 'How TradeLogView is different', p: 'The code is public on GitHub and improvements come from traders who use it. Contributors get lifetime access. You can start free for 1 month, earn free months of Pro by inviting friends, or get Pro free by trading through our partner broker.' },
       { h: 'Is it the right choice for you?', p: 'If you want a mature product with every advanced feature today, an established paid journal may suit you better. If you want a clean journal that covers the essentials, supports forex and cent accounts well, and keeps improving with its community, try TradeLogView with your own history — the free trial is enough to import and review a few months of trades.' },
     ],
     faq: [
       { q: 'Is TradeLogView affiliated with TradeZella?', a: 'No. TradeZella is a trademark of its owner. TradeLogView is an independent, community-built project.' },
       { q: 'Can I move my trades from another journal?', a: 'Yes. Export your trades as CSV from your broker or your current journal and import the file. The importer maps common column names for you.' },
-      { q: 'How much does it cost?', a: 'There is a 7-day free trial without a card, paid Pro and Ultra plans, and free Pro through referrals or our IB partner. See the pricing section on the home page for current prices.' },
+      { q: 'How much does it cost?', a: 'Starter is free for 1 month without a card. Pro and Ultra are free through our partner broker or paid monthly, and every friend you invite adds a free month of Pro for both of you. See the pricing page for details.' },
     ],
     related: ['trading-journal', 'how-to-keep-a-trading-journal', 'trading-mistakes-to-track', 'forex-trading-journal'],
   },

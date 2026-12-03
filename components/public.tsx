@@ -22,7 +22,7 @@ export function PublicNav() {
       <Logo name={c.siteName} />
       <nav>
         <Link className="l" href="/#features">{t('Features')}</Link>
-        <Link className="l" href="/#pricing">{t('Pricing')}</Link>
+        <Link className="l" href="/pricing">{t('Pricing')}</Link>
         <div className="navdd">
           <Link className="l" href="/tools" aria-haspopup="true">{t('Tools')}<svg className="ddcaret" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></Link>
           <div className="ddm" role="menu" aria-label={t('Tools')}>
@@ -45,7 +45,7 @@ export function Footer() {
   return (
     <footer>
       <span>{t(c.footer)}</span>
-      <nav className="foot-links"><Link href="/#features">{t('Features')}</Link><Link href="/#pricing">{t('Pricing')}</Link><Link href="/developer">{t('Developer')}</Link><a href="https://github.com/connectMDALAmin/TradeLogView" target="_blank" rel="noopener noreferrer">GitHub</a><Link href="/terms">Terms &amp; Conditions</Link><Link href="/privacy">Privacy Policy</Link><Link href="/license">License</Link><Link href="/app/support">Help</Link><a href="mailto:support@tradelogview.com">support@tradelogview.com</a><Link href="/login">{t('Log in')}</Link></nav>
+      <nav className="foot-links"><Link href="/#features">{t('Features')}</Link><Link href="/pricing">{t('Pricing')}</Link><Link href="/developer">{t('Developer')}</Link><a href="https://github.com/connectMDALAmin/TradeLogView" target="_blank" rel="noopener noreferrer">GitHub</a><Link href="/terms">Terms &amp; Conditions</Link><Link href="/privacy">Privacy Policy</Link><Link href="/license">License</Link><Link href="/app/support">Help</Link><a href="mailto:support@tradelogview.com">support@tradelogview.com</a><Link href="/login">{t('Log in')}</Link></nav>
       <nav className="foot-seo" aria-label="Learn">
         <b>Trading journal</b><Link href="/trading-journal">Online trading journal</Link><Link href="/forex-trading-journal">Forex trading journal</Link><Link href="/mt5-trading-journal">MT5 trading journal</Link><Link href="/tradezella-alternative">TradeZella alternative</Link>
         <b>Guides</b><Link href="/guides/how-to-keep-a-trading-journal">How to keep a trading journal</Link><Link href="/guides/profit-factor-explained">Profit factor explained</Link><Link href="/guides/r-multiple-explained">R-multiple explained</Link><Link href="/guides/export-mt5-trade-history">Export MT5 history</Link><Link href="/guides">All guides</Link>

@@ -5,6 +5,7 @@ import { GUIDES, Guide } from '@/lib/guides';
 import { LANDINGS, Landing } from '@/lib/landings';
 import { TOOLS, Tool } from '@/lib/tools';
 import { Calculator } from './calculators';
+import { AdSlot } from './adslot';
 import { crumbsLd, faqLd, ld, SITE_URL, BRAND } from '@/lib/seo';
 
 const titleOf = (slug: string): [string, string] | null => {
@@ -19,8 +20,8 @@ const Related = ({ slugs }: { slugs: string[] }) => {
   return (<aside className="seorel"><h2>Keep reading</h2><ul>{items.map(([t, h]) => <li key={h}><Link href={h}>{t} →</Link></li>)}</ul></aside>);
 };
 const Cta = () => (
-  <div className="seocta"><div><h2>Start your trading journal today</h2><p>Import your history in a minute and see where your edge is. 7-day free trial, no card needed.</p></div>
-    <div className="seoctab"><Link className="btn pri lg" href="/signup">Start free trial</Link><Link className="btn lg" href="/#features">See features</Link></div></div>
+  <div className="seocta"><div><h2>Start your trading journal today</h2><p>Import your history in a minute and see where your edge is. Free for 1 month, no card needed.</p></div>
+    <div className="seoctab"><Link className="btn pri lg" href="/signup">Start free</Link><Link className="btn lg" href="/pricing">See features</Link></div></div>
 );
 
 export function LandingPage({ l }: { l: Landing }) {
@@ -31,7 +32,7 @@ export function LandingPage({ l }: { l: Landing }) {
       <span className="kick">{l.kicker}</span>
       <h1>{l.h1}</h1>
       <p className="seolead">{l.intro}</p>
-      <div className="seoctab"><Link className="btn pri lg" href="/signup">Start free trial</Link><Link className="btn lg" href="/">Try the live demo</Link></div>
+      <div className="seoctab"><Link className="btn pri lg" href="/signup">Start free</Link><Link className="btn lg" href="/">Try the live demo</Link></div>
       {l.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.p && <p>{s.p}</p>}{s.list && <ul className="seolist">{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}</section>)}
       {l.steps && <section><h2>How it works</h2><ol className="seosteps">{l.steps.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}</ol></section>}
       <section className="faq"><h2>Frequently asked questions</h2>{l.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
@@ -55,7 +56,7 @@ export function GuidePage({ g }: { g: Guide }) {
       <p className="mute small">{BRAND} guide · {g.minutes} min read · Updated <time dateTime={g.date}>{new Date(g.date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time></p>
       <p className="seolead">{g.intro}</p>
       <div className="seokey"><b>Key takeaways</b><ul>{g.takeaways.map((t) => <li key={t}>{t}</li>)}</ul></div>
-      {g.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.p.filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}{s.list && <ul className="seolist">{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}</section>)}
+      {g.sections.map((s, n) => <section key={s.h}><h2>{s.h}</h2>{s.p.filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}{s.list && <ul className="seolist">{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}{n === 1 && <AdSlot place="guide" n={g.slug.length} />}</section>)}
       <p className="mute small">This guide is educational and is not financial advice. Trading carries a high risk of loss.</p>
       <Cta />
       <Related slugs={g.related} />
@@ -96,6 +97,7 @@ export function ToolPage({ t }: { t: Tool }) {
       <h1>{t.h1}</h1>
       <p className="seolead">{t.intro}</p>
       <Calculator kind={t.kind} />
+      <AdSlot place="tool" n={t.slug.length} />
       <p className="mute small">Results are estimates for planning. Contract sizes and pip conventions differ between brokers; check your broker&apos;s specifications. Not financial advice.</p>
       <section><h2>How to use it</h2><ol className="seosteps">{t.steps.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}</ol></section>
       {t.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.formula && <p className="formula"><code>{s.formula}</code></p>}{s.p.map((p, i) => <p key={i}>{p}</p>)}</section>)}

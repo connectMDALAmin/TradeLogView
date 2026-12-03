@@ -10,6 +10,7 @@ import { BarChart, Calendar, EquityChart, Gauge, Ring, ScoreCard } from '@/compo
 import { TradeDrawer, TradeTable } from '@/components/trades';
 import { EmptyState } from '@/components/empty';
 import { GetStarted, Hd, Tip } from '@/components/guide';
+import { AdSlot } from '@/components/adslot';
 
 const Kpi = ({ label, tip, val, side, foot, pill }: any) => (
   <div className="kpi"><div className="kh"><span>{label}{tip && <Tip k={tip} />}</span>{pill}</div><div className="kb"><div>{val}</div>{side}</div><small>{foot}</small></div>
@@ -46,5 +47,6 @@ export default function Dashboard() {
       </div>
       <div className="card"><h3><Hd k="insights">{t('Insights')}</Hd></h3>{ins.length ? <ul className="ins">{ins.map((i, n) => <li key={n} className={i[0] ? 'g' : ''}>{i[1]}</li>)}</ul> : <p className="empty">Add at least 8 trades to see insights.</p>}</div>
     </div>
+    <AdSlot place="app" />
   </>);
 }

@@ -2,7 +2,7 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tradelogview.com').replace(/\/$/, '');
 export const BRAND = 'TradeLogView';
 export const DEFAULT_TITLE = 'TradeLogView – Trading Journal for Forex, Gold, MT4/MT5 & Crypto';
-export const DEFAULT_DESC = 'TradeLogView is a community-built trading journal. Import trades from any broker CSV or MT4/MT5, see your win rate, profit factor and R-multiples, tag mistakes and find your edge. Start with a 7-day free trial.';
+export const DEFAULT_DESC = 'TradeLogView is a community-built trading journal. Import trades from any broker CSV or MT4/MT5, see your win rate, profit factor and R-multiples, tag mistakes and find your edge. Start free for 1 month.';
 export const GITHUB = 'https://github.com/connectMDALAmin/TradeLogView';
 
 /** JSON-LD script tag content (escaped so it cannot break out of the script). */
@@ -15,7 +15,7 @@ export const orgLd = {
 export const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND, url: SITE_URL, inLanguage: 'en' };
 export const appLd = {
   '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: BRAND, url: SITE_URL, applicationCategory: 'FinanceApplication', operatingSystem: 'Web, Android, iOS (browser)',
-  description: DEFAULT_DESC, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', description: '7-day free trial' },
+  description: DEFAULT_DESC, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', description: 'Starter is free for 1 month; Pro and Ultra are free with our partner broker' },
 };
 export const faqLd = (items: { q: string; a: string }[]) => ({
   '@context': 'https://schema.org', '@type': 'FAQPage',

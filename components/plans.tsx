@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '@/lib/store';
 import { useT } from '@/lib/i18n';
-import { access, planLines, Plan } from '@/lib/plans';
+import { access, daysText, planLines, Plan } from '@/lib/plans';
 import { money } from '@/lib/format';
 import { Ico, Modal, useToast } from './ui';
 
@@ -25,22 +25,26 @@ export function PlanCards({ ctx, onDone }: { ctx: 'home' | 'billing'; onDone?: (
     const lines = planLines(p), pl = prev ? planLines(prev) : null, ex = pl ? lines.filter((l) => !pl.includes(l)) : [], pn = prev && prev.name; prev = p;
     const price = cyc === 'annual' ? p.a : p.m, cur = !!(a && a.active && a.plan === p.id);
     let btn;
-    if (ctx === 'home') btn = p.m ? <Link className={'btn ' + (p.popular ? 'pri' : '')} href="/signup">{t('Get ' + p.name)}</Link> : <Link className="btn" href="/signup">{t(`Start ${p.trialDays || 7}-day free trial`)}</Link>;
+    const free = !!(p.m && p.ibLots > 0); // free through the partner broker, or paid
+    if (ctx === 'home') btn = p.m ? <Link className={'btn ' + (p.popular ? 'pri' : '')} href="/signup">{t(free ? `Get ${p.name} free` : 'Get ' + p.name)}</Link> : <Link className="btn" href="/signup">{t('Start free')}</Link>;
     else if (!p.m) btn = <button className="btn" disabled>{a && a.via === 'trial' && a.active ? `Trial active · ${Math.ceil(a.left)} days left` : 'Trial used'}</button>;
     else btn = (<div className="btn2">
-      <button className={'btn ' + (p.popular ? 'pri' : '')} onClick={() => setPayP(p)}>{cur && a!.via === 'paid' ? 'Extend with payment' : t('Pay for ' + p.name)}</button>
-      {p.ibLots > 0 && <button className="btn" onClick={() => setIbP(p)}>{cur && a!.via === 'ib' ? 'IB partner details' : t('Claim free via IB')}</button>}
+      {p.ibLots > 0 && <button className={'btn ' + (p.popular ? 'pri' : '')} onClick={() => setIbP(p)}>{cur && a!.via === 'ib' ? 'IB partner details' : t('Get it free via partner broker')}</button>}
+      <button className={'btn ' + (p.popular && !p.ibLots ? 'pri' : '')} onClick={() => setPayP(p)}>{cur && a!.via === 'paid' ? 'Extend with payment' : t('Pay for ' + p.name)}</button>
     </div>);
     return (
       <div key={p.id} className={`plan ${p.popular ? 'hl' : ''} ${cur ? 'cur' : ''}`}>
         {p.popular && <span className="pop">{t('Most popular')}</span>}{cur && <span className="pop curp">Your plan</span>}
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <div><h3>{p.name}</h3><span className="mute small">{t(p.tag)}</span></div>
-          <div style={{ textAlign: 'right' }}>{p.m
+          <div style={{ textAlign: 'right' }}>{free
+            ? <><div className="pr">{t('Free')}</div><span className="chipv">{t('with our partner broker')}</span></>
+            : p.m
             ? <><div className="pr">${price}<small> /mo</small></div><span className="chipv">{cyc === 'annual' ? `$${(p.a * 12).toLocaleString()} billed yearly` : `Save ${Math.round((1 - p.a / p.m) * 100)}% on annual`}</span></>
-            : <><div className="pr">$0</div><span className="chipv">{t(`${p.trialDays || 7}-day trial`)}</span></>}</div>
+            : <><div className="pr">$0</div><span className="chipv">{t(daysText(p.trialDays || 30) + ' free')}</span></>}</div>
         </div>
-        {p.ibLots > 0 && <div className="ibline"><Ico k="sync" /><span><b>{t('Or free with our IB partner')}</b><br /><span className="mute small">Trade {p.ibLots}+ lots every {ibd} days to keep it</span></span></div>}
+        {free && <div className="ibline"><Ico k="sync" /><span><b>{t('How it is free')}</b><br /><span className="mute small">Open your trading account under our partner code and trade {p.ibLots}+ lots every {ibd} days.</span><br /><span className="mute small">Or pay ${price}/mo{cyc === 'annual' ? ` ($${(p.a * 12).toLocaleString()} billed yearly)` : ''}.</span></span></div>}
+        {!p.m && config.ref.rewardDays > 0 && <div className="ibline"><Ico k="gift" /><span><b>{t('Want more free time?')}</b><br /><span className="mute small">Invite a friend: you both get +{daysText(config.ref.rewardDays)} of Pro.</span></span></div>}
         <div style={{ marginTop: 14 }}>{btn}</div>
         {!pl && <FList ls={lines} />}
         {ex.length > 0 && <div className="excl"><b>Everything in {pn}, plus</b><FList ls={ex} /></div>}

@@ -48,7 +48,7 @@ export default function Home() {
           <h1>{t(c.hero.title)}</h1>
           <p className="sub">{t(c.hero.sub)}</p>
           <div className="ctas"><Link className="btn pri lg" href="/signup">{t(c.hero.cta)} →</Link><button className="btn lg" onClick={demo}>{t(c.hero.cta2)}</button></div>
-          <p className="mute small" style={{ marginTop: 14 }}>{t('7-day free trial · Import any broker CSV · No card needed')}</p>
+          <p className="mute small" style={{ marginTop: 14 }}>{t('1 month free · Import any broker CSV · No card needed')}</p>
         </div>
         <div className="shot" aria-label="Product preview with sample data">
           <div className="device">
@@ -80,7 +80,7 @@ export default function Home() {
 
       <section className="band" id="pricing"><div className="wrap">
         <h2>{t('Find the plan that fits your trading')}</h2>
-        <p className="mute" style={{ fontSize: 17, margin: '8px 0 0' }}>{t('Start with a 7-day free trial. Then keep Pro by paying, or get it free by trading through our IB partner.')}</p>
+        <p className="mute" style={{ fontSize: 17, margin: '8px 0 0' }}>{t('Start free for 1 month. Invite friends for more free months, get Pro free through our partner broker, or pay monthly.')}</p>
         <PlanCards ctx="home" />
       </div></section>
 

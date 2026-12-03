@@ -1,12 +1,12 @@
 # TradeLogView
 
-**Track all your trades — a community-built trading journal.** Try it with a 7-day free trial at the official website: https://tradelogview.com Import your trades from any broker CSV, see where your edge is, and fix what costs you money.
+**Track all your trades — a community-built trading journal.** Start free for 1 month at the official website: https://tradelogview.com Import your trades from any broker CSV, see where your edge is, and fix what costs you money.
 
 - **CSV import** for closed-trade history (MetaTrader, Exness) and executions/fills (IBKR, TradingView). Cent accounts, swaps, commissions and symbol suffixes are handled. Re-importing the same file skips duplicates.
 - **Dashboard**: net P&L, win %, profit factor, day win %, edge score, equity curve, daily P&L, P&L calendar, what-if tests and insights.
 - **Reports** by hour, weekday, hold time, setup, mistake, symbol, side and account.
 - **Journal**: daily plan, review, mood and "followed my plan", next to that day's trades.
-- **Plans**: 7-day free trial, then Pro or Ultra by manual payment (USDT ERC20, bKash, Nagad) or free through the IB partner (monthly lot target).
+- **Plans**: Starter free for 1 month (plus a free month of Pro for both people on every referral), then Pro or Ultra by manual payment (USDT ERC20, bKash, Nagad) or free through the IB partner (monthly lot target).
 - **Admin panel**: approve payments and IB claims, track IB lots and renew, grant plans, edit plans and prices, payment methods, partner brokers, site content, FAQ and developer info.
 - **10 languages** (English, Español, Português, Français, العربية, हिन्दी, বাংলা, Bahasa Indonesia, Русский, 中文), mobile and desktop.
 

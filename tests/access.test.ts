@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { access } from '../lib/plans';
 import { bonusEnd, counts, LEGACY_REF_DAYS } from '../lib/referral';
-import { daysText, fillRef, mergeConfig, refText } from '../lib/plans';
+import { DEFAULT_CONFIG, daysText, fillRef, mergeConfig, refText } from '../lib/plans';
 import { DAY } from '../lib/format';
 
 const now = Date.now();
@@ -47,13 +47,31 @@ test('each referral adds its own days, chained; old referrals keep 30 days', () 
   assert.equal(bonusEnd([], [], now), 0);
 });
 
-test('referral days come from site settings (default 7) and fill the texts', () => {
+test('referral days come from site settings (default 30) and fill the texts', () => {
   const cfg = mergeConfig(null);
-  assert.deepEqual(cfg.ref, { inviteDays: 7, rewardDays: 7 });
-  assert.equal(mergeConfig({ ref: { inviteDays: 14 } } as any).ref.rewardDays, 7);
+  assert.deepEqual(cfg.ref, { inviteDays: 30, rewardDays: 30 });
+  assert.equal(mergeConfig({ ref: { inviteDays: 14 } } as any).ref.rewardDays, 30);
   assert.equal(daysText(7), '7 days'); assert.equal(daysText(30), '1 month'); assert.equal(daysText(1), '1 day');
   assert.equal(refText('Give {i}, get {r}', { ref: { inviteDays: 7, rewardDays: 14 } }), 'Give 7 days, get 14 days');
   assert.ok(!fillRef(cfg.cms.announcement.text, cfg).includes('{'));
   const old = mergeConfig({ cms: { announcement: { on: true, text: '🎁 Refer & earn: invite a friend — they get 1 month of Pro free, you get +1 month for every friend who joins.' } } } as any);
-  assert.ok(fillRef(old.cms.announcement.text, old).includes('7 days'));
+  assert.ok(fillRef(old.cms.announcement.text, old).includes('1 month'));
+});
+
+test('Starter: old Free/7-day plan is renamed, and running trials get the longer length', () => {
+  const oldFree = { ...DEFAULT_CONFIG.plans[0], name: 'Free', tag: '7-day trial', trialDays: 7 };
+  const cfg = mergeConfig({ plans: [oldFree, ...DEFAULT_CONFIG.plans.slice(1)] } as any);
+  assert.equal(cfg.plans[0].name, 'Starter'); assert.equal(cfg.plans[0].tag, '1 month free'); assert.equal(cfg.plans[0].trialDays, 30);
+  // An admin-chosen value is left alone
+  const custom = mergeConfig({ plans: [{ ...oldFree, name: 'Basic', tag: 'Try it', trialDays: 14 }, ...DEFAULT_CONFIG.plans.slice(1)] } as any);
+  assert.equal(custom.plans[0].name, 'Basic'); assert.equal(custom.plans[0].trialDays, 14);
+  // A trial that started 10 days ago with the old 7-day end is still active under the 30-day rule
+  mergeConfig(null);
+  const start = Date.now() - 10 * 86400000;
+  const p = { uid: 'u', name: 'A', email: 'a@x.com', role: 'user', accounts: [], sub: { plan: 'free', via: 'trial', startMs: start, endMs: start + 7 * 86400000, lots: 0 } } as any;
+  const a = access(p);
+  assert.equal(a.active, true); assert.ok(a.left > 19 && a.left < 21);
+  // Paid plans are not stretched
+  const paid = access({ ...p, sub: { ...p.sub, plan: 'pro', via: 'paid' } });
+  assert.equal(paid.active, false);
 });

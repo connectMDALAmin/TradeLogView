@@ -18,7 +18,7 @@ export default function OgImage() {
           <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.05, letterSpacing: -2, color: '#b8f5c8' }}>Find your edge.</div>
         </div>
         <div style={{ display: 'flex', gap: 14, fontSize: 26, color: '#d8eee2' }}>
-          <span>Trading journal</span><span>·</span><span>Forex & gold</span><span>·</span><span>MT4 / MT5</span><span>·</span><span>7-day free trial</span>
+          <span>Trading journal</span><span>·</span><span>Forex & gold</span><span>·</span><span>MT4 / MT5</span><span>·</span><span>1 month free</span>
         </div>
       </div>
     ),
