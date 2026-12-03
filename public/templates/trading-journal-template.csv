@@ -1,0 +1,4 @@
+Open Time,Close Time,Symbol,Side,Lots,Entry Price,Exit Price,Stop Loss,Take Profit,Commission,Swap,Profit,Setup,Mistakes,Notes
+2026-12-01 09:15,2026-12-01 11:40,EURUSD,Buy,0.5,1.0850,1.0880,1.0830,1.0890,-3.5,0,150,Breakout,,Waited for the retest
+2026-12-01 14:05,2026-12-01 15:20,XAUUSD,Sell,0.1,2650.00,2656.00,2654.00,2642.00,-0.7,0,-60,Range reversal,"Early entry; Moved stop",Entered before the candle closed
+2026-12-02 08:30,2026-12-02 13:10,GBPUSD,Sell,0.3,1.2700,1.2655,1.2720,1.2650,-2.1,-0.6,135,Pullback,,"London session, followed the plan"

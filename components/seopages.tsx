@@ -35,7 +35,8 @@ export function LandingPage({ l }: { l: Landing }) {
       <span className="kick">{l.kicker}</span>
       <h1>{l.h1}</h1>
       <p className="seolead">{l.intro}</p>
-      <div className="seoctab"><Link className="btn pri lg" href="/signup">Start free</Link><Link className="btn lg" href="/">Try the live demo</Link></div>
+      {l.downloads ? <div className="dlbox">{l.downloads.map((d) => <div key={d.href}><a className="btn pri lg" href={d.href} download>{d.label}</a><small>{d.note}</small></div>)}</div>
+        : <div className="seoctab"><Link className="btn pri lg" href="/signup">Start free</Link><Link className="btn lg" href="/">Try the live demo</Link></div>}
       {l.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.p && <p>{s.p}</p>}{s.list && <ul className="seolist">{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}</section>)}
       {l.steps && <section><h2>How it works</h2><ol className="seosteps">{l.steps.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}</ol></section>}
       <section className="faq"><h2>Frequently asked questions</h2>{l.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>

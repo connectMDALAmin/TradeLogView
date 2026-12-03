@@ -3,6 +3,7 @@ export type Landing = {
   slug: string; title: string; desc: string; h1: string; kicker: string; intro: string;
   sections: { h: string; p: string; list?: string[] }[];
   steps?: [string, string][];
+  downloads?: { label: string; href: string; note: string }[];
   faq: { q: string; a: string }[];
   related: string[]; // slugs of guides or other landings
 };
@@ -112,6 +113,35 @@ export const LANDINGS: Landing[] = [
       { q: 'How much does it cost?', a: 'Starter is free for 1 month without a card. Pro and Ultra are free through our partner broker or paid monthly, and every friend you invite adds a free month of Pro for both of you. See the pricing page for details.' },
     ],
     related: ['best-trading-journal', 'tradezella-vs-tradervue', 'tradezella-vs-edgewonk', 'trading-journal'],
+  },
+  {
+    slug: 'trading-journal-template', kicker: 'Free template',
+    title: 'Free Trading Journal Template (Excel & CSV) – Download',
+    desc: 'Download a free trading journal template for Excel, Google Sheets or CSV. Auto-calculates net P&L, R multiple, win rate, profit factor and results by setup and mistake.',
+    h1: 'Free trading journal template (Excel and CSV)',
+    intro: 'A ready-made trading journal spreadsheet: type in each trade and the summary works out your win rate, profit factor, average R and which setups and mistakes cost you money. Free, no sign-up, works in Excel, Google Sheets and LibreOffice.',
+    downloads: [
+      { label: 'Download Excel template (.xlsx)', href: '/templates/trading-journal-template.xlsx', note: 'Trades, Summary and Lists sheets with formulas. Opens in Excel, Google Sheets (File → Import) and LibreOffice.' },
+      { label: 'Download CSV template', href: '/templates/trading-journal-template.csv', note: 'Plain columns, for any spreadsheet or to import into TradeLogView.' },
+    ],
+    sections: [
+      { h: 'What is in the template', p: 'Three example trades show the format; delete them when you start.', list: [
+        'Trades sheet: open and close time, symbol, side, lots, entry, exit, stop loss, take profit, commission, swap, profit, setup, mistakes and notes',
+        'Calculated for you: net P&L, R multiple and win/loss for every trade',
+        'Summary sheet: total trades, win rate, net P&L, profit factor, average win and loss, expectancy, average R, best and worst trade',
+        'Results by setup and by mistake, so you see which patterns make or lose money',
+        'Dropdowns for side and setup; edit the setup and mistake names on the Lists sheet',
+      ] },
+      { h: 'How to use it', p: 'After every trade, fill in one row. Record the stop loss you set at entry, because the R multiple compares the result with what you risked. Once a week, open the Summary sheet and look at the setup and mistake tables: cut the setups that lose money and write one rule to stop your most expensive mistake.' },
+      { h: 'When a spreadsheet stops being enough', p: 'Spreadsheets work well for the first 50–100 trades. After that most traders want charts, a P&L calendar, filters by date or account, and their broker history imported instead of typed. The template’s columns match the TradeLogView importer, so you can save it as CSV and bring every trade, setup and note into the free online journal later.' },
+    ],
+    faq: [
+      { q: 'Does the template work in Google Sheets?', a: 'Yes. In Google Drive choose New → File upload, then open the .xlsx with Google Sheets. The formulas, dropdowns and summary keep working.' },
+      { q: 'What is the R multiple column?', a: 'It is the result divided by the risk you took. If your stop was 20 pips away and you made 30 pips, the trade is +1.5R. It lets you compare trades of different sizes.' },
+      { q: 'Should Profit include commission and swap?', a: 'No. Enter profit as MetaTrader shows it, before commission and swap. The template adds them in the Net P&L column.' },
+      { q: 'Can I import my MT4 or MT5 history instead of typing it?', a: 'Yes, in TradeLogView: export your history from MetaTrader, save it as CSV and import it. The guides show the steps for Exness, XM, IC Markets and Pepperstone.' },
+    ],
+    related: ['how-to-keep-a-trading-journal', 'trading-mistakes-to-track', 'r-multiple-explained', 'trading-journal'],
   },
 ];
 

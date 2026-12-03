@@ -40,3 +40,24 @@ test('cent account symbols are detected', () => {
   assert.equal(imp.cent, true);
   assert.equal(imp.cur, 'usc');
 });
+
+test('csv: template journal columns (stop, target, setup, mistakes, notes)', () => {
+  const csv = 'Open Time,Close Time,Symbol,Side,Lots,Entry Price,Exit Price,Stop Loss,Take Profit,Commission,Swap,Profit,Setup,Mistakes,Notes\n' +
+    '2026-12-01 09:15,2026-12-01 11:40,EURUSD,Buy,0.5,1.0850,1.0880,1.0830,1.0890,-3.5,0,150,Breakout,"Early entry; Moved stop",Waited for retest\n';
+  const imp = initImport(csv, 't.csv', 'Main')!;
+  assert.equal(imp.mode, 'trades');
+  const { trades, errs } = buildTrades(imp, new Set());
+  assert.equal(errs.length, 0); const t = trades[0];
+  assert.equal(t.sl, 1.083); assert.equal(t.tp, 1.089); assert.equal(t.setup, 'Breakout');
+  assert.deepEqual(t.mistakes, ['Early entry', 'Moved stop']); assert.equal(t.notes, 'Waited for retest');
+  assert.equal(t.pnl, 146.5);
+});
+
+import { readFileSync } from 'node:fs';
+test('csv: the public template imports cleanly', () => {
+  const imp = initImport(readFileSync('public/templates/trading-journal-template.csv', 'utf8'), 't.csv', 'Main')!;
+  const { trades, errs } = buildTrades(imp, new Set());
+  assert.equal(errs.length, 0); assert.equal(trades.length, 3);
+  assert.deepEqual(trades.map((t) => t.pnl), [146.5, -60.7, 132.3]);
+  assert.equal(trades[2].notes, 'London session, followed the plan');
+});

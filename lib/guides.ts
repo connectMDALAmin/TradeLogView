@@ -35,7 +35,7 @@ export const GUIDES: Guide[] = [
       { h: 'Turn findings into rules', p: ['A review that ends without a decision is just reading. End every review with one concrete rule, write it into your checklist, and check it before each trade next week. Examples: “No new trades after two losses in a row”, “No gold trades in the first 15 minutes of New York”, “Stop loss is set before entry and never widened”.'] },
     ],
     takeaways: ['Import numbers automatically; add tags and short notes by hand', 'Always record your stop loss so results can be measured in R', 'Review weekly and end with one rule to change'],
-    related: ['trading-mistakes-to-track', 'r-multiple-explained', 'trading-journal'],
+    related: ['trading-journal-template', 'trading-mistakes-to-track', 'r-multiple-explained', 'trading-journal'],
   },
   {
     slug: 'profit-factor-explained',

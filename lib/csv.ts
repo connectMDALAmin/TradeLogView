@@ -21,6 +21,7 @@ export const FIELDS: Record<'trades' | 'fills', [string, string, number][]> = {
     ['symbol', 'Symbol', 1], ['side', 'Side / type', 1], ['qty', 'Quantity', 1], ['entry', 'Entry price', 1], ['exit', 'Exit price', 1],
     ['openTime', 'Open time', 1], ['closeTime', 'Close time', 0], ['fees', 'Fees / commission', 0], ['swap', 'Swap (optional)', 0],
     ['pnl', 'Profit (optional)', 0], ['ticket', 'Ticket / position ID (optional)', 0],
+    ['sl', 'Stop loss (optional)', 0], ['tp', 'Take profit (optional)', 0], ['setup', 'Setup (optional)', 0], ['mistakes', 'Mistakes (optional)', 0], ['notes', 'Notes (optional)', 0],
   ],
   fills: [['time', 'Date / time', 1], ['symbol', 'Symbol', 1], ['side', 'Buy / sell', 1], ['qty', 'Quantity', 1], ['price', 'Price', 1], ['fees', 'Fees / commission', 0]],
 };
@@ -38,6 +39,11 @@ const SYN: Record<string, string[]> = {
   pnl: ['profit', 'pnl', 'p&l', 'gross p&l', 'realized p&l', 'net p&l', 'realized pnl', 'net usd', 'net eur', 'net gbp', 'net aud', 'net jpy', 'gain'],
   time: ['date/time', 'datetime', 'time', 'date', 'execution time', 'trade time', 'filled time', 'timestamp', 'fill time'],
   price: ['price', 't. price', 'fill price', 'exec price', 'avg price', 'trade price', 'execution price'],
+  sl: ['stop loss', 's/l', 's / l', 'stop loss price', 'stop'],
+  tp: ['take profit', 't/p', 't / p', 'take profit price', 'target'],
+  setup: ['setup', 'strategy', 'playbook'],
+  mistakes: ['mistakes', 'mistake'],
+  notes: ['notes', 'note', 'comment', 'comments'],
 };
 
 export function parseCSV(text: string) {
@@ -125,6 +131,11 @@ export function buildTrades(imp: ImportState, existingKeys: Set<string>): { trad
       const t: Built = { id: '', account: imp.acct, symbol: sym, side: sd === 'buy' ? 'long' : 'short', qty, entry, exit, openTime: o.toISOString(), closeTime: (c as Date).toISOString(), fees: +((Math.abs(num(g(row, 'fees'))) || 0) / div).toFixed(4), pnl: 0 };
       const sw = (num(g(row, 'swap')) || 0) / div, tk = String(g(row, 'ticket') || '').trim();
       if (tk) t.ext = tk; if (lotsUnit) t.unit = 'lots';
+      const sl = num(g(row, 'sl')), tp = num(g(row, 'tp'));
+      if (sl > 0) t.sl = sl; if (tp > 0) t.tp = tp;
+      const su = String(g(row, 'setup') || '').trim(), no = String(g(row, 'notes') || '').trim(), mi = String(g(row, 'mistakes') || '').trim();
+      if (su) t.setup = su.slice(0, 80); if (no) t.notes = no.slice(0, 2000);
+      if (mi) t.mistakes = mi.split(/[;|,]/).map((x) => x.trim()).filter(Boolean).slice(0, 10);
       const gp = num(g(row, 'pnl'));
       t.pnl = isNaN(gp) ? +(calcPnl(t) + sw).toFixed(dp) : +(gp / div - t.fees + sw).toFixed(dp);
       out.push(t);
