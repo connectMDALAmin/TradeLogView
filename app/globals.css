@@ -933,3 +933,16 @@ td[data-l="IB lots"] input{width:70px!important}
 
 /* Space held for the sample-data preview until it is built in the browser */
 .demo-wait{min-height:330px;border-radius:10px;background:linear-gradient(90deg,var(--line) 0%,transparent 50%,var(--line) 100%);opacity:.35}.demo-wait.eq{min-height:220px}
+
+/* Free calculators (/tools) */
+.calc{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin:22px 0 10px;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.cform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;align-content:start}
+.cf{display:grid;gap:5px;align-content:start}.cf>span{font-size:13px;font-weight:600;color:var(--mute)}.cf small{font-size:12px;color:var(--mute);line-height:1.4}
+.crow{display:flex;gap:8px}.crow input{flex:1;min-width:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;min-height:42px}.seg button{border:0;background:var(--field);padding:0 14px;font-weight:600;color:var(--mute);cursor:pointer}.seg button.on{background:var(--brand2);color:#fff}
+.cres{display:flex;flex-direction:column;justify-content:center;padding:18px;border-radius:14px;background:color-mix(in srgb,var(--brand2) 8%,var(--panel2))}
+.cmain{font:800 clamp(30px,4vw,40px)/1.1 "Inter Tight",Inter,sans-serif;margin:4px 0 12px;color:var(--ink)}
+.cres dl{margin:0;display:grid;gap:6px}.cres dl div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:6px;font-size:14px}.cres dt{color:var(--mute)}.cres dd{margin:0;font-weight:600;text-align:right}
+.seotool{max-width:920px}.seo .formula code{display:block;padding:12px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:15px;white-space:pre-wrap}
+@media(max-width:720px){.calc{grid-template-columns:1fr;padding:14px}.cform{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.cform{grid-template-columns:1fr}}

@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { conversion, customInst, findInst, pipValue, positionSize, profit, riskReward, round } from '../lib/calc';
+
+const I = (s: string) => findInst(s)!;
+const near = (a: number, b: number, d = 0.01) => assert.ok(Math.abs(a - b) <= d, `${a} != ${b}`);
+
+test('pip value: USD-quoted, USD-based and cross pairs', () => {
+  near(pipValue(I('EURUSD'), 1, 'USD', 0, 0), 10);
+  near(pipValue(I('EURUSD'), 0.1, 'USD', 0, 0), 1);
+  near(pipValue(I('USDJPY'), 1, 'USD', 150, 0), 6.67);          // 1000 JPY / 150
+  near(pipValue(I('EURGBP'), 1, 'USD', 0, 1.27), 12.7);         // 10 GBP at 1.27 USD each
+  assert.ok(Number.isNaN(pipValue(I('EURGBP'), 1, 'USD', 0, 0))); // rate missing
+  near(pipValue(I('XAUUSD'), 1, 'USD', 0, 0), 10);              // gold: 0.10 move x 100 oz
+  near(pipValue(I('XAGUSD'), 1, 'USD', 0, 0), 50);
+  near(pipValue(I('US30'), 1, 'USD', 0, 0), 1);
+  assert.equal(conversion(I('USDJPY'), 'USD'), 'price');
+  assert.equal(conversion(I('EURUSD'), 'EUR'), 'price');
+  assert.equal(conversion(I('GER40'), 'USD'), 'rate');
+});
+
+test('position size: 1% of 1,000 with a 20-pip stop on EURUSD is 0.05 lots', () => {
+  const r = positionSize({ i: I('EURUSD'), acct: 'USD', balance: 1000, riskPct: 1, stopPips: 20, price: 0, rate: 0 })!;
+  near(r.lots, 0.05, 1e-9); near(r.risk, 10); near(r.actualRisk, 10); near(r.pipPerLot, 10);
+});
+
+test('position size rounds down so risk never exceeds the plan', () => {
+  const r = positionSize({ i: I('XAUUSD'), acct: 'USD', balance: 5000, riskPct: 2, stopPips: 35, price: 0, rate: 0 })!;
+  // 100 / (35 * 10) = 0.2857 -> 0.28
+  near(r.lots, 0.28, 1e-9); assert.ok(r.actualRisk <= r.risk);
+  const fixed = positionSize({ i: I('EURUSD'), acct: 'USD', balance: 0, riskAmt: 50, stopPips: 25, price: 0, rate: 0 })!;
+  near(fixed.lots, 0.2, 1e-9);
+  assert.equal(positionSize({ i: I('EURUSD'), acct: 'USD', balance: 1000, riskPct: 1, stopPips: 0, price: 0, rate: 0 }), null);
+  assert.equal(positionSize({ i: I('USDJPY'), acct: 'USD', balance: 1000, riskPct: 1, stopPips: 20, price: 0, rate: 0 }), null); // price missing
+});
+
+test('risk-reward from prices, long and short', () => {
+  const l = riskReward(1.1, 1.098, 1.106, 0.0001)!;
+  assert.equal(l.side, 'long'); near(l.riskPips, 20, 1e-6); near(l.rewardPips, 60, 1e-6); near(l.rr, 3, 1e-9); near(l.breakeven, 0.25, 1e-9);
+  const s = riskReward(2000, 2010, 1980, 0.1)!;
+  assert.equal(s.side, 'short'); near(s.rr, 2, 1e-9); near(s.riskPips, 100, 1e-6);
+  assert.equal(riskReward(1.1, 1.098, 1.09, 0.0001), null); // target on the wrong side
+});
+
+test('profit of a closed trade', () => {
+  const a = profit(I('EURUSD'), 'long', 0.5, 1.1, 1.105, 'USD', 0)!;
+  near(a.pnl, 250); near(a.pips, 50, 1e-6);
+  const b = profit(I('XAUUSD'), 'short', 0.1, 2000, 2010, 'USD', 0)!;
+  near(b.pnl, -100); near(b.pips, -100, 1e-6);
+  const c = profit(I('USDJPY'), 'long', 1, 150, 151, 'USD', 0)!;
+  near(c.pnl, 662.25); // 100,000 JPY / 151
+  const d = profit(customInst(10, 0.01, 'USD'), 'long', 2, 50, 55, 'USD', 0)!;
+  near(d.pnl, 100); near(round(d.pips), 500);
+});
