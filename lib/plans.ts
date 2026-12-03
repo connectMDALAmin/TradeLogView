@@ -28,7 +28,7 @@ export type Sub = { plan: string; via: 'trial' | 'paid' | 'ib' | 'admin'; startM
 export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin'; sub: Sub; accounts: string[]; code?: string; createdMs?: number; tagCats?: import('./tags').TagCat[]; checklist?: string[]; noTips?: boolean; refBy?: string; refBonusEnd?: number; signupIp?: string; lastIp?: string; ipCountry?: string; lastSeenMs?: number; termsVersion?: string; termsAcceptedMs?: number; emailOk?: boolean; blocked?: boolean; blockReason?: string; provider?: 'google' | 'password' };
 
 /** Official contact email used everywhere on the site. */
-export const CONTACT_EMAIL = 'ConnectMDALamin@gmail.com';
+export const CONTACT_EMAIL = 'support@tradelogview.com';
 export const ERC20_ADDR = '0xd03909B55Cb2d3eD64D1A92F861888234e3213a3';
 
 export const DEFAULT_CONFIG: SiteConfig = {
@@ -50,7 +50,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
   cms: {
     siteName: 'TradeLogView',
     announcement: { on: true, text: '🎁 Refer & earn: invite a friend — they get {invite} of Pro free, you get +{reward} for every friend who joins.' },
-    hero: { title: 'Track all your trades. Find your edge.', sub: 'Import your trades from any broker CSV, see exactly where your edge is, and fix what’s costing you money. Free to use, built by the trading community.', cta: 'Start free', cta2: 'Try the live demo' },
+    hero: { title: 'Track all your trades. Find your edge.', sub: 'Import your trades from any broker CSV, see exactly where your edge is, and fix what’s costing you money. Start with a 7-day free trial. Built by the trading community.', cta: 'Start free trial', cta2: 'Try the live demo' },
     footer: 'TradeLogView is a community-built trading journal. Not financial advice.',
     faq: [
       { q: 'What is a trading journal?', a: 'A record of every trade with the reasons, results and lessons, so you can see which habits make you money and which cost you.' },
@@ -77,7 +77,7 @@ const OLD: Record<string, string> = {
   'Early access: CSV import is live. Broker sync and AI trade review are on the roadmap.': DEFAULT_CONFIG.cms.announcement.text,
 };
 function migrateCms(c: SiteConfig['cms']): SiteConfig['cms'] {
-  const hero = { ...c.hero, title: OLD[c.hero.title] || c.hero.title, sub: c.hero.sub.replace(/\s*Free to self-host\.?/i, ' Free to use, built by the trading community.') };
+  const hero = { ...c.hero, title: OLD[c.hero.title] || c.hero.title, sub: c.hero.sub.replace(/\s*Free to self-host\.?/i, ' Free to use, built by the trading community.').replace(/\s*Free to use, built by the trading community\./i, ' Start with a 7-day free trial. Built by the trading community.'), cta: c.hero.cta === 'Start free' ? 'Start free trial' : c.hero.cta };
   return { ...c, announcement: { ...c.announcement, text: OLD[c.announcement.text] || c.announcement.text }, dev: { ...c.dev, email: CONTACT_EMAIL }, hero, footer: OLD[c.footer] || c.footer, faq: c.faq.map((f) => ({ ...f, a: f.a.replace(/Free to self-host\.?/i, '').trim() })) };
 }
 

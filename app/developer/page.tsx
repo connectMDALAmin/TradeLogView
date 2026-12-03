@@ -41,7 +41,7 @@ export default function Developer() {
       <section className="band devhero"><div className="wrap" style={{ maxWidth: 980 }}>
         <span className="kick">{t('Community-built')}</span>
         <h1>{t('Build TradeLogView with us')}</h1>
-        <p className="mute" style={{ fontSize: 18, maxWidth: 680 }}>{t('TradeLogView is free for traders and built in the open. Anyone can improve it on GitHub. If your work is merged, you get lifetime Ultra free and your name on this page.')}</p>
+        <p className="mute" style={{ fontSize: 18, maxWidth: 680 }}>{t('TradeLogView is built in the open. Anyone can improve it on GitHub. If your work is merged, you get lifetime Ultra free and your name on this page.')}</p>
         <div className="ctas"><a className="btn pri lg" href={REPO} target="_blank" rel="noopener noreferrer">{t('Start on GitHub')} →</a><a className="btn lg" href={REPO + '/blob/main/CONTRIBUTING.md'} target="_blank" rel="noopener noreferrer">{t('Read the contributing guide')}</a></div>
       </div></section>
 

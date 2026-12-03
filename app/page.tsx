@@ -1,7 +1,8 @@
 'use client';
 import { appLd, faqLd, ld } from '@/lib/seo';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
+import type { Trade } from '@/lib/stats';
 import { PublicShell, useDemo } from '@/components/public';
 import { PlanCards } from '@/components/plans';
 import { Ico, MiniRadar, EquityChart } from '@/components/ui';
@@ -32,8 +33,12 @@ function HeroCal({ ts }: { ts: ReturnType<typeof sampleTrades> }) {
 
 export default function Home() {
   const { config } = useApp(); const { t } = useT(); const g = useG(); const demo = useDemo(); const c = config.cms;
-  const ts = useMemo(() => sampleTrades(), []);
-  const s = stats(ts), e = edge(s), wk = bestWhatIf(ts), wi = whatIf(wk, ts);
+  // Sample trades depend on today's date and the visitor's time zone, so they are built in the
+  // browser only. Building them on the server made its HTML disagree with the page (React error 418).
+  const [ts, setTs] = useState<Trade[]>([]);
+  useEffect(() => { setTs(sampleTrades()); }, []);
+  const ready = ts.length > 0;
+  const s = ready ? stats(ts) : null, e = s ? edge(s) : null, wk = ready ? bestWhatIf(ts) : null, wi = wk ? whatIf(wk, ts) : null;
   return (
     <PublicShell>
       <section className="hero2"><div className="wrap">
@@ -43,19 +48,19 @@ export default function Home() {
           <h1>{t(c.hero.title)}</h1>
           <p className="sub">{t(c.hero.sub)}</p>
           <div className="ctas"><Link className="btn pri lg" href="/signup">{t(c.hero.cta)} →</Link><button className="btn lg" onClick={demo}>{t(c.hero.cta2)}</button></div>
-          <p className="mute small" style={{ marginTop: 14 }}>{t('Free to start · Import any broker CSV · No card needed')}</p>
+          <p className="mute small" style={{ marginTop: 14 }}>{t('7-day free trial · Import any broker CSV · No card needed')}</p>
         </div>
         <div className="shot" aria-label="Product preview with sample data">
           <div className="device">
             <div className="drail">{['dash', 'journal', 'flask', 'spark', 'users'].map((k, i) => <span key={k} className={i ? '' : 'on'}><Ico k={k} /></span>)}</div>
             <div className="dmain">
               <div className="dtop"><b>{t('Dashboard')}</b><span className="mute small">Sample account</span></div>
-              <div className="dk">{[[t('Net P&L'), sm(s.net), cls(s.net)], ['Win rate', pct(s.wr), ''], [t('Profit factor'), pfs(s.pf), '']].map((k) => <div key={k[0]}><span>{k[0]}</span><b className={k[2]}>{k[1]}</b></div>)}</div>
-              <HeroCal ts={ts} />
+              {s ? <><div className="dk">{[[t('Net P&L'), sm(s.net), cls(s.net)], ['Win rate', pct(s.wr), ''], [t('Profit factor'), pfs(s.pf), '']].map((k) => <div key={k[0]}><span>{k[0]}</span><b className={k[2]}>{k[1]}</b></div>)}</div>
+              <HeroCal ts={ts} /></> : <div className="demo-wait" aria-hidden="true" />}
             </div>
           </div>
-          <div className="float f-ai"><div className="msg u">What if: {WHATIF.find((x) => x[0] === wk)![1].toLowerCase()}?</div><div className="msg a"><div className={'wibig ' + cls(wi.d)}>{sm(wi.d)}</div><p>{wi.text}</p></div></div>
-          <div className="float f-score"><div className="fsrow"><MiniRadar e={e} /><div><span className="mute small">{t('Edge score')}</span><div className="score sm">{e.score}</div></div><span className="tag ok">{t(scoreLabel(e.score))}</span></div><div className="scale"><i style={{ left: e.score + '%' }} /></div></div>
+          {wi && e && <><div className="float f-ai"><div className="msg u">What if: {WHATIF.find((x) => x[0] === wk)![1].toLowerCase()}?</div><div className="msg a"><div className={'wibig ' + cls(wi.d)}>{sm(wi.d)}</div><p>{wi.text}</p></div></div>
+          <div className="float f-score"><div className="fsrow"><MiniRadar e={e} /><div><span className="mute small">{t('Edge score')}</span><div className="score sm">{e.score}</div></div><span className="tag ok">{t(scoreLabel(e.score))}</span></div><div className="scale"><i style={{ left: e.score + '%' }} /></div></div></>}
         </div>
       </div><p className="wrap mute small" style={{ marginTop: 18 }}>{t('Preview uses sample data from the demo account.')}</p></section>
 
@@ -66,7 +71,7 @@ export default function Home() {
       <section className="band" id="features" style={{ paddingTop: 10 }}><div className="wrap">
         <h2>{t('Journal & analytics')}</h2>
         <div className="row even" style={{ marginTop: 18 }}>
-          <div className="card"><h3>{t('Cumulative net P&L')}<span className="mute small">Sample data</span></h3><EquityChart trades={ts} id="heq" /></div>
+          <div className="card"><h3>{t('Cumulative net P&L')}<span className="mute small">Sample data</span></h3>{ready ? <EquityChart trades={ts} id="heq" /> : <div className="demo-wait eq" aria-hidden="true" />}</div>
           <div>{FEATURES.map((f) => (<div className="lrow" key={f[1]} style={{ alignItems: 'flex-start', justifyContent: 'flex-start', gap: 14 }}><span className="aic"><Ico k={f[0]} /></span><div><b>{f[1]}</b><p className="mute small" style={{ margin: '2px 0 0' }}>{f[2]}</p></div></div>))}</div>
         </div>
       </div></section>

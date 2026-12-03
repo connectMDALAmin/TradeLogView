@@ -10,7 +10,7 @@ export const ld = (data: unknown) => ({ __html: JSON.stringify(data).replace(/</
 
 export const orgLd = {
   '@context': 'https://schema.org', '@type': 'Organization', name: BRAND, url: SITE_URL, logo: `${SITE_URL}/icon-512.png`,
-  email: 'ConnectMDALamin@gmail.com', sameAs: [GITHUB],
+  email: 'support@tradelogview.com', sameAs: [GITHUB],
 };
 export const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND, url: SITE_URL, inLanguage: 'en' };
 export const appLd = {

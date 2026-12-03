@@ -930,3 +930,6 @@ td[data-l="IB lots"] input{width:70px!important}
 .seocard{display:grid;gap:6px;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
 .seocard:hover{border-color:var(--brand2);transform:translateY(-2px)}.seocard span{color:var(--mute);font-size:14px;line-height:1.5}.seocard small{color:var(--brand2);font-weight:600}
 .foot-seo{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;align-items:center;max-width:900px}.foot-seo b{width:100%;margin-top:6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;opacity:.7}
+
+/* Space held for the sample-data preview until it is built in the browser */
+.demo-wait{min-height:330px;border-radius:10px;background:linear-gradient(90deg,var(--line) 0%,transparent 50%,var(--line) 100%);opacity:.35}.demo-wait.eq{min-height:220px}

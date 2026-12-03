@@ -1,6 +1,6 @@
 # TradeLogView
 
-**Track all your trades — a community-built trading journal.** Free to use at the official website: https://tradelogview.com Import your trades from any broker CSV, see where your edge is, and fix what costs you money.
+**Track all your trades — a community-built trading journal.** Try it with a 7-day free trial at the official website: https://tradelogview.com Import your trades from any broker CSV, see where your edge is, and fix what costs you money.
 
 - **CSV import** for closed-trade history (MetaTrader, Exness) and executions/fills (IBKR, TradingView). Cent accounts, swaps, commissions and symbol suffixes are handled. Re-importing the same file skips duplicates.
 - **Dashboard**: net P&L, win %, profit factor, day win %, edge score, equity curve, daily P&L, P&L calendar, what-if tests and insights.
@@ -62,6 +62,6 @@ TradeLogView is **source-available** under the [TradeLogView Community License](
 - The TradeLogView name and logo are reserved — see [TRADEMARK.md](TRADEMARK.md).
 - Users of the official site are covered by its Terms and Conditions (`/terms`) and Privacy Policy (`/privacy`).
 
-Contact: **ConnectMDALamin@gmail.com**
+Contact: **support@tradelogview.com**
 
 Not financial advice. Trading carries a high risk of loss.

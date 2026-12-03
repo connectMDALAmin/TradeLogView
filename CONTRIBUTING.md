@@ -45,7 +45,7 @@ Look for issues labelled **good first issue** or **help wanted**, or open a new 
 
 ## Contact
 
-Questions about contributing: **ConnectMDALamin@gmail.com** or a GitHub issue.
+Questions about contributing: **support@tradelogview.com** or a GitHub issue.
 
 ## Rules
 
