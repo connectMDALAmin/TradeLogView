@@ -1,4 +1,5 @@
 'use client';
+import { resetAppCheckAndReload } from '@/lib/firebase';
 import { CONTACT_EMAIL } from '@/lib/plans';
 import { daysText } from '@/lib/plans';
 import { useEffect, useState } from 'react';
@@ -79,7 +80,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           {!lg && <ul className="arules">{RULES.map(([l, f]) => { const y = f(pw); return <li key={l} className={y ? 'ok' : ''}><span aria-hidden="true">{y ? '✓' : '•'}</span>{l}</li>; })}</ul>}
           {lg && <div style={{ textAlign: 'right', margin: '-4px 0 12px' }}><button type="button" className="linkbtn small alink" onClick={reset}>Forgot password?</button></div>}
           {err && <p className="err" role="alert" style={{ margin: '0 0 10px' }}>{err}</p>}
-          {user && !profile && profileErr && <div className="err" role="alert" style={{ margin: '0 0 10px' }}>We couldn’t finish setting up your account. Check that your device’s date and time are correct and turn off any ad blocker for this site, then try again. If it still fails, email {CONTACT_EMAIL}.<div style={{ display: 'flex', gap: 8, marginTop: 8 }}><button type="button" className="btn sm" onClick={() => location.reload()}>Try again</button><button type="button" className="btn sm" onClick={() => logout()}>Use another account</button></div></div>}
+          {user && !profile && profileErr && <div className="err" role="alert" style={{ margin: '0 0 10px' }}>We couldn’t finish setting up your account. Check that your device’s date and time are correct and turn off any ad blocker for this site, then try again. If it still fails, email {CONTACT_EMAIL}.<div style={{ display: 'flex', gap: 8, marginTop: 8 }}><button type="button" className="btn sm" onClick={() => resetAppCheckAndReload()}>Try again</button><button type="button" className="btn sm" onClick={() => logout()}>Use another account</button></div></div>}
           {!lg && <SlideCaptcha onChange={setHuman} />}
           {!lg && <div className="aconsent">
             <label className="achk"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /><span>I am 18 or older and I agree to the <Link href="/terms" target="_blank">Terms and Conditions</Link> and <Link href="/privacy" target="_blank">Privacy Policy</Link>, including the recording of my IP address for security. I understand this is not financial advice.</span></label>

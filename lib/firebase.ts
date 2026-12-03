@@ -26,3 +26,19 @@ if (typeof window !== 'undefined' && RECAPTCHA_KEY) {
     initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true });
   } catch (e) { console.warn('App Check', e); }
 }
+
+/**
+ * After one failed App Check exchange (HTTP 403, e.g. a low reCAPTCHA score or a flaky network) the Firebase SDK
+ * blocks new attempts for 24 hours and remembers that in IndexedDB, so every database call fails until then.
+ * Clearing that store and reloading lets the visitor try again straight away.
+ */
+export async function resetAppCheckAndReload() {
+  try {
+    await new Promise<void>((res) => {
+      const r = indexedDB.deleteDatabase('firebase-app-check-database');
+      r.onsuccess = r.onerror = r.onblocked = () => res();
+      setTimeout(res, 1500);
+    });
+  } catch { /* ignore */ }
+  location.reload();
+}

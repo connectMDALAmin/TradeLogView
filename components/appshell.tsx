@@ -1,4 +1,5 @@
 'use client';
+import { resetAppCheckAndReload } from '@/lib/firebase';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -41,7 +42,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     else if (!a.active && !OPEN_WHEN_LOCKED.includes(path) && !path.startsWith('/app/admin')) router.replace('/app/billing');
   }, [profile, refsReady, demo, path, isAdmin, a.active, router]);
 
-  if (user && !profile && profileErr) return (<div className="lscreen"><div className="card" style={{ maxWidth: 460, textAlign: 'center', padding: '28px 24px' }}><h2 style={{ marginTop: 0 }}>Couldn’t set up your account</h2><p className="mute">Check that your device’s date and time are correct and turn off any ad blocker for this site, then try again.</p><div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}><button className="btn pri" onClick={() => location.reload()}>Try again</button><button className="btn" onClick={async () => { await logout(); router.push('/login'); }}>Log out</button></div></div></div>);
+  if (user && !profile && profileErr) return (<div className="lscreen"><div className="card" style={{ maxWidth: 460, textAlign: 'center', padding: '28px 24px' }}><h2 style={{ marginTop: 0 }}>Couldn’t set up your account</h2><p className="mute">Check that your device’s date and time are correct and turn off any ad blocker for this site, then try again.</p><div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}><button className="btn pri" onClick={() => resetAppCheckAndReload()}>Try again</button><button className="btn" onClick={async () => { await logout(); router.push('/login'); }}>Log out</button></div></div></div>);
   if (!ready || !signed || !profile) return <LoadingTip />;
   if (!demo && !verifiedNow && needsVerify(user, profile)) return <VerifyEmail user={user!} onVerified={() => setVerifiedNow(true)} onLogout={async () => { await logout(); router.push('/signup'); }} />;
 

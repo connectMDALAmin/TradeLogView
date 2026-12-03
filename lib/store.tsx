@@ -4,7 +4,7 @@ import { VERIFY_FROM } from './verify';
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode, useCallback, useRef } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc, updateDoc, addDoc, query, where } from 'firebase/firestore';
-import { auth, db } from './firebase';
+import { auth, db, resetAppCheckAndReload } from './firebase';
 import { DEFAULT_CONFIG, SiteConfig, Profile, mergeConfig, trialSub, newCode, MAX_REF_DAYS } from './plans';
 import { trackSignup } from './adtrack';
 import { Trade, byClose, sampleTrades } from './stats';
@@ -108,7 +108,14 @@ export function AppProvider({ children, initialDemo = false }: { children: React
           clearRef();
           trackSignup(); // Google Ads conversion (no-op until configured)
         }
-      } catch (e) { console.error('profile', e); reportError(e, 'profile-setup'); setProfileErr((e as any)?.code || (e as any)?.message || 'error'); }
+      } catch (e) {
+        console.error('profile', e); reportError(e, 'profile-setup');
+        // A blocked App Check token makes every call fail for 24h: clear it and retry once automatically.
+        let retried = false; try { retried = sessionStorage.getItem('tlv.acReset') === '1'; if (!retried) sessionStorage.setItem('tlv.acReset', '1'); } catch {}
+        if (!retried) { resetAppCheckAndReload(); return; }
+        setProfileErr((e as any)?.code || (e as any)?.message || 'error');
+      }
+      try { sessionStorage.removeItem('tlv.acReset'); } catch {}
       logSignIn(u.uid, net, { email: u.email || '', name: u.displayName || (u.email || '').split('@')[0], isNew });
       unsubProfile = onSnapshot(ref, (s) => { if (s.exists()) setProfile({ ...(s.data() as Profile), uid: u.uid }); setReady(true); }, () => setReady(true));
       loadData(u.uid);
