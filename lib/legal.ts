@@ -91,6 +91,7 @@ export const privacy = ({ site, owner, email }: Ctx): Section[] => [
     'Billing and IB data: chosen plan, payment method, sender wallet / number / account, transaction ID, amount, and for IB claims your broker name, trading-account number and the email used at the broker, plus lot volumes reported by the broker.',
     'Support data: the content of support tickets and replies.',
     'Technical and security data: IP address, approximate location derived from the IP (country), browser and device type (user agent), date and time of sign-up and sign-in, and the version of the Terms you accepted. Our hosting and authentication providers also keep standard server logs that include IP addresses.',
+    'Website visit counts: when you open a page we count it in daily totals — the page, the site you came from, your country and device type. These totals contain no IP address or name; a random value stored in your browser only tells a first visit apart from a return visit. Administrators are not counted.',
     'Data stored in your browser: language, theme, menu state and similar preferences (local storage). We do not use advertising or cross-site tracking cookies.',
   ] },
   { h: '3. Why we use it (and legal basis)', p: [

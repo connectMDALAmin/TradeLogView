@@ -19,9 +19,10 @@ import { initials } from '@/lib/format';
 import { Ico } from '@/components/ui';
 import { TicketThread, StatusTag } from '@/components/tickets';
 import { AdminAds } from '@/components/adminads';
+import { AdminOverview, OverviewNav } from '@/components/adminoverview';
 
 type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
-const TABS = [['req', 'Requests'], ['support', 'Tickets'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment, IB & referral'], ['ads', 'Ads'], ['site', 'Site content']] as const;
+const TABS = [['overview', 'Overview'], ['req', 'Requests'], ['support', 'Tickets'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment, IB & referral'], ['ads', 'Ads'], ['site', 'Site content']] as const;
 
 function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
   const a = access(u), n = Date.now(), keep = u.sub || ({} as Sub);
@@ -31,7 +32,7 @@ function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: P
 
 export default function Admin() {
   const { config, profile, demo } = useApp(); const toast = useToast();
-  const [tab, setTab] = useState<string>('req'); const [memFilter, setMemFilter] = useState<MemFilter>('all'); const [users, setUsers] = useState<Profile[]>([]); const [reqs, setReqs] = useState<Req[]>([]); const [err, setErr] = useState('');
+  const [tab, setTab] = useState<string>('overview'); const [memFilter, setMemFilter] = useState<MemFilter>('all'); const [users, setUsers] = useState<Profile[]>([]); const [reqs, setReqs] = useState<Req[]>([]); const [err, setErr] = useState('');
   const load = useCallback(async () => {
     if (demo || profile?.role !== 'admin') return;
     try {
@@ -81,9 +82,10 @@ export default function Admin() {
   return (<>
     {demo && <div className="trialbar"><span>The admin panel works only with a real admin account.</span></div>}
     {err && <div className="trialbar warn"><span>{err}</span></div>}
-    <div className="kpis">{kp.map((k) => <button type="button" className={'kpi kbtn' + (kpOn(k[3]) ? ' on' : '')} key={k[0]} onClick={() => openKpi(k[3])} title={k[3] === 'req' ? 'Open requests' : `Show ${k[0].toLowerCase()} in Members`}><span>{k[0]}</span><b>{k[1]}</b><small>{k[2]}</small></button>)}</div>
+    {tab !== 'overview' && <div className="kpis">{kp.map((k) => <button type="button" className={'kpi kbtn' + (kpOn(k[3]) ? ' on' : '')} key={k[0]} onClick={() => openKpi(k[3])} title={k[3] === 'req' ? 'Open requests' : `Show ${k[0].toLowerCase()} in Members`}><span>{k[0]}</span><b>{k[1]}</b><small>{k[2]}</small></button>)}</div>}
     <div className="tabs" role="tablist" style={{ margin: '4px 0 14px' }}>{TABS.map((x) => <button key={x[0]} role="tab" aria-selected={tab === x[0]} className={tab === x[0] ? 'on' : ''} onClick={() => setTab(x[0])}>{x[1]}{x[0] === 'req' && pend.length ? ` (${pend.length})` : ''}</button>)}</div>
 
+    {tab === 'overview' && <AdminOverview users={users} reqs={reqs} me={me} go={(to: OverviewNav) => { if (to === 'req') setTab('req'); else { setMemFilter(to === 'members' ? 'all' : to); setTab('members'); } }} />}
     {tab === 'req' && <div className="card"><h3>Requests<span className="mute small">Check the payment or the IB report, then approve</span></h3>
       {reqs.length ? <div className="scroll"><table className="stack"><thead><tr><th>Requested</th><th>User</th><th>Type</th><th>Plan</th><th>Details</th><th>Status</th></tr></thead><tbody>{reqs.map((r) => (
         <tr key={r.id}><td data-l="Requested">{fdt(r.at)}</td><td data-l="User"><b>{r.userName || byId(r.userId)?.name || '—'}</b><br /><span className="mute small">{r.userEmail}</span></td>
