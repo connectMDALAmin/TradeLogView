@@ -21,6 +21,7 @@ export function PublicNav() {
     <header className="pnav">
       <Logo name={c.siteName} />
       <nav>
+        <Link className="l" href="/">{t('Home')}</Link>
         <Link className="l" href="/#features">{t('Features')}</Link>
         <Link className="l" href="/pricing">{t('Pricing')}</Link>
         <div className="navdd">
