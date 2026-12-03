@@ -1,7 +1,7 @@
 'use client';
 // Interactive calculators for /tools pages. Math: lib/calc.ts.
 import { useEffect, useMemo, useState } from 'react';
-import { ACCOUNT_CCYS, INSTRUMENTS, Inst, conversion, customInst, findInst, pipValue, positionSize, profit, riskReward } from '@/lib/calc';
+import { ACCOUNT_CCYS, INSTRUMENTS, Inst, conversion, customInst, findInst, pipValue, positionSize, profit, riskReward, margin, compound, doublingPeriods, recoveryGain, recoveryPeriods, streakDrawdown } from '@/lib/calc';
 import type { ToolKind } from '@/lib/tools';
 import { PRESETS, challenge } from '@/lib/prop';
 
@@ -110,6 +110,70 @@ function ProfitCalc() {
   </div>);
 }
 
+function MarginCalc() {
+  const m = useMarket('EURUSD');
+  const [lots, setLots] = useState('1'), [px, setPx] = useState('1.1000'), [lev, setLev] = useState('100'), [eq, setEq] = useState('');
+  const r = margin(m.inst, num(lots), num(px), num(lev), m.acct, m.rate);
+  const e = num(eq), lvl = r && e > 0 ? e / r.margin * 100 : NaN, maxLots = r && e > 0 ? Math.floor(e / (r.margin / num(lots)) * 100) / 100 : NaN;
+  return (<div className="calc"><div className="cform">{m.ui({ needPrice: true })}
+    <F label="Lot size"><In v={lots} set={setLots} /></F>
+    <F label={`Current ${m.inst.s === 'CUSTOM' ? '' : m.inst.s + ' '}price`}><In v={px} set={setPx} /></F>
+    <F label="Leverage (1:x)" hint="Your account leverage, e.g. 100 for 1:100. Some brokers use lower leverage for gold, indices and crypto."><In v={lev} set={setLev} /></F>
+    <F label={`Equity (${m.acct}, optional)`} hint="Shows margin level and the largest position you could open."><In v={eq} set={setEq} /></F>
+  </div>
+    <Result label="Required margin" main={r ? money(r.margin, m.acct) : undefined} empty="Enter lot size, price and leverage (and an exchange rate if asked)."
+      rows={r ? [['Position value', money(r.notional, m.acct)], ['Leverage', `1:${fmt(num(lev), 0)}`],
+        ...(Number.isFinite(lvl) ? [['Margin level', `${fmt(lvl, 0)}%`], ['Free margin', money(e - r.margin, m.acct)], ['Max lots with this equity', fmt(maxLots)]] as [string, string][] : [])] : []} />
+  </div>);
+}
+
+function CompoundCalc() {
+  const [start, setStart] = useState('1000'), [rate, setRate] = useState('5'), [n, setN] = useState('12'), [add, setAdd] = useState('0'), [unit, setUnit] = useState('month');
+  const r = compound(num(start), num(rate), num(n), num(add) || 0);
+  const dbl = doublingPeriods(num(rate)), show = r ? (r.rows.length > 24 ? [...r.rows.slice(0, 12), null, ...r.rows.slice(-6)] : r.rows) : [];
+  return (<><div className="calc"><div className="cform">
+    <F label="Starting balance ($)"><In v={start} set={setStart} /></F>
+    <F label="Gain per period (%)" hint="Average return each period. Use a realistic number: few traders make more than a few % a month consistently."><In v={rate} set={setRate} /></F>
+    <div className="crow3">
+      <F label="Number of periods"><In v={n} set={setN} step="1" /></F>
+      <F label="Period"><select value={unit} onChange={(e) => setUnit(e.target.value)}><option value="day">Days</option><option value="week">Weeks</option><option value="month">Months</option><option value="year">Years</option></select></F>
+      <F label="Deposit per period ($)"><In v={add} set={setAdd} /></F>
+    </div>
+  </div>
+    <Result label="Final balance" main={r ? money(r.end, 'USD') : undefined} empty="Enter a balance, a gain per period and the number of periods."
+      rows={r ? [['Trading profit', money(r.profit, 'USD')], ['Deposits', money(r.deposits, 'USD')], ['Growth', `${fmt((r.end / num(start) - 1) * 100, 1)}%`],
+        ['Time to double', Number.isFinite(dbl) ? `${fmt(dbl, 1)} ${unit}s` : '–']] : []} />
+  </div>
+    {r && <div className="cmpwrap ctable"><table className="cmp"><thead><tr><th>{unit[0].toUpperCase() + unit.slice(1)}</th><th>Start</th><th>Gain</th><th>Deposit</th><th>End</th></tr></thead>
+      <tbody>{show.map((x, i) => x ? <tr key={i}><td>{x.n}</td><td>{money(x.start, 'USD')}</td><td>{money(x.gain, 'USD')}</td><td>{money(x.add, 'USD')}</td><td><b>{money(x.end, 'USD')}</b></td></tr> : <tr key={i}><td colSpan={5} className="mute">…</td></tr>)}</tbody></table></div>}
+  </>);
+}
+
+const DD_TABLE = [5, 10, 20, 30, 40, 50, 60, 75, 90];
+function DrawdownCalc() {
+  const [dd, setDd] = useState('20'), [rate, setRate] = useState('3'), [bal, setBal] = useState(''), [risk, setRisk] = useState('1'), [streak, setStreak] = useState('10');
+  const g = recoveryGain(num(dd)), per = recoveryPeriods(num(dd), num(rate)), b = num(bal), sd = streakDrawdown(num(risk), num(streak));
+  return (<><div className="calc"><div className="cform">
+    <F label="Drawdown (%)" hint="How far the account is below its peak."><In v={dd} set={setDd} /></F>
+    <F label="Account peak ($, optional)" hint="Shows the money lost and the money needed to recover."><In v={bal} set={setBal} /></F>
+    <F label="Expected gain per month (%)" hint="Used to estimate how long recovery takes."><In v={rate} set={setRate} /></F>
+    <div className="crow3">
+      <F label="Risk per trade (%)"><In v={risk} set={setRisk} /></F>
+      <F label="Losses in a row"><In v={streak} set={setStreak} step="1" /></F>
+    </div>
+  </div>
+    <Result label="Gain needed to recover" main={Number.isFinite(g) ? `${fmt(g, 1)}%` : undefined} empty="Enter a drawdown between 0 and 100%."
+      rows={[
+        ...(Number.isFinite(per) ? [['Time to recover', `${fmt(per, 1)} months at ${fmt(num(rate), 1)}%/month`]] as [string, string][] : []),
+        ...(b > 0 && Number.isFinite(g) ? [['Balance now', money(b * (1 - num(dd) / 100), 'USD')], ['Money to win back', money(b * num(dd) / 100, 'USD')]] as [string, string][] : []),
+        ...(Number.isFinite(sd) ? [[`Drawdown after ${fmt(num(streak), 0)} losses at ${fmt(num(risk), 1)}%`, `${fmt(sd, 1)}%`]] as [string, string][] : []),
+      ]} />
+  </div>
+    <div className="cmpwrap ctable"><table className="cmp"><thead><tr><th>Drawdown</th>{DD_TABLE.map((d) => <th key={d}>{d}%</th>)}</tr></thead>
+      <tbody><tr><th scope="row">Gain needed</th>{DD_TABLE.map((d) => <td key={d}>{fmt(recoveryGain(d), 1)}%</td>)}</tr></tbody></table></div>
+  </>);
+}
+
 const FIRMS = [...new Set(PRESETS.map((p) => p.firm))];
 const PROP_KEY = 'tlv.prop';
 type PropForm = { preset: string; size: string; target: string; daily: string; max: string; minDays: string; balance: string; equity: string; dayStart: string; days: string; risk: string };
@@ -165,6 +229,6 @@ function PropCalc() {
 }
 
 export function Calculator({ kind }: { kind: ToolKind }) {
-  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc }[kind]), [kind]);
+  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc }[kind]), [kind]);
   return <C />;
 }

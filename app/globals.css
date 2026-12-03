@@ -1068,3 +1068,5 @@ td[data-l="IB lots"] input{width:70px!important}
 .sharebtns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
 .modal .refshare{justify-content:flex-start}
 .modal .refshare a{--sc:#3b4a55}
+.ctable{margin-top:14px}
+.ctable td,.ctable th{white-space:nowrap}

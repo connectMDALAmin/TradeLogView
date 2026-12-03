@@ -52,3 +52,19 @@ test('profit of a closed trade', () => {
   const d = profit(customInst(10, 0.01, 'USD'), 'long', 2, 50, 55, 'USD', 0)!;
   near(d.pnl, 100); near(round(d.pips), 500);
 });
+
+import { margin, compound, doublingPeriods, recoveryGain, recoveryPeriods, streakDrawdown } from '../lib/calc';
+test('margin: EURUSD and gold', () => {
+  const m = margin(findInst('EURUSD')!, 1, 1.1, 100, 'USD', NaN)!; assert.equal(Math.round(m.margin), 1100); assert.equal(Math.round(m.notional), 110000);
+  const j = margin(findInst('USDJPY')!, 1, 150, 500, 'USD', NaN)!; assert.equal(Math.round(j.margin), 200);
+  const g = margin(findInst('XAUUSD')!, 0.1, 2000, 200, 'USD', NaN)!; assert.equal(Math.round(g.margin), 100);
+  assert.equal(margin(findInst('EURUSD')!, 1, 0, 100, 'USD', NaN), null);
+});
+test('compound and recovery', () => {
+  const c = compound(1000, 10, 2)!; assert.equal(Math.round(c.end), 1210); assert.equal(Math.round(c.profit), 210);
+  const d = compound(1000, 0, 3, 100)!; assert.equal(d.end, 1300); assert.equal(d.profit, 0);
+  assert.ok(Math.abs(doublingPeriods(10) - 7.27) < 0.01);
+  assert.equal(Math.round(recoveryGain(50)), 100); assert.ok(Math.abs(recoveryGain(20) - 25) < 1e-9);
+  assert.ok(Math.abs(recoveryPeriods(50, 10) - 7.27) < 0.01);
+  assert.ok(Math.abs(streakDrawdown(2, 10) - 18.29) < 0.01);
+});

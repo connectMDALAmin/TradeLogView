@@ -1,6 +1,6 @@
 // Free trading calculators (/tools). Page text lives here; the math is in lib/calc.ts.
 
-export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop';
+export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown';
 export type Tool = {
   slug: string; kind: ToolKind; short: string; title: string; desc: string; h1: string; intro: string;
   steps: [string, string][]; sections: { h: string; p: string[]; formula?: string }[];
@@ -125,6 +125,76 @@ export const TOOLS: Tool[] = [
       { q: 'Does it work for other prop firms?', a: 'Yes. Choose “Custom rules” and enter your firm’s profit target, daily loss, max loss and minimum days. It suits firms with a static max loss; trailing drawdowns work differently.' },
     ],
     related: ['position-size-calculator', 'r-multiple-explained', 'trading-mistakes-to-track'],
+  },
+  {
+    slug: 'margin-calculator', kind: 'margin', short: 'Margin',
+    title: 'Forex Margin Calculator – Required Margin for Forex, Gold & Indices',
+    desc: 'Free forex margin calculator. Enter lot size, price and leverage to see the margin a trade needs, plus margin level and the most you can open with your equity.',
+    h1: 'Forex margin calculator',
+    intro: 'Find out how much margin a trade will lock up before you open it. Pick the instrument, enter the lot size, price and your leverage. Add your equity to see the margin level and the largest position your account can hold.',
+    steps: [
+      ['Pick the instrument', 'Forex pairs, gold, silver, oil, indices or crypto, or a custom contract size. Choose your account currency.'],
+      ['Enter lots, price and leverage', 'Use the current price and the leverage your broker gives for that instrument.'],
+      ['Check your margin level', 'Add your equity to see margin level, free margin and the maximum lots you could open.'],
+    ],
+    sections: [
+      { h: 'How margin is calculated', p: ['Margin is the deposit your broker holds while a trade is open. It is the position value divided by your leverage, converted to your account currency.'], formula: 'Margin = Lots × Contract size × Price ÷ Leverage' },
+      { h: 'Example', p: ['1 lot of EURUSD at 1.1000 is 100,000 × 1.1000 = $110,000 of currency. At 1:100 leverage the margin is $1,100. At 1:500 it is $220. 0.1 lot of gold at $2,000 is 10 ounces, worth $20,000; at 1:200 that needs $100 of margin.'] },
+      { h: 'Margin level and margin calls', p: ['Margin level is equity divided by used margin, as a percentage. Brokers send a margin call when it falls to a set level, often 100%, and start closing trades at the stop-out level, often 20–50%. Check your broker’s numbers.', 'Low margin does not mean low risk. Leverage changes how much money is locked up, not how much you lose per pip. Size trades by your stop loss with the position size calculator.'] },
+      { h: 'Leverage limits', p: ['Brokers and regulators set different leverage for different markets. Retail traders in the EU and UK, for example, are limited to 1:30 on major currency pairs and less on gold, indices and crypto. Many brokers also lower leverage around news or on large accounts.'] },
+    ],
+    faq: [
+      { q: 'What is the margin for 1 lot of EURUSD?', a: 'At a price of 1.1000 it is $1,100 with 1:100 leverage, $220 with 1:500 and about $3,667 with 1:30.' },
+      { q: 'Does higher leverage mean more risk?', a: 'Not by itself. Your loss per pip depends on lot size, not leverage. High leverage lets you open bigger positions with the same money, which is where the risk comes from.' },
+      { q: 'What margin level is safe?', a: 'There is no single number, but staying well above your broker’s margin call level (for example above 500%) leaves room for a few losing trades without a forced close.' },
+    ],
+    related: ['position-size-calculator', 'pip-value-calculator', 'forex-trading-journal'],
+  },
+  {
+    slug: 'compounding-calculator', kind: 'compound', short: 'Compounding',
+    title: 'Trading Compounding Calculator – Grow Your Account Month by Month',
+    desc: 'Free compounding calculator for traders. See how a starting balance grows at a fixed % per day, week or month, with optional deposits and a period-by-period table.',
+    h1: 'Trading compounding calculator',
+    intro: 'See how your account could grow if you reinvest your profits. Enter a starting balance, an average gain per period and how long, add regular deposits if you like, and get the final balance with a period-by-period table.',
+    steps: [
+      ['Enter your starting balance', 'The money in your trading account today.'],
+      ['Set the gain and the period', 'Your average % gain per day, week, month or year, and how many periods.'],
+      ['Add deposits if you top up', 'A fixed amount added at the end of every period. Read the final balance and the table.'],
+    ],
+    sections: [
+      { h: 'How compounding works', p: ['Each period you earn a percentage of the current balance, not the starting one, so gains grow on top of earlier gains.'], formula: 'Final balance = Start × (1 + r)^n   (without deposits)' },
+      { h: 'Example', p: ['$1,000 growing 5% a month becomes about $1,796 after 12 months and $3,225 after 24. At 10% a month it would be $3,138 after a year, which shows how sensitive the result is to the rate.'] },
+      { h: 'Keep the numbers realistic', p: ['Compounding tables can make small daily gains look easy. In real trading, returns vary from month to month and losing months reduce the base you compound from. A drawdown of 20% needs a 25% gain just to get back to where you were.', 'Use your journal’s real average monthly return, after losses and fees, rather than a target.'] },
+    ],
+    faq: [
+      { q: 'How long does it take to double an account?', a: 'At 2% a month about 35 months, at 5% about 14 months, at 10% a little over 7 months. The calculator shows the exact figure for your rate.' },
+      { q: 'Should I withdraw profits or compound them?', a: 'Compounding grows the account faster, but withdrawing some profit protects it. Many traders do both, for example withdrawing a set share each month.' },
+      { q: 'Is 1% a day realistic?', a: 'Very few traders sustain it. 1% a day compounds to over 1,000% a year. Base your plan on your tracked results, not on a daily target.' },
+    ],
+    related: ['drawdown-recovery-calculator', 'profit-factor-explained', 'position-size-calculator'],
+  },
+  {
+    slug: 'drawdown-recovery-calculator', kind: 'drawdown', short: 'Drawdown recovery',
+    title: 'Drawdown Recovery Calculator – Gain Needed to Recover a Loss',
+    desc: 'Free drawdown calculator: see the % gain needed to get back to your peak after a loss, how long recovery takes, and how big a losing streak gets at your risk per trade.',
+    h1: 'Drawdown recovery calculator',
+    intro: 'A 50% loss needs a 100% gain to recover. Enter your drawdown to see the gain you need, how many months it may take at your usual return, and how deep a losing streak can take you at your risk per trade.',
+    steps: [
+      ['Enter the drawdown', 'How far your account is below its peak, in %. Add the peak balance to see the amounts.'],
+      ['Add your usual monthly gain', 'The calculator estimates how long recovery takes at that pace.'],
+      ['Check a losing streak', 'Enter your risk per trade and a number of losses in a row to see the drawdown it causes.'],
+    ],
+    sections: [
+      { h: 'Why losses hurt more than gains help', p: ['After a loss you are trading a smaller balance, so the same % gain makes back less money.'], formula: 'Gain needed = Drawdown ÷ (100% − Drawdown)' },
+      { h: 'Example', p: ['From $10,000 down 20% is $8,000. To get back to $10,000 you need $2,000, which is 25% of $8,000. At 3% a month that takes about 7.5 months.'] },
+      { h: 'Keep losing streaks small', p: ['Ten losses in a row happen to most traders sooner or later. At 1% risk per trade they cost about 9.6%; at 2% about 18.3%; at 5% about 40%, which needs a 67% gain to recover.', 'Track your longest losing streak in your journal and size your risk so that streak stays a drawdown you can recover from.'] },
+    ],
+    faq: [
+      { q: 'How much do I need to recover a 50% loss?', a: 'A 100% gain: from $5,000 back to $10,000 means doubling the account.' },
+      { q: 'What is a normal drawdown?', a: 'It depends on the strategy, but many professional traders aim to keep drawdowns under 10–20%. Prop firm challenges usually stop you at 5–10%.' },
+      { q: 'Should I increase risk to recover faster?', a: 'Usually not. Bigger risk after losses is how a drawdown turns into a blown account. Keep risk the same or lower it until you are back near your peak.' },
+    ],
+    related: ['compounding-calculator', 'prop-firm-challenge-tracker', 'r-multiple-explained'],
   },
 ];
 

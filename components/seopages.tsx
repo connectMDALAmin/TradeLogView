@@ -121,7 +121,7 @@ export function ToolsIndex() {
     <section className="band"><div className="wrap seo">
       <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <span>Tools</span></nav>
       <h1>Free trading calculators</h1>
-      <p className="seolead">Plan every trade before you take it: lot size from your risk, the value of a pip, the risk-reward of a setup, the profit of a trade, and how much room you have left in a prop firm challenge. Free, no sign-up, for forex, gold, indices and crypto.</p>
+      <p className="seolead">Plan every trade before you take it: lot size from your risk, the value of a pip, margin, the risk-reward of a setup and the profit of a trade. Track a prop firm challenge, compound your account and see what a drawdown takes to recover. Free, no sign-up, for forex, gold, indices and crypto.</p>
       <ToolLinks />
       <Cta />
     </div></section>

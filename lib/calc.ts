@@ -100,3 +100,33 @@ export function profit(i: Inst, side: 'long' | 'short', lots: number, open: numb
 }
 
 export const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d;
+
+/** Margin needed to open a position: notional / leverage, in account currency. */
+export function margin(i: Inst, lots: number, price: number, leverage: number, acct: string, rate: number): { notional: number; margin: number } | null {
+  if (!ok(lots) || !ok(price) || !ok(leverage)) return null;
+  const notionalQ = lots * i.cs * price;
+  const notional = toAccount(notionalQ, i, acct, price, rate), m = toAccount(notionalQ / leverage, i, acct, price, rate);
+  return Number.isFinite(m) ? { notional, margin: m } : null;
+}
+
+export type CompRow = { n: number; start: number; gain: number; add: number; end: number };
+/** Compounds a balance at a fixed % per period, with an optional deposit at the end of every period. */
+export function compound(start: number, ratePct: number, periods: number, add = 0): { end: number; profit: number; deposits: number; rows: CompRow[] } | null {
+  if (!ok(start) || !Number.isFinite(ratePct) || ratePct <= -100 || !(periods >= 1) || periods > 1200) return null;
+  const n = Math.floor(periods), r = ratePct / 100, a = Number.isFinite(add) ? add : 0; let b = start; const rows: CompRow[] = [];
+  for (let k = 1; k <= n; k++) { const g = b * r, e = b + g + a; rows.push({ n: k, start: b, gain: g, add: a, end: e }); b = e; }
+  const deposits = a * n;
+  return { end: b, profit: b - start - deposits, deposits, rows };
+}
+
+/** Periods needed to double at r% per period (exact, not the rule of 72). */
+export const doublingPeriods = (ratePct: number) => ratePct > 0 ? Math.log(2) / Math.log(1 + ratePct / 100) : NaN;
+
+/** Gain needed to get back to the peak after a drawdown of d%. */
+export const recoveryGain = (ddPct: number) => ddPct > 0 && ddPct < 100 ? ddPct / (100 - ddPct) * 100 : NaN;
+
+/** Periods to recover a d% drawdown at r% per period. */
+export const recoveryPeriods = (ddPct: number, ratePct: number) => ddPct > 0 && ddPct < 100 && ratePct > 0 ? Math.log(100 / (100 - ddPct)) / Math.log(1 + ratePct / 100) : NaN;
+
+/** Drawdown after n losing trades in a row, each risking r% of the current balance. */
+export const streakDrawdown = (riskPct: number, n: number) => riskPct > 0 && riskPct < 100 && n >= 0 ? (1 - (1 - riskPct / 100) ** n) * 100 : NaN;
