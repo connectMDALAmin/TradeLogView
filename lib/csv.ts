@@ -35,7 +35,7 @@ const SYN: Record<string, string[]> = {
   swap: ['swap', 'swaps', 'rollover', 'financing'],
   ticket: ['ticket', 'position', 'position id', 'order', 'deal', 'trade id', 'id'],
   fees: ['fees', 'commission', 'commissions', 'fee', 'comm', 'comm/fee', 'total fees'],
-  pnl: ['profit', 'pnl', 'p&l', 'gross p&l', 'realized p&l', 'net p&l', 'realized pnl', 'gain'],
+  pnl: ['profit', 'pnl', 'p&l', 'gross p&l', 'realized p&l', 'net p&l', 'realized pnl', 'net usd', 'net eur', 'net gbp', 'net aud', 'net jpy', 'gain'],
   time: ['date/time', 'datetime', 'time', 'date', 'execution time', 'trade time', 'filled time', 'timestamp', 'fill time'],
   price: ['price', 't. price', 'fill price', 'exec price', 'avg price', 'trade price', 'execution price'],
 };
