@@ -8,7 +8,7 @@ import type { SiteConfig } from '@/lib/plans';
 import { AD_MODES, AD_PLACES, Ad, AdPlace, AdStat, AdsConfig, PLACE_INFO, SPONSOR_LABEL, SPONSOR_PLACES, adProblems, adStatus, blankAd, dayKey, parseAdCode, safeImage, sumStats } from '@/lib/ads';
 import { Modal, useToast } from './ui';
 import { previewPopup } from './cornerpopup';
-import type { PopupConfig, PopupMode } from '@/lib/ads';
+import type { AfterFeedback, PopupConfig, PopupMode } from '@/lib/ads';
 
 const MAX_IMG = 500 * 1024; // uploaded images are stored inside the ad, so keep them small
 const toDate = (ms: number) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '');
@@ -176,7 +176,8 @@ function AdEditor({ ad, onClose, onSaved }: { ad: Ad; onClose: () => void; onSav
   </Modal>);
 }
 
-const POP_MODES: [PopupMode, string][] = [['off', 'Off'], ['feedback', 'Ask for feedback'], ['sponsor', 'Sponsor ad'], ['message', 'My own message']];
+const POP_MODES: [PopupMode, string][] = [['off', 'Off'], ['feedback', 'Ask for feedback'], ['sponsor', 'Sponsor ad'], ['message', 'My own message (notice)'], ['quote', 'Trading quote']];
+const AFTER: [AfterFeedback, string][] = [['quote', 'Trading quote'], ['sponsor', 'Sponsor ad'], ['message', 'My own message (notice)'], ['off', 'Nothing']];
 function PopupEditor({ config, save, liveAds }: { config: SiteConfig; save: (c: SiteConfig) => Promise<void>; liveAds: number }) {
   const toast = useToast();
   const [p, setP] = useState<PopupConfig>(config.ads.popup);
@@ -185,7 +186,7 @@ function PopupEditor({ config, save, liveAds }: { config: SiteConfig; save: (c: 
   const submit = async (andPreview: boolean) => {
     if (p.mode === 'message' && p.link && !p.link.startsWith('/') && !/^https:\/\//.test(p.link)) { toast('Link must start with https:// or / (a page on this site)'); return; }
     try {
-      await save({ ...config, ads: { ...config.ads, popup: { ...p, delaySec: Math.max(5, Math.round(p.delaySec) || 40), snoozeDays: Math.max(0, Math.round(p.snoozeDays) || 0), version: Date.now() } } });
+      await save({ ...config, ads: { ...config.ads, popup: { ...p, delaySec: Math.max(5, Math.round(p.delaySec) || 40), autoHideSec: Math.max(0, Math.round(p.autoHideSec) || 0), version: Date.now() } } });
       toast('Popup saved'); if (andPreview) setTimeout(previewPopup, 600);
     } catch (e: any) { toast(e?.message || 'Could not save'); }
   };
@@ -195,19 +196,26 @@ function PopupEditor({ config, save, liveAds }: { config: SiteConfig; save: (c: 
       <label className="f">What it shows<select value={p.mode} onChange={(e) => up('mode', e.target.value as PopupMode)}>{POP_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       <label className="f">Where<select value={p.where} onChange={(e) => up('where', e.target.value as PopupConfig['where'])}><option value="all">Whole site</option><option value="public">Public pages only</option><option value="app">Inside the app only</option></select></label>
       <label className="f">Show after (seconds on the site)<input type="number" min={5} value={p.delaySec} onChange={(e) => up('delaySec', +e.target.value)} /></label>
-      <label className="f">After someone closes it, hide for (days)<input type="number" min={0} value={p.snoozeDays} onChange={(e) => up('snoozeDays', +e.target.value)} /></label>
+      <label className="f">Hide by itself after (seconds, 0 = never)<input type="number" min={0} value={p.autoHideSec} onChange={(e) => up('autoHideSec', +e.target.value)} /></label>
+      {p.mode === 'feedback' && <label className="f">People who already sent feedback see<select value={p.afterFeedback} onChange={(e) => up('afterFeedback', e.target.value as AfterFeedback)}>{AFTER.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>}
     </div>
     {p.mode === 'sponsor' && <p className={'small ' + (liveAds ? 'mute' : 'err')}>{liveAds ? `${liveAds} live sponsor ad${liveAds > 1 ? 's have' : ' has'} “Corner popup” ticked.` : 'No live sponsor ad has “Corner popup” ticked yet. Tick it in an ad below.'}</p>}
+    {p.mode === 'feedback' && p.afterFeedback === 'sponsor' && <p className={'small ' + (liveAds ? 'mute' : 'err')}>{liveAds ? `After feedback: ${liveAds} live sponsor ad${liveAds > 1 ? 's' : ''} with “Corner popup” ticked.` : 'After feedback: no live sponsor ad has “Corner popup” ticked yet.'}</p>}
     {(p.mode === 'feedback' || p.mode === 'message') && <>
       <label className="f">Title<input value={p.title} maxLength={70} onChange={(e) => up('title', e.target.value)} /></label>
       <label className="f">Text<textarea value={p.text} maxLength={180} onChange={(e) => up('text', e.target.value)} /></label>
     </>}
-    {p.mode === 'message' && <div className="grid2">
+    {(p.mode === 'quote' || (p.mode === 'feedback' && p.afterFeedback === 'quote')) && <label className="f">Trading quotes (one per line: quote — author). A random one is shown each time.<textarea rows={6} value={p.quotes} onChange={(e) => up('quotes', e.target.value)} /></label>}
+    {p.mode === 'feedback' && p.afterFeedback === 'message' && <>
+      <label className="f">Notice title (after feedback)<input value={p.nTitle} maxLength={70} onChange={(e) => up('nTitle', e.target.value)} /></label>
+      <label className="f">Notice text<textarea value={p.nText} maxLength={180} onChange={(e) => up('nText', e.target.value)} /></label>
+    </>}
+    {(p.mode === 'message' || (p.mode === 'feedback' && p.afterFeedback === 'message')) && <div className="grid2">
       <label className="f">Button text<input value={p.cta} maxLength={30} onChange={(e) => up('cta', e.target.value)} /></label>
       <label className="f">Button link (https://… or /pricing)<input value={p.link} onChange={(e) => up('link', e.target.value)} /></label>
       <label className="f">Image URL (optional, https://…)<input value={p.image} onChange={(e) => up('image', e.target.value)} /></label>
     </div>}
-    <p className="mute small">Admins never see it automatically. Use “Save and preview” to see it yourself. Saving shows the popup again to people who closed an older one.</p>
+    <p className="mute small">Closing the popup hides it until the person logs in again (visitors who are not logged in: for 1 day). Anyone who sends feedback is not asked again for 90 days. Admins never see it automatically; use “Save and preview”. Saving shows the popup again to people who closed an older one.</p>
     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="btn pri" type="submit">Save popup</button>{p.mode !== 'off' && <button className="btn" type="button" onClick={() => submit(true)}>Save and preview</button>}</div>
   </form>);
 }

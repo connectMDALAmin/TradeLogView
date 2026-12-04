@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Ad, DEFAULT_POPUP, adProblems, adStatus, blankAd, dayKey, mergeAds, parseAdCode, pickAd, popupDue, safeImage, safeLink, sumStats } from '../lib/ads';
+import { Ad, DEFAULT_POPUP, adProblems, adStatus, blankAd, dayKey, mergeAds, parseAdCode, pickAd, popupDue, isClosed, modeFor, parseQuotes, safeImage, safeLink, sumStats } from '../lib/ads';
 
 const D = 86400000, now = Date.UTC(2026, 11, 3, 12);
 const ad = (o: Partial<Ad>): Ad => ({ ...blankAd(), id: 'ad_' + Math.random().toString(36).slice(2, 8), name: 'A', image: 'https://x.com/a.gif', link: 'https://broker.com', startMs: now - D, ...o });
@@ -58,16 +58,31 @@ test('banner code from a broker is read into link, image and size', () => {
   assert.equal(parseAdCode("<a href='https://x.com/?a=1&amp;b=2'><img src='https://x.com/b.gif'></a>")!.link, 'https://x.com/?a=1&b=2');
 });
 
-test('corner popup timing and where it shows', () => {
-  const p = { ...DEFAULT_POPUP, mode: 'feedback' as const, version: 3, snoozeDays: 7 };
-  assert.equal(popupDue({ ...p, mode: 'off' }, '/', 0, 0, now), false);
-  assert.equal(popupDue(p, '/', 0, 0, now), true);
-  assert.equal(popupDue(p, '/app/admin', 0, 0, now), false);
-  assert.equal(popupDue(p, '/signup', 0, 0, now), false);
-  assert.equal(popupDue({ ...p, where: 'app' }, '/pricing', 0, 0, now), false);
-  assert.equal(popupDue({ ...p, where: 'public' }, '/app/trades', 0, 0, now), false);
-  assert.equal(popupDue(p, '/', now - 2 * D, 3, now), false);   // closed 2 days ago
-  assert.equal(popupDue(p, '/', now - 8 * D, 3, now), true);    // snooze over
-  assert.equal(popupDue(p, '/', now - 2 * D, 2, now), true);    // a newer popup was saved
+test('corner popup: where it shows, closing until next login, 90 days quiet after feedback', () => {
+  const p = { ...DEFAULT_POPUP, mode: 'feedback' as const, version: 3 };
+  assert.equal(popupDue({ ...p, mode: 'off' }, '/', false), false);
+  assert.equal(popupDue(p, '/', false), true);
+  assert.equal(popupDue(p, '/', true), false);
+  assert.equal(popupDue(p, '/app/admin', false), false);
+  assert.equal(popupDue(p, '/signup', false), false);
+  assert.equal(popupDue({ ...p, where: 'app' }, '/pricing', false), false);
+  assert.equal(popupDue({ ...p, where: 'public' }, '/app/trades', false), false);
+  // Closed in this login: hidden; after a new login, or a newer popup: shown again
+  const login = 'Fri, 04 Dec 2026 10:00:00 GMT';
+  assert.equal(isClosed({ v: 3, s: login, at: now - 40 * D }, 3, login, now), true);
+  assert.equal(isClosed({ v: 3, s: login, at: now }, 3, 'Sat, 05 Dec 2026 09:00:00 GMT', now), false);
+  assert.equal(isClosed({ v: 2, s: login, at: now }, 3, login, now), false);
+  // Not logged in: hidden for a day
+  assert.equal(isClosed({ v: 3, s: 'anon', at: now - 2 * 3600000 }, 3, 'anon', now), true);
+  assert.equal(isClosed({ v: 3, s: 'anon', at: now - 2 * D }, 3, 'anon', now), false);
+  assert.equal(isClosed(null, 3, 'anon', now), false);
+  // Feedback sent: the after-feedback choice for 90 days, then the question again
+  assert.equal(modeFor(p, 0, now), 'feedback');
+  assert.equal(modeFor(p, now - 10 * D, now), 'quote');
+  assert.equal(modeFor({ ...p, afterFeedback: 'sponsor' }, now - 10 * D, now), 'sponsor');
+  assert.equal(modeFor(p, now - 91 * D, now), 'feedback');
+  assert.equal(modeFor({ ...p, mode: 'message' }, now - 10 * D, now), 'message');
+  assert.deepEqual(parseQuotes('Plan your trade. — Proverb\n\nNo author here'), [{ q: 'Plan your trade.', a: 'Proverb' }, { q: 'No author here', a: '' }]);
   assert.equal(mergeAds({ popup: { mode: 'feedback' } } as any).popup.delaySec, DEFAULT_POPUP.delaySec);
+  assert.equal(mergeAds({ popup: { mode: 'feedback', snoozeDays: 7 } } as any).popup.autoHideSec, 20);
 });

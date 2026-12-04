@@ -9,17 +9,35 @@ export const SPONSOR_LABEL: Record<SponsorPlace, string> = { guide: 'Guides', to
 
 /**
  * The small card in the bottom-right corner (like TradingView's "Upgrade" card).
- * off · feedback (ask for a rating) · sponsor (a sponsor ad with "Corner popup" ticked) · message (your own text and link)
+ * off · feedback (ask for a rating) · sponsor (a sponsor ad with "Corner popup" ticked) · message (your own text and link) · quote (a trading quote)
  */
-export type PopupMode = 'off' | 'feedback' | 'sponsor' | 'message';
+export type PopupMode = 'off' | 'feedback' | 'sponsor' | 'message' | 'quote';
+/** What people who already sent feedback see instead of the feedback question. */
+export type AfterFeedback = 'off' | 'sponsor' | 'message' | 'quote';
 export type PopupConfig = {
-  mode: PopupMode; delaySec: number; where: 'all' | 'public' | 'app'; snoozeDays: number;
+  mode: PopupMode; delaySec: number; where: 'all' | 'public' | 'app';
+  /** Seconds before the popup hides by itself (0 = stays until closed). */
+  autoHideSec: number;
+  afterFeedback: AfterFeedback;
+  /** One quote per line: text — author */
+  quotes: string;
+  /** Notice shown after feedback (when afterFeedback is 'message'); uses the same button, link and image. */
+  nTitle: string; nText: string;
   title: string; text: string; cta: string; link: string; image: string;
   /** Changes whenever the popup is saved, so people who closed an older popup see the new one. */
   version: number;
 };
+export const DEFAULT_QUOTES = [
+  'Plan your trade and trade your plan. — Trading proverb',
+  'Cut your losses short and let your winners run. — Trading proverb',
+  'Risk comes from not knowing what you’re doing. — Warren Buffett',
+  'The trend is your friend until the end. — Trading proverb',
+  'Protect your capital first. Profits come second. — Trading proverb',
+  'Every loss is a lesson if you write it down. — TradeLogView',
+  'Don’t trade more to win back losses. Trade better. — TradeLogView',
+].join('\n');
 export const DEFAULT_POPUP: PopupConfig = {
-  mode: 'off', delaySec: 40, where: 'all', snoozeDays: 7,
+  mode: 'off', delaySec: 40, where: 'all', autoHideSec: 20, afterFeedback: 'quote', quotes: DEFAULT_QUOTES, nTitle: '', nText: '',
   title: 'How is TradeLogView working for you?', text: 'Tell us in 10 seconds what to improve next.', cta: 'Give feedback', link: '', image: '', version: 0,
 };
 export const PLACE_INFO: Record<AdPlace, [string, string]> = {
@@ -140,13 +158,35 @@ export function parseAdCode(html: string): ParsedAdCode | null {
  * Should the corner popup show now? `closedAt` is when this person last closed or answered it (0 = never),
  * `closedVersion` the popup version they closed.
  */
-export function popupDue(p: PopupConfig, path: string, closedAt: number, closedVersion: number, now: number): boolean {
-  if (p.mode === 'off') return false;
+export function popupDue(p: PopupConfig, path: string, closed: boolean): boolean {
+  if (p.mode === 'off' || closed) return false;
   const inApp = path.startsWith('/app');
   if (path.startsWith('/app/admin') || path === '/login' || path === '/signup') return false;
   if ((p.where === 'public' && inApp) || (p.where === 'app' && !inApp)) return false;
-  if (closedAt && closedVersion === p.version && now - closedAt < Math.max(0, p.snoozeDays) * 86400000) return false;
   return true;
+}
+
+/** People who sent feedback are not asked again for this long. */
+export const FEEDBACK_QUIET_DAYS = 90;
+/** Visitors who are not logged in see a closed popup again after this long; logged-in users see it again after their next login. */
+export const ANON_CLOSE_HOURS = 24;
+export type PopClosed = { v: number; s: string; at: number };
+/**
+ * Has this person closed the current popup? `stamp` is the time of their last login (or 'anon').
+ * Closing lasts until the next login, until a newer popup is saved, or for a day when not logged in.
+ */
+export function isClosed(c: PopClosed | null, version: number, stamp: string, now: number): boolean {
+  if (!c || c.v !== version || c.s !== stamp) return false;
+  return stamp !== 'anon' || now - c.at < ANON_CLOSE_HOURS * 3600000;
+}
+/** The mode to show this person: feedback turns into the "after feedback" choice for 90 days after they sent some. */
+export function modeFor(p: PopupConfig, feedbackAt: number, now: number): PopupMode {
+  if (p.mode === 'feedback' && feedbackAt && now - feedbackAt < FEEDBACK_QUIET_DAYS * 86400000) return p.afterFeedback;
+  return p.mode;
+}
+/** "text — author" lines into quotes. */
+export function parseQuotes(s: string): { q: string; a: string }[] {
+  return (s || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const i = l.lastIndexOf(' — '); return i > 0 ? { q: l.slice(0, i).trim(), a: l.slice(i + 3).trim() } : { q: l, a: '' }; });
 }
 
 export type Feedback = { id?: string; rating: number; text: string; page: string; at: number; uid?: string; name?: string; email?: string; country?: string; device?: string };
