@@ -23,7 +23,7 @@ const Related = ({ slugs }: { slugs: string[] }) => {
   return (<aside className="seorel"><h2>Keep reading</h2><ul>{items.map(([t, h]) => <li key={h}><Link href={h}>{t} →</Link></li>)}</ul></aside>);
 };
 const Cta = () => (
-  <div className="seocta"><div><h2>Start your trading journal today</h2><p>Import your history in a minute and see where your edge is. Free for 1 month, no card needed.</p></div>
+  <div className="seocta"><div><h2>Start your trading journal today</h2><p>Import your history in a minute and see where your edge is. Free forever, no card needed.</p></div>
     <div className="seoctab"><Link className="btn pri lg" href="/signup">Start free</Link><Link className="btn lg" href="/pricing">See features</Link></div></div>
 );
 

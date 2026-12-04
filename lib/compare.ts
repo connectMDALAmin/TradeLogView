@@ -12,9 +12,9 @@ export type Tool = {
 export const TOOLS_CMP: Record<string, Tool> = {
   tradelogview: {
     id: 'tradelogview', name: 'TradeLogView', site: 'https://tradelogview.com', pricing: 'https://tradelogview.com/pricing',
-    price: 'Pro $19/mo ($15/mo yearly), or free with our partner broker', free: 'Starter free for 1 month; +1 month per referral', trial: 'No card needed',
+    price: 'Pro $19/mo ($15/mo yearly), or free with our partner broker', free: 'Starter free forever; +1 month of Pro per referral', trial: 'No card needed',
     sync: 'No — CSV and MT4/MT5 history import', replay: 'Coming soon', ai: 'Coming soon (what-if analysis today)',
-    good: ['Free to start, and Pro can stay free through the partner broker or referrals', 'Built for forex, gold and MT4/MT5 traders, including cent accounts', 'Free position size, pip value, risk-reward and profit calculators', 'Ten languages, including Bangla and Hindi'],
+    good: ['Starter is free forever, and Pro can stay free through the partner broker or referrals', 'Built for forex, gold and MT4/MT5 traders, including cent accounts', 'Free position size, pip value, risk-reward and profit calculators', 'Ten languages, including Bangla and Hindi'],
     watch: ['No direct broker sync yet: you import a CSV or MT4/MT5 history file', 'No trade replay, backtesting or AI coach yet', 'No mobile app; it works in the phone browser'],
   },
   tradezella: {
@@ -75,8 +75,8 @@ export const COMPARES: Cmp[] = [
       { h: 'If you want to start free', p: 'Tradervue has a limited free plan. TradeLogView’s Starter plan is free for a month, and Pro stays free when you trade through its partner broker or invite friends.' },
     ],
     faq: [
-      { q: 'Which trading journal is best for beginners?', a: 'One you will actually use every day. Start with a free option such as Tradervue’s free plan or TradeLogView’s free month, log every trade for a few weeks, then decide whether you need replay or AI.' },
-      { q: 'Is there a free trading journal?', a: 'Yes. Tradervue has a limited free plan, and TradeLogView is free for the first month with more free months through referrals or its partner broker. A spreadsheet also works, but you lose the automatic statistics.' },
+      { q: 'Which trading journal is best for beginners?', a: 'One you will actually use every day. Start with a free option such as Tradervue’s free plan or TradeLogView’s free-forever Starter plan, log every trade for a few weeks, then decide whether you need replay or AI.' },
+      { q: 'Is there a free trading journal?', a: 'Yes. Tradervue has a limited free plan, and TradeLogView’s Starter plan is free forever, with Pro free through referrals or its partner broker. A spreadsheet also works, but you lose the automatic statistics.' },
       { q: 'Do I need broker auto-sync?', a: 'It saves time if you trade every day. If you trade a few times a week, importing a CSV or MT4/MT5 history file once a week works just as well.' },
     ],
     sources: [SRC.tradezella, SRC.tradervue, SRC.edgewonk, SRC.tradersync, SRC.tradelogview], related: ['tradezella-alternative', 'how-to-keep-a-trading-journal', 'profit-factor-explained'],

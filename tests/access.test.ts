@@ -8,9 +8,12 @@ import { DAY } from '../lib/format';
 const now = Date.now();
 const P = (sub: any, extra: any = {}): any => ({ uid: 'u', name: 'A', email: 'a@x', role: 'user', accounts: [], sub, ...extra });
 
-test('no profile and ended plans have no access', () => {
+test('no profile has no access; an ended plan falls back to Starter (free forever)', () => {
   assert.equal(access(null).active, false);
-  assert.equal(access(P({ plan: 'pro', via: 'paid', startMs: 0, endMs: now - DAY })).active, false);
+  const a = access(P({ plan: 'pro', via: 'paid', startMs: 0, endMs: now - DAY }));
+  assert.equal(a.active, true); assert.equal(a.plan, 'free'); assert.equal(a.via, 'free');
+  const t = access(P({ plan: 'free', via: 'trial', startMs: 0, endMs: now - 90 * DAY }));
+  assert.equal(t.plan, 'free'); assert.equal(t.left, Infinity);
 });
 
 test('admin always has Ultra', () => {
@@ -58,20 +61,19 @@ test('referral days come from site settings (default 30) and fill the texts', ()
   assert.ok(fillRef(old.cms.announcement.text, old).includes('1 month'));
 });
 
-test('Starter: old Free/7-day plan is renamed, and running trials get the longer length', () => {
-  const oldFree = { ...DEFAULT_CONFIG.plans[0], name: 'Free', tag: '7-day trial', trialDays: 7 };
+test('Starter: old trial configs move to free forever; an admin trial length still works', () => {
+  const oldFree = { ...DEFAULT_CONFIG.plans[0], name: 'Free', tag: '7-day trial', trialDays: 7, accounts: 1, ai: 20, extra: 'CSV import and every report' };
   const cfg = mergeConfig({ plans: [oldFree, ...DEFAULT_CONFIG.plans.slice(1)] } as any);
-  assert.equal(cfg.plans[0].name, 'Starter'); assert.equal(cfg.plans[0].tag, '1 month free'); assert.equal(cfg.plans[0].trialDays, 30);
-  // An admin-chosen value is left alone
+  assert.equal(cfg.plans[0].name, 'Starter'); assert.equal(cfg.plans[0].tag, 'Free forever'); assert.equal(cfg.plans[0].trialDays, 0); assert.equal(cfg.plans[0].accounts, 2);
+  const month = mergeConfig({ plans: [{ ...oldFree, name: 'Starter', tag: '1 month free', trialDays: 30 }, ...DEFAULT_CONFIG.plans.slice(1)] } as any);
+  assert.equal(month.plans[0].trialDays, 0);
+  // An admin-chosen trial is left alone, and then plans end as before
   const custom = mergeConfig({ plans: [{ ...oldFree, name: 'Basic', tag: 'Try it', trialDays: 14 }, ...DEFAULT_CONFIG.plans.slice(1)] } as any);
   assert.equal(custom.plans[0].name, 'Basic'); assert.equal(custom.plans[0].trialDays, 14);
-  // A trial that started 10 days ago with the old 7-day end is still active under the 30-day rule
-  mergeConfig(null);
   const start = Date.now() - 10 * 86400000;
   const p = { uid: 'u', name: 'A', email: 'a@x.com', role: 'user', accounts: [], sub: { plan: 'free', via: 'trial', startMs: start, endMs: start + 7 * 86400000, lots: 0 } } as any;
-  const a = access(p);
-  assert.equal(a.active, true); assert.ok(a.left > 19 && a.left < 21);
-  // Paid plans are not stretched
-  const paid = access({ ...p, sub: { ...p.sub, plan: 'pro', via: 'paid' } });
-  assert.equal(paid.active, false);
+  assert.equal(access(p).active, true); assert.ok(access(p).left > 3 && access(p).left < 5);
+  assert.equal(access({ ...p, sub: { ...p.sub, plan: 'pro', via: 'paid' } }).active, false);
+  mergeConfig(null);
+  assert.equal(access(p).via, 'free');
 });

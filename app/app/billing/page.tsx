@@ -19,7 +19,7 @@ export default function Billing() {
   useEffect(() => { load(); }, [profile?.uid]); // eslint-disable-line
   if (!profile) return null;
   if (profile.role === 'admin') return <div className="card"><p style={{ margin: 0 }}>Admins have full access. Manage plans, payments and IB members in the <Link href="/app/admin">Admin panel</Link>.</p></div>;
-  const a = access(profile), s = profile.sub, p = config.plans.find((x) => x.id === s.plan) || config.plans[0], tot = Math.max(1, (s.endMs - s.startMs) / DAY);
+  const a = access(profile), s = profile.sub, p = config.plans.find((x) => x.id === (a.via === 'free' ? 'free' : s.plan)) || config.plans[0], tot = Math.max(1, (s.endMs - s.startMs) / DAY);
   const pn = (id: string) => (config.plans.find((x) => x.id === id) || { name: id }).name;
   const need = p.ibLots || 0, f = need ? Math.min(1, (s.lots || 0) / need) : 1;
   const est = trades.filter((x) => x.unit === 'lots' && new Date(x.closeTime).getTime() >= s.startMs).reduce((n, x) => n + x.qty, 0);
@@ -29,6 +29,8 @@ export default function Billing() {
       {!a.active ? <div className="card lockhero"><span className="tag bad">{s.via === 'trial' ? 'Trial ended' : 'Access ended'}</span>
         <h2 style={{ margin: '10px 0 6px' }}>{s.via === 'trial' ? 'Your free trial has ended' : `Your ${p.name} access ended on ${fdate(s.endMs)}`}</h2>
         <p className="mute" style={{ margin: 0 }}>Your trades and notes are safe. Choose how to continue below: pay for a plan, or get it free by trading through our IB partner.</p></div>
+        : a.via === 'free' ? <div className="card"><h3>{t('Your access')}<span className="tag ok">{p.name} · Free forever</span></h3>
+          <p className="mute" style={{ margin: 0 }}>Your {p.name} plan is free with no time limit. Upgrade to Pro for more trading accounts, higher limits and no ads. Pay below, or get it free by trading through our partner broker or inviting friends.</p></div>
         : <div className="card"><h3>{t('Your access')}<span className="tag ok">{p.name} · {VIA[s.via] || s.via}</span></h3>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}><b style={{ font: '700 36px var(--font-tight),Inter,sans-serif' }}>{Math.ceil(a.left)}</b><span className="mute">day{Math.ceil(a.left) === 1 ? '' : 's'} left · until {fdate(s.endMs)}</span></div>
           <div className="bar"><i style={{ width: Math.max(3, Math.min(100, (a.left / tot) * 100)) + '%' }} /></div>

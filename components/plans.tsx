@@ -27,7 +27,7 @@ export function PlanCards({ ctx, onDone }: { ctx: 'home' | 'billing'; onDone?: (
     let btn;
     const free = !!(p.m && p.ibLots > 0); // free through the partner broker, or paid
     if (ctx === 'home') btn = p.m ? <Link className={'btn ' + (p.popular ? 'pri' : '')} href="/signup">{t(free ? `Get ${p.name} free` : 'Get ' + p.name)}</Link> : <Link className="btn" href="/signup">{t('Start free')}</Link>;
-    else if (!p.m) btn = <button className="btn" disabled>{a && a.via === 'trial' && a.active ? `Trial active · ${Math.ceil(a.left)} days left` : 'Trial used'}</button>;
+    else if (!p.m) btn = <button className="btn" disabled>{a && a.via === 'trial' && a.active ? `Trial active · ${Math.ceil(a.left)} days left` : a && a.plan === 'free' ? 'Your current plan' : p.trialDays ? 'Trial used' : 'Free forever'}</button>;
     else btn = (<div className="btn2">
       {p.ibLots > 0 && <button className={'btn ' + (p.popular ? 'pri' : '')} onClick={() => setIbP(p)}>{cur && a!.via === 'ib' ? 'IB partner details' : t('Get it free via partner broker')}</button>}
       <button className={'btn ' + (p.popular && !p.ibLots ? 'pri' : '')} onClick={() => setPayP(p)}>{cur && a!.via === 'paid' ? 'Extend with payment' : t('Pay for ' + p.name)}</button>
@@ -44,7 +44,7 @@ export function PlanCards({ ctx, onDone }: { ctx: 'home' | 'billing'; onDone?: (
             : <><div className="pr">$0</div><span className="chipv">{t('No card needed')}</span></>}</div>
         </div>
         {free && <div className="ibline"><Ico k="sync" /><span><b>{t('How it is free')}</b><br /><span className="mute small">Open your trading account under our partner code and trade {p.ibLots}+ lots every {ibd} days.</span><br /><span className="mute small">Or pay ${price}/mo{cyc === 'annual' ? ` ($${(p.a * 12).toLocaleString()} billed yearly)` : ''}.</span></span></div>}
-        {!p.m && config.ref.rewardDays > 0 && <div className="ibline"><Ico k="gift" /><span><b>{t('Want more free time?')}</b><br /><span className="mute small">Invite a friend: you both get +{daysText(config.ref.rewardDays)} of Pro.</span></span></div>}
+        {!p.m && config.ref.rewardDays > 0 && <div className="ibline"><Ico k="gift" /><span><b>{t('Want Pro for free?')}</b><br /><span className="mute small">Invite a friend: you both get +{daysText(config.ref.rewardDays)} of Pro.</span></span></div>}
         <div style={{ marginTop: 14 }}>{btn}</div>
         {!pl && <FList ls={lines} />}
         {ex.length > 0 && <div className="excl"><b>Everything in {pn}, plus</b><FList ls={ex} /></div>}

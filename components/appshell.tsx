@@ -47,7 +47,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (!demo && !verifiedNow && needsVerify(user, profile)) return <VerifyEmail user={user!} onVerified={() => setVerifiedNow(true)} onLogout={async () => { await logout(); router.push('/signup'); }} />;
 
   const plan = planOf(config, profile);
-  const label = isAdmin ? 'Admin' : a.active ? `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left` : 'Access ended';
+  const label = isAdmin ? 'Admin' : a.active ? (a.via === 'free' ? `${plan.name} · Free forever` : `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left`) : 'Access ended';
   const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={g(n[1])} data-tour={n[0]}><Ico k={n[2]} /><span className="lbl">{g(n[1])}</span>{n[0] === '/app/referrals' && <i className="badge newb">+{config.ref.rewardDays}d</i>}{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
   const li = imports.find((x) => !x.undone);
   const notice = (() => {

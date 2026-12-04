@@ -1,6 +1,6 @@
 // Legal texts. Bump TERMS_VERSION whenever the Terms or Privacy Policy change in a material way.
 export const TERMS_VERSION = '2026-12-03';
-export const LEGAL_UPDATED = 'December 3, 2026';
+export const LEGAL_UPDATED = 'December 4, 2026';
 
 export type Section = { h: string; p: string[] };
 type Ctx = { site: string; owner: string; email: string };
@@ -28,7 +28,7 @@ export const terms = ({ site, owner, email }: Ctx): Section[] => [
     'We will never ask for your broker or trading-platform password. Never share it with anyone claiming to be us.',
   ] },
   { h: '6. Plans, payments and IB partner access', p: [
-    'New accounts may receive a free trial. After it ends, paid features require a paid plan or qualifying IB partner access. Features, limits and prices are shown on the Pricing page and may change; changes do not affect a period you have already paid for.',
+    'The Starter plan is free with no time limit, within the limits shown on the Pricing page. Other features require a paid plan, qualifying IB partner access or a referral reward. When one of these ends, your account returns to Starter. Features, limits and prices are shown on the Pricing page and may change; changes do not affect a period you have already paid for.',
     'Payments are made manually (for example USDT on the ERC20 network, bKash or Nagad) and are activated after we confirm them. You are responsible for sending the correct amount, on the correct network, to the address or number shown. Payments sent to a wrong address, wrong network or wrong amount may be lost and cannot be recovered by us.',
     "Payments are non-refundable except where the law requires otherwise or we decide otherwise at our discretion, for example for a duplicate payment that we can verify.",
     "IB partner access is granted while your trading account is registered under our partner code and meets the lot target for each cycle, as shown in the broker's IB report. We may refuse, end or adjust IB access if eligibility cannot be verified, if the broker changes or ends its programme, or in case of abuse (such as wash trading or volume made only to qualify).",

@@ -15,7 +15,7 @@ export const orgLd = {
 export const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND, url: SITE_URL, inLanguage: 'en' };
 export const appLd = {
   '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: BRAND, url: SITE_URL, applicationCategory: 'FinanceApplication', operatingSystem: 'Web, Android, iOS (browser)',
-  description: DEFAULT_DESC, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', description: 'Starter is free for 1 month; Pro and Ultra are free with our partner broker' },
+  description: DEFAULT_DESC, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', description: 'Starter is free forever; Pro and Ultra are free with our partner broker' },
 };
 export const faqLd = (items: { q: string; a: string }[]) => ({
   '@context': 'https://schema.org', '@type': 'FAQPage',

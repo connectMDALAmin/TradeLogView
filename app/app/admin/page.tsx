@@ -75,7 +75,7 @@ export default function Admin() {
   const kp: [string, number | string, string, MemFilter | 'req'][] = [
     ['Users', users.length, `${mem.filter((x) => x.a.active).length} with access`, 'all'], ['Active Pro', mem.filter((x) => x.a.active && x.a.plan === 'pro').length, 'Paid, IB or admin', 'pro'],
     ['Active Ultra', mem.filter((x) => x.a.active && x.a.plan === 'ultra').length, 'Paid, IB or admin', 'ultra'], ['IB members', mem.filter((x) => x.a.active && x.a.via === 'ib').length, 'Through the partner', 'ib'],
-    ['Trials', mem.filter((x) => x.a.active && x.a.via === 'trial').length, mem.filter((x) => !x.a.active).length + ' ended', 'trial'], ['Pending', pend.length, 'Waiting for you', 'req'],
+    ['Starter', mem.filter((x) => x.a.active && x.a.plan === 'free').length, 'Free forever', 'trial'], ['Pending', pend.length, 'Waiting for you', 'req'],
   ];
   const openKpi = (f: MemFilter | 'req') => { if (f === 'req') setTab('req'); else { setMemFilter(f); setTab('members'); } };
   const kpOn = (f: MemFilter | 'req') => (f === 'req' ? tab === 'req' : tab === 'members' && memFilter === f);
@@ -113,14 +113,14 @@ export default function Admin() {
 const saveCfg = (c: SiteConfig) => setDoc(doc(db, 'config', 'site'), clean(c));
 
 type MemFilter = 'all' | 'pro' | 'ultra' | 'ib' | 'trial' | 'ended' | 'admin' | 'blocked';
-const MF: [MemFilter, string][] = [['all', 'All'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['ib', 'IB partner'], ['trial', 'Trial'], ['ended', 'Ended'], ['admin', 'Admins'], ['blocked', 'Suspended']];
+const MF: [MemFilter, string][] = [['all', 'All'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['ib', 'IB partner'], ['trial', 'Starter'], ['ended', 'Ended'], ['admin', 'Admins'], ['blocked', 'Suspended']];
 const memMatch = (u: Profile, f: MemFilter) => {
   const a = access(u), isAdmin = u.role === 'admin';
   switch (f) {
     case 'pro': return !isAdmin && a.active && a.plan === 'pro';
     case 'ultra': return !isAdmin && a.active && a.plan === 'ultra';
     case 'ib': return !isAdmin && a.active && a.via === 'ib';
-    case 'trial': return !isAdmin && a.active && a.via === 'trial';
+    case 'trial': return !isAdmin && a.active && a.plan === 'free';
     case 'ended': return !isAdmin && !a.active;
     case 'admin': return isAdmin;
     case 'blocked': return !!u.blocked;
@@ -207,8 +207,8 @@ function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: 
         <div className="macc">
           {isAdmin ? <><span className="pp admin">Full access</span><span className="mute small">Admin account</span></> : <>
             <div><span className={'pp ' + (a.active ? a.plan : 'ended')}>{a.active ? planName(a.plan) : 'Ended'}</span> <span className="mute small">{VIA[a.via] || a.via}{ib && s.broker ? ` · ${s.broker} ${s.acct || ''}` : ''}</span></div>
-            <div className="mute small">{a.active ? <>Until {fdate(a.endMs)} · <b style={{ color: 'var(--ink)' }}>{Math.ceil(a.left)} days left</b></> : <>Ended {fdate(s.endMs)}</>}</div>
-            {a.active && <div className="mbarline"><i style={{ width: pctLeft + '%' }} className={a.left <= 3 ? 'low' : ''} /></div>}
+            <div className="mute small">{a.via === 'free' ? <>No end date</> : a.active ? <>Until {fdate(a.endMs)} · <b style={{ color: 'var(--ink)' }}>{Math.ceil(a.left)} days left</b></> : <>Ended {fdate(s.endMs)}</>}</div>
+            {a.active && a.via !== 'free' && <div className="mbarline"><i style={{ width: pctLeft + '%' }} className={a.left <= 3 ? 'low' : ''} /></div>}
             {ib && <form className="mlots" onSubmit={(e) => { e.preventDefault(); const v = +(lots[u.uid] ?? s.lots ?? 0); onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { 'sub.lots': v }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'lots', plan: s.plan, via: 'ib', days: v, by: meName, at: Date.now() }); }, 'Lots saved'); }}>
               <span className="mute small">Lots</span><input className="tiny" type="number" step="0.01" min="0" value={lots[u.uid] ?? String(s.lots || 0)} onChange={(e) => setLots({ ...lots, [u.uid]: e.target.value })} aria-label="Lots this cycle" /><span className="mute small">/ {n}</span><button className="btn sm">Save</button><span className={'tag ' + (ok ? 'ok' : 'bad')}>{ok ? 'On target' : 'Below target'}</span></form>}
           </>}

@@ -36,8 +36,8 @@ export const ERC20_ADDR = '0xd03909B55Cb2d3eD64D1A92F861888234e3213a3';
 
 export const DEFAULT_CONFIG: SiteConfig = {
   plans: [
-    { id: 'free', name: 'Starter', tag: '1 month free', m: 0, a: 0, trialDays: 30, ibLots: 0, accounts: 1, ai: 20, strategies: 2, sessions: 3, runs: 0, invites: 0, seconds: false, replay: false, priority: false, popular: false, hidden: false, extra: 'CSV import and every report' },
-    { id: 'pro', name: 'Pro', tag: 'for all traders', m: 19, a: 15, trialDays: 0, ibLots: 5, accounts: 50, ai: 1500, strategies: -1, sessions: -1, runs: 10, invites: 5, seconds: true, replay: true, priority: false, popular: true, hidden: false, extra: 'AI agents\nAutomated journaling and trade analysis' },
+    { id: 'free', name: 'Starter', tag: 'Free forever', m: 0, a: 0, trialDays: 0, ibLots: 0, accounts: 2, ai: 5, strategies: 2, sessions: 3, runs: 0, invites: 0, seconds: false, replay: false, priority: false, popular: false, hidden: false, extra: 'Unlimited trades\nCSV and MT4/MT5 import\nEvery report, calendar and share cards' },
+    { id: 'pro', name: 'Pro', tag: 'for serious traders', m: 19, a: 15, trialDays: 0, ibLots: 5, accounts: 50, ai: 1500, strategies: -1, sessions: -1, runs: 10, invites: 5, seconds: true, replay: true, priority: false, popular: true, hidden: false, extra: 'AI agents\nAutomated journaling and trade analysis\nNo ads' },
     { id: 'ultra', name: 'Ultra', tag: 'for power users', m: 49, a: 37, trialDays: 0, ibLots: 20, accounts: -1, ai: 3000, strategies: -1, sessions: -1, runs: 100, invites: -1, seconds: true, replay: true, priority: true, popular: false, hidden: false, extra: '' },
   ],
   pay: {
@@ -54,7 +54,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
   cms: {
     siteName: 'TradeLogView',
     announcement: { on: true, text: '🎁 Refer & earn: invite a friend — they get {invite} of Pro free, you get +{reward} for every friend who joins.' },
-    hero: { title: 'Track all your trades. Find your edge.', sub: 'Import your trades from any broker CSV, see exactly where your edge is, and fix what’s costing you money. Start free for 1 month. Built by the trading community.', cta: 'Start free', cta2: 'Try the live demo' },
+    hero: { title: 'Track all your trades. Find your edge.', sub: 'Import your trades from any broker CSV, see exactly where your edge is, and fix what’s costing you money. Free forever, no card needed. Built by the trading community.', cta: 'Start free', cta2: 'Try the live demo' },
     footer: 'TradeLogView is a community-built trading journal. Not financial advice.',
     faq: [
       { q: 'What is a trading journal?', a: 'A record of every trade with the reasons, results and lessons, so you can see which habits make you money and which cost you.' },
@@ -81,23 +81,36 @@ const OLD: Record<string, string> = {
   'Early access: CSV import is live. Broker sync and AI trade review are on the roadmap.': DEFAULT_CONFIG.cms.announcement.text,
 };
 function migrateCms(c: SiteConfig['cms']): SiteConfig['cms'] {
-  const hero = { ...c.hero, title: OLD[c.hero.title] || c.hero.title, sub: c.hero.sub.replace(/\s*Free to self-host\.?/i, ' Free to use, built by the trading community.').replace(/\s*Free to use, built by the trading community\./i, ' Start free for 1 month. Built by the trading community.').replace(/\s*Start with a 7-day free trial\./i, ' Start free for 1 month.'), cta: c.hero.cta === 'Start free trial' ? 'Start free' : c.hero.cta };
+  const hero = { ...c.hero, title: OLD[c.hero.title] || c.hero.title, sub: c.hero.sub.replace(/\s*Free to self-host\.?/i, ' Free to use, built by the trading community.').replace(/\s*Free to use, built by the trading community\./i, ' Start free for 1 month. Built by the trading community.').replace(/\s*Start with a 7-day free trial\./i, ' Start free for 1 month.').replace(/\s*Start free for 1 month\./i, ' Free forever, no card needed.'), cta: c.hero.cta === 'Start free trial' ? 'Start free' : c.hero.cta };
   return { ...c, announcement: { ...c.announcement, text: OLD[c.announcement.text] || c.announcement.text }, dev: { ...c.dev, email: CONTACT_EMAIL }, hero, footer: OLD[c.footer] || c.footer, faq: c.faq.map((f) => ({ ...f, a: f.a.replace(/Free to self-host\.?/i, '').trim() })) };
 }
 
 /** The free plan was renamed (Free, 7-day trial -> Starter, 1 month). Only untouched old defaults are changed. */
 function migratePlans(ps: Plan[]): Plan[] {
-  return ps.map((p) => p.id !== 'free' ? p : { ...p, name: p.name === 'Free' ? 'Starter' : p.name, ...(p.tag === '7-day trial' ? { tag: '1 month free', trialDays: p.trialDays === 7 ? 30 : p.trialDays } : {}) });
+  const D = (id: string) => DEFAULT_CONFIG.plans.find((x) => x.id === id) as Plan;
+  return ps.map((p) => {
+    if (p.id === 'free') {
+      const q = { ...p, name: p.name === 'Free' ? 'Starter' : p.name };
+      // Starter became free forever (Dec 2026). Saved configs that still have the old trial defaults move to the new Starter.
+      if (q.tag === '7-day trial' || q.tag === '1 month free') return { ...q, tag: D('free').tag, trialDays: 0, accounts: Math.max(q.accounts, D('free').accounts), ai: D('free').ai, extra: q.extra === 'CSV import and every report' ? D('free').extra : q.extra };
+      return q;
+    }
+    if (p.id === 'pro' && p.extra === 'AI agents\nAutomated journaling and trade analysis') return { ...p, tag: p.tag === 'for all traders' ? D('pro').tag : p.tag, extra: D('pro').extra };
+    return p;
+  });
 }
 
 /** Free-trial length from the live config. Trials already running get the longer length when it grows. */
 let TRIAL_DAYS = 30;
+/** Starter is free forever when its trial length is 0 (Admin → Plans can still set a trial length). */
+let FREE_FOREVER = true;
+const setFree = (cfg: SiteConfig) => { const f = cfg.plans.find((p) => p.id === 'free'); FREE_FOREVER = !f || !f.trialDays; };
 export const trialDaysOf = (cfg: SiteConfig) => (cfg.plans.find((p) => p.id === 'free') || ({} as Plan)).trialDays || 30;
 
 export function mergeConfig(c: Partial<SiteConfig> | null | undefined): SiteConfig {
   const d = DEFAULT_CONFIG;
-  if (!c) { TRIAL_DAYS = trialDaysOf(d); return d; }
-  const out = mergeRaw(c, d); TRIAL_DAYS = trialDaysOf(out); return out;
+  if (!c) { TRIAL_DAYS = trialDaysOf(d); setFree(d); return d; }
+  const out = mergeRaw(c, d); TRIAL_DAYS = trialDaysOf(out); setFree(out); return out;
 }
 function mergeRaw(c: Partial<SiteConfig>, d: SiteConfig): SiteConfig {
   return {
@@ -112,7 +125,7 @@ function mergeRaw(c: Partial<SiteConfig>, d: SiteConfig): SiteConfig {
 }
 
 export const lim = (v: number) => (v < 0 ? Infinity : v);
-export const VIA: Record<string, string> = { trial: 'Free trial', paid: 'Paid', ib: 'IB partner', admin: 'Set by admin', referral: 'Referral reward', invite: 'Invite bonus' };
+export const VIA: Record<string, string> = { trial: 'Free trial', paid: 'Paid', ib: 'IB partner', admin: 'Set by admin', referral: 'Referral reward', invite: 'Invite bonus', free: 'Free forever' };
 
 export function access(p: Profile | null) {
   if (!p) return { active: false, plan: 'free', via: 'trial', left: 0, endMs: 0 };
@@ -125,6 +138,8 @@ export function access(p: Profile | null) {
   // A free trial runs for the current trial length from its start, so lengthening the trial also helps people already on it.
   const end = s.via === 'trial' && s.plan === 'free' && s.startMs ? Math.max(s.endMs, s.startMs + TRIAL_DAYS * DAY) : s.endMs;
   const left = (end - now) / DAY;
+  // Starter is free forever: a free trial, or any plan that has ended, falls back to Starter instead of locking the app.
+  if (FREE_FOREVER && (s.plan === 'free' || left <= 0)) return { active: true, plan: 'free', via: 'free', left: Infinity, endMs: 0 };
   return { active: left > 0, plan: s.plan, via: s.via === 'trial' && s.plan === 'pro' ? 'invite' : s.via, left, endMs: end };
 }
 export function planOf(cfg: SiteConfig, p: Profile | null) {
@@ -133,7 +148,7 @@ export function planOf(cfg: SiteConfig, p: Profile | null) {
 }
 export function planLines(p: Plan) {
   const L: string[] = [];
-  if (p.trialDays && !p.m) L.push(`Free for ${daysText(p.trialDays)}, no card needed`);
+  if (!p.m) L.push(p.trialDays ? `Free for ${daysText(p.trialDays)}, no card needed` : 'Free forever, no card needed');
   L.push(p.accounts < 0 ? 'Track unlimited active accounts' : p.accounts === 1 ? 'Track 1 active account' : `Track up to ${p.accounts} active accounts`);
   L.push(`${(+p.ai).toLocaleString()} AI credits / month`);
   (p.extra || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => L.push(s));

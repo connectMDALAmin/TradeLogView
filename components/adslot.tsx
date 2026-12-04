@@ -17,11 +17,11 @@ type House = { k: string; h: string; p: string; cta: string; href: string };
 const HOUSE: Record<AdPlace, House[]> = {
   guide: [
     { k: 'Free tool', h: 'Size every trade in seconds', p: 'Our free position size calculator turns your risk % and stop loss into the right lot size.', cta: 'Open the calculator', href: '/tools/position-size-calculator' },
-    { k: 'TradeLogView', h: 'Put this guide into practice', p: 'Import your MT4/MT5 or broker history and see your win rate, profit factor and R-multiples. Free for 1 month.', cta: 'Start free', href: '/signup' },
+    { k: 'TradeLogView', h: 'Put this guide into practice', p: 'Import your MT4/MT5 or broker history and see your win rate, profit factor and R-multiples. Free forever.', cta: 'Start free', href: '/signup' },
     { k: 'Free tool', h: 'Is your setup worth taking?', p: 'Check the risk-reward and the win rate you need to break even before you enter.', cta: 'Risk-reward calculator', href: '/tools/risk-reward-calculator' },
   ],
   tool: [
-    { k: 'TradeLogView', h: 'Planned 1% risk. Did you stick to it?', p: 'Journal every trade and compare planned risk with what really happened. Free for 1 month, no card.', cta: 'Start your journal', href: '/signup' },
+    { k: 'TradeLogView', h: 'Planned 1% risk. Did you stick to it?', p: 'Journal every trade and compare planned risk with what really happened. Free forever, no card.', cta: 'Start your journal', href: '/signup' },
     { k: 'Refer & earn', h: 'Invite a friend, both get a free month', p: 'Every friend who starts journaling gives you both an extra month of Pro.', cta: 'See how it works', href: '/pricing' },
   ],
   app: [
