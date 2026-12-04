@@ -68,3 +68,24 @@ test('compound and recovery', () => {
   assert.ok(Math.abs(recoveryPeriods(50, 10) - 7.27) < 0.01);
   assert.ok(Math.abs(streakDrawdown(2, 10) - 18.29) < 0.01);
 });
+
+import { riskOfRuin, fibLevels, pivots } from '../lib/calc';
+test('risk of ruin: edges and sanity', () => {
+  const sure = riskOfRuin(0, 2, 10, 50, 100)!; assert.equal(sure.ruin, 1);
+  const safe = riskOfRuin(100, 2, 10, 50, 100)!; assert.equal(safe.ruin, 0);
+  const a = riskOfRuin(50, 2, 1, 30, 200)!, b = riskOfRuin(50, 2, 5, 30, 200)!;
+  assert.ok(a.ruin < b.ruin, 'more risk, more ruin'); assert.ok(Math.abs(a.breakevenWr - 1 / 3) < 1e-9); assert.equal(a.expectancyR, 0.5);
+  assert.equal(riskOfRuin(50, 2, 1, 30, 200)!.ruin, a.ruin, 'deterministic');
+  assert.equal(riskOfRuin(50, 0, 1, 30, 200), null);
+});
+test('fibonacci and pivots', () => {
+  const f = fibLevels(100, 200)!;
+  assert.equal(f.retrace.find((x) => x.ratio === 0.618)!.price.toFixed(1), '138.2');
+  assert.equal(f.retrace.find((x) => x.ratio === 0.5)!.price, 150);
+  assert.equal(f.extend.find((x) => x.ratio === 1.618)!.price.toFixed(1), '261.8');
+  const dn = fibLevels(200, 100)!; assert.equal(dn.retrace.find((x) => x.ratio === 0.382)!.price.toFixed(1), '138.2');
+  const p = pivots(110, 90, 100)!;
+  const cl = Object.fromEntries(p[0].levels); assert.equal(cl.Pivot, 100); assert.equal(cl.R1, 110); assert.equal(cl.S1, 90); assert.equal(cl.R2, 120);
+  const cam = Object.fromEntries(p[2].levels); assert.ok(Math.abs(cam.R3 - 105.5) < 1e-9);
+  assert.equal(pivots(90, 110, 100), null);
+});

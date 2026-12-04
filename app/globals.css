@@ -1083,3 +1083,6 @@ td[data-l="IB lots"] input{width:70px!important}
 .reshub a{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent);text-underline-offset:3px;font-size:14.5px}
 .reshub a:hover{color:var(--brand2)}
 @media(max-width:820px){.reshub{grid-template-columns:1fr}}
+.pivgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.pivgrid .cmpwrap{margin:0}.pivgrid .cmp{min-width:0}
+.cmp tr.pivrow td{background:color-mix(in srgb,var(--brand2) 10%,transparent)}

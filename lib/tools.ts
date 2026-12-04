@@ -1,6 +1,6 @@
 // Free trading calculators (/tools). Page text lives here; the math is in lib/calc.ts.
 
-export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown';
+export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown' | 'ruin' | 'fib' | 'pivot';
 export type Tool = {
   slug: string; kind: ToolKind; short: string; title: string; desc: string; h1: string; intro: string;
   steps: [string, string][]; sections: { h: string; p: string[]; formula?: string }[];
@@ -195,6 +195,75 @@ export const TOOLS: Tool[] = [
       { q: 'Should I increase risk to recover faster?', a: 'Usually not. Bigger risk after losses is how a drawdown turns into a blown account. Keep risk the same or lower it until you are back near your peak.' },
     ],
     related: ['compounding-calculator', 'prop-firm-challenge-tracker', 'r-multiple-explained'],
+  },
+  {
+    slug: 'risk-of-ruin-calculator', kind: 'ruin', short: 'Risk of ruin',
+    title: 'Risk of Ruin Calculator for Traders – Chance of Blowing Your Account',
+    desc: 'Free risk of ruin calculator. Enter win rate, reward-to-risk and risk per trade to see the chance of hitting a big drawdown, your breakeven win rate and expectancy.',
+    h1: 'Risk of ruin calculator',
+    intro: 'How likely is your strategy to lose half the account, or fail a prop firm challenge, before it works out? Enter your win rate, average win compared with average loss, and risk per trade. The calculator runs thousands of simulated trade sequences and counts how many hit your ruin level.',
+    steps: [
+      ['Enter your edge', 'Your win rate and how big your average winner is compared with your average loser (the R ratio). Take both from your journal.'],
+      ['Set your risk and your ruin level', 'Risk per trade as a % of the balance, and the drawdown you could not recover from, for example 50%, or 10% in a prop challenge.'],
+      ['Read the result', 'The share of simulations that hit ruin, plus the breakeven win rate, expectancy and the longest losing streak seen.'],
+    ],
+    sections: [
+      { h: 'How it is calculated', p: ['Each simulated trade wins with your win rate. A win adds risk × R to the balance; a loss takes away risk. Because risk is a % of the current balance, positions shrink after losses and grow after wins, as they do when you size by percentage. The calculator runs 4,000 sequences of your chosen length and reports how many touched the ruin level at any point.'], formula: 'Breakeven win rate = 1 ÷ (1 + R)\nExpectancy per trade = Win rate × R − (1 − Win rate)' },
+      { h: 'Example', p: ['A 45% win rate with winners 1.5 times the size of losers has a breakeven win rate of 40% and an expectancy of +0.125R per trade: a small edge. Over 500 trades at 2% risk per trade, about 0.5% of simulations hit a 50% drawdown. At 5% risk it is about 18%. The edge did not change; only the position size did.'] },
+      { h: 'What to do with the number', p: ['If the risk of ruin is more than a few percent, lower your risk per trade before changing anything else; it is the one input you fully control. Then improve the edge: cut the setups your journal shows are losing, and let winners reach their targets.', 'Simulations assume each trade is independent and your win rate stays the same. Real results vary more, so treat the output as a guide, not a guarantee.'] },
+    ],
+    faq: [
+      { q: 'What is a good risk of ruin?', a: 'As close to zero as you can get. Many traders aim for under 1% chance of a 50% drawdown. For a prop firm challenge, set the ruin level to the firm’s max loss.' },
+      { q: 'Why does risk per trade matter so much?', a: 'Losses compound. At 2% risk, ten losses in a row cost about 18%; at 5% they cost about 40%, which needs a 67% gain to recover. Smaller risk keeps a bad streak survivable.' },
+      { q: 'Where do I get my win rate and R ratio?', a: 'From your trading journal, over at least 30–50 trades. TradeLogView shows both on the dashboard: win rate and average win ÷ average loss.' },
+    ],
+    related: ['drawdown-recovery-calculator', 'position-size-calculator', 'r-multiple-explained'],
+  },
+  {
+    slug: 'fibonacci-calculator', kind: 'fib', short: 'Fibonacci',
+    title: 'Fibonacci Retracement Calculator – Levels for Forex, Gold & Stocks',
+    desc: 'Free Fibonacci calculator. Enter a swing high and low to get the 23.6%, 38.2%, 50%, 61.8% and 78.6% retracements and 127.2%–261.8% extensions.',
+    h1: 'Fibonacci retracement calculator',
+    intro: 'Enter where a price swing started and where it ended. The calculator gives the standard Fibonacci retracement levels, where pullbacks often pause, and the extension levels traders use as profit targets.',
+    steps: [
+      ['Find a clear swing', 'For an up move, the swing low and then the swing high. For a down move, the high and then the low.'],
+      ['Enter start and end', 'Type the start price first and the end price second. The direction is worked out for you.'],
+      ['Use the levels', 'Retracements show where a pullback might stop; extensions show where the next leg might reach.'],
+    ],
+    sections: [
+      { h: 'How the levels are calculated', p: ['Each retracement is the end of the swing minus a fraction of the swing. Extensions project the swing beyond its end.'], formula: 'Retracement = End − (End − Start) × ratio\nExtension = Start + (End − Start) × ratio' },
+      { h: 'Example', p: ['EURUSD rises from 1.0800 to 1.1000, a 200-pip swing. The 38.2% retracement is 1.0924, 50% is 1.0900 and 61.8% is 1.0876. The 161.8% extension, a common target for the next leg up, is 1.1124.'] },
+      { h: 'Using Fibonacci levels well', p: ['Levels work best where they line up with something else: a previous support or resistance, a round number or a moving average. On their own they are areas to watch, not signals.', 'Tag your Fibonacci setups in your journal. After 30 or more trades you will know whether 50% or 61.8% pullbacks actually work for you.'] },
+    ],
+    faq: [
+      { q: 'Which Fibonacci level is the most important?', a: 'Many traders watch 61.8% and 50% most closely. 50% is not a Fibonacci ratio, but it is widely used.' },
+      { q: 'Do I draw from high to low or low to high?', a: 'Draw in the direction of the move: low to high for an up move, high to low for a down move. Here you just enter start then end.' },
+      { q: 'What timeframe should I use?', a: 'Any. Swings on higher timeframes (4-hour, daily) tend to give levels more traders watch.' },
+    ],
+    related: ['pivot-point-calculator', 'risk-reward-calculator', 'position-size-calculator'],
+  },
+  {
+    slug: 'pivot-point-calculator', kind: 'pivot', short: 'Pivot point',
+    title: 'Pivot Point Calculator – Classic, Fibonacci, Camarilla, Woodie & DeMark',
+    desc: 'Free pivot point calculator. Enter yesterday’s high, low and close to get today’s pivot, support and resistance levels in five methods.',
+    h1: 'Pivot point calculator',
+    intro: 'Pivot points turn yesterday’s high, low and close into today’s support and resistance levels. Enter the previous day’s prices and get the levels in five common methods at once.',
+    steps: [
+      ['Take the previous period', 'Yesterday’s high, low and close for day trading, or last week’s for swing trading. Use your broker’s daily candle.'],
+      ['Enter the prices', 'High, low and close. Add today’s open if you want DeMark pivots.'],
+      ['Mark the levels', 'Draw the pivot, R1–R3 and S1–S3 on your chart before the session starts.'],
+    ],
+    sections: [
+      { h: 'How classic pivots are calculated', p: ['The pivot is the average of the previous high, low and close. Support and resistance levels are measured from it using the previous range.'], formula: 'Pivot = (High + Low + Close) ÷ 3\nR1 = 2 × Pivot − Low     S1 = 2 × Pivot − High\nR2 = Pivot + (High − Low)     S2 = Pivot − (High − Low)' },
+      { h: 'The other methods', p: ['Fibonacci pivots space the levels at 38.2%, 61.8% and 100% of the range from the pivot. Camarilla levels sit close to the previous close and are popular for intraday reversals. Woodie pivots give the close extra weight. DeMark pivots depend on whether the close was above or below the open.'] },
+      { h: 'Example', p: ['Yesterday EURUSD traded between 1.0950 and 1.1050 and closed at 1.1020. The classic pivot is 1.1007, R1 is 1.1063 and S1 is 1.0963. Price opening above the pivot is often read as a bullish bias for the day.'] },
+    ],
+    faq: [
+      { q: 'Which pivot method is best?', a: 'Classic pivots are the most widely watched. Camarilla suits short-term reversal trading. Test them in your journal by tagging trades taken at each level.' },
+      { q: 'What close should I use for forex?', a: 'Forex trades around the clock, so the daily close depends on your broker’s server time. Many brokers close the day at 17:00 New York time.' },
+      { q: 'Can I use weekly pivots?', a: 'Yes. Enter last week’s high, low and close to get weekly levels for swing trades.' },
+    ],
+    related: ['fibonacci-calculator', 'risk-reward-calculator', 'trading-mistakes-to-track'],
   },
 ];
 

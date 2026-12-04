@@ -130,3 +130,57 @@ export const recoveryPeriods = (ddPct: number, ratePct: number) => ddPct > 0 && 
 
 /** Drawdown after n losing trades in a row, each risking r% of the current balance. */
 export const streakDrawdown = (riskPct: number, n: number) => riskPct > 0 && riskPct < 100 && n >= 0 ? (1 - (1 - riskPct / 100) ** n) * 100 : NaN;
+
+/** Small seeded PRNG so simulations give the same answer on every render. */
+function mulberry32(a: number) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+export type RuinOut = { ruin: number; breakevenWr: number; expectancyR: number; medianEnd: number; worstStreak: number };
+/**
+ * Monte Carlo risk of ruin: each trade risks riskPct of the current balance, wins pay rr × risk.
+ * Ruin = the balance falling ruinPct below its starting value at any point within `trades` trades.
+ */
+export function riskOfRuin(winRatePct: number, rr: number, riskPct: number, ruinPct: number, trades: number, runs = 4000): RuinOut | null {
+  const p = winRatePct / 100, r = riskPct / 100, floor = 1 - ruinPct / 100;
+  if (!(p >= 0 && p <= 1) || !(rr > 0) || !(r > 0 && r < 1) || !(ruinPct > 0 && ruinPct < 100) || !(trades >= 1 && trades <= 5000)) return null;
+  const rnd = mulberry32(12345), n = Math.floor(trades), ends: number[] = []; let ruined = 0, worst = 0;
+  for (let k = 0; k < runs; k++) {
+    let b = 1, streak = 0, hit = false;
+    for (let i = 0; i < n; i++) {
+      if (rnd() < p) { b *= 1 + r * rr; streak = 0; } else { b *= 1 - r; streak++; if (streak > worst) worst = streak; }
+      if (b <= floor) { hit = true; break; }
+    }
+    if (hit) ruined++; ends.push(b);
+  }
+  ends.sort((a, b) => a - b);
+  return { ruin: ruined / runs, breakevenWr: 1 / (1 + rr), expectancyR: p * rr - (1 - p), medianEnd: ends[Math.floor(runs / 2)], worstStreak: worst };
+}
+
+export type FibLevel = { label: string; ratio: number; price: number };
+/** Fibonacci retracement and extension levels for a move from `from` to `to` (an up move if to > from). */
+export function fibLevels(from: number, to: number): { retrace: FibLevel[]; extend: FibLevel[] } | null {
+  if (!Number.isFinite(from) || !Number.isFinite(to) || from === to || from <= 0 || to <= 0) return null;
+  const d = to - from, at = (k: number) => to - d * k;
+  const R = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1], E = [1.272, 1.414, 1.618, 2, 2.618];
+  return {
+    retrace: R.map((k) => ({ label: (k * 100).toFixed(k * 100 % 1 ? 1 : 0) + '%', ratio: k, price: at(k) })),
+    extend: E.map((k) => ({ label: (k * 100).toFixed(1).replace(/\.0$/, '') + '%', ratio: k, price: from + d * k })),
+  };
+}
+
+export type PivotSet = { name: string; levels: [string, number][] };
+/** Daily pivot points from the previous period's high, low and close (and open for Woodie). */
+export function pivots(h: number, l: number, c: number, o?: number): PivotSet[] | null {
+  if (![h, l, c].every((x) => Number.isFinite(x) && x > 0) || h < l || c > h || c < l) return null;
+  const r = h - l, P = (h + l + c) / 3;
+  const classic: [string, number][] = [['R3', h + 2 * (P - l)], ['R2', P + r], ['R1', 2 * P - l], ['Pivot', P], ['S1', 2 * P - h], ['S2', P - r], ['S3', l - 2 * (h - P)]];
+  const fib: [string, number][] = [['R3', P + r], ['R2', P + 0.618 * r], ['R1', P + 0.382 * r], ['Pivot', P], ['S1', P - 0.382 * r], ['S2', P - 0.618 * r], ['S3', P - r]];
+  const cam: [string, number][] = [['R4', c + r * 1.1 / 2], ['R3', c + r * 1.1 / 4], ['R2', c + r * 1.1 / 6], ['R1', c + r * 1.1 / 12], ['S1', c - r * 1.1 / 12], ['S2', c - r * 1.1 / 6], ['S3', c - r * 1.1 / 4], ['S4', c - r * 1.1 / 2]];
+  const W = (h + l + 2 * c) / 4;
+  const woodie: [string, number][] = [['R2', W + r], ['R1', 2 * W - l], ['Pivot', W], ['S1', 2 * W - h], ['S2', W - r]];
+  const out: PivotSet[] = [{ name: 'Classic', levels: classic }, { name: 'Fibonacci', levels: fib }, { name: 'Camarilla', levels: cam }, { name: 'Woodie', levels: woodie }];
+  if (Number.isFinite(o as number) && (o as number) > 0) {
+    const x = c < (o as number) ? h + 2 * l + c : c > (o as number) ? 2 * h + l + c : h + l + 2 * c;
+    out.push({ name: 'DeMark', levels: [['R1', x / 2 - l], ['Pivot', x / 4], ['S1', x / 2 - h]] });
+  }
+  return out;
+}

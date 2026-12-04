@@ -1,7 +1,7 @@
 'use client';
 // Interactive calculators for /tools pages. Math: lib/calc.ts.
 import { useEffect, useMemo, useState } from 'react';
-import { ACCOUNT_CCYS, INSTRUMENTS, Inst, conversion, customInst, findInst, pipValue, positionSize, profit, riskReward, margin, compound, doublingPeriods, recoveryGain, recoveryPeriods, streakDrawdown } from '@/lib/calc';
+import { ACCOUNT_CCYS, INSTRUMENTS, Inst, conversion, customInst, findInst, pipValue, positionSize, profit, riskReward, margin, compound, doublingPeriods, recoveryGain, recoveryPeriods, streakDrawdown, riskOfRuin, fibLevels, pivots } from '@/lib/calc';
 import type { ToolKind } from '@/lib/tools';
 import { PRESETS, challenge } from '@/lib/prop';
 
@@ -174,6 +174,61 @@ function DrawdownCalc() {
   </>);
 }
 
+const fx = (n: number, dp: number) => n.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+
+function RuinCalc() {
+  const [wr, setWr] = useState('45'), [rr, setRr] = useState('1.5'), [risk, setRisk] = useState('2'), [ruin, setRuin] = useState('50'), [n, setN] = useState('500');
+  const r = useMemo(() => riskOfRuin(num(wr), num(rr), num(risk), num(ruin), num(n)), [wr, rr, risk, ruin, n]);
+  const pct1 = (x: number) => `${fmt(x * 100, x < 0.01 && x > 0 ? 2 : 1)}%`;
+  return (<div className="calc"><div className="cform">
+    <F label="Win rate (%)"><In v={wr} set={setWr} /></F>
+    <F label="Average win ÷ average loss (R)" hint="1.5 means your average winner is 1.5 times your average loser."><In v={rr} set={setRr} /></F>
+    <F label="Risk per trade (%)" hint="Share of the current balance you risk on each trade."><In v={risk} set={setRisk} /></F>
+    <F label="Ruin = drawdown of (%)" hint="The loss you could not come back from, e.g. 50% of the account, or 10% in a prop firm challenge."><In v={ruin} set={setRuin} /></F>
+    <F label="Number of trades"><In v={n} set={setN} step="1" /></F>
+  </div>
+    <Result label="Risk of ruin" main={r ? pct1(r.ruin) : undefined} empty="Enter a win rate, a reward-to-risk ratio between 0 and 100, and your risk per trade."
+      rows={r ? [['Breakeven win rate', pct1(r.breakevenWr)], ['Expectancy per trade', `${r.expectancyR >= 0 ? '+' : ''}${fmt(r.expectancyR, 2)}R`],
+        ['Typical change in balance (median)', `${r.medianEnd >= 1 ? '+' : ''}${fmt((r.medianEnd - 1) * 100, 0)}%`], ['Longest losing streak in any simulation', `${r.worstStreak} trades`]] : []} />
+  </div>);
+}
+
+function FibCalc() {
+  const [a, setA] = useState('1.0800'), [b, setB] = useState('1.1000');
+  const r = fibLevels(num(a), num(b));
+  const dp = Math.min(6, Math.max(2, ...[a, b].map((x) => (x.split('.')[1] || '').length)));
+  const up = num(b) > num(a);
+  return (<><div className="calc"><div className="cform">
+    <F label="Swing start price" hint="The low of an up move, or the high of a down move."><In v={a} set={setA} /></F>
+    <F label="Swing end price" hint="Where the move ended: the high of an up move, or the low of a down move."><In v={b} set={setB} /></F>
+  </div>
+    <Result label="61.8% retracement" main={r ? fx(r.retrace.find((x) => x.ratio === 0.618)!.price, dp) : undefined} empty="Enter the start and end of a price swing."
+      rows={r ? [['Direction', up ? 'Up move (levels are support)' : 'Down move (levels are resistance)'], ['Swing size', fx(Math.abs(num(b) - num(a)), dp)]] : []} />
+  </div>
+    {r && <div className="cmpwrap ctable"><table className="cmp"><thead><tr><th>Retracement</th><th>Price</th><th>Extension</th><th>Price</th></tr></thead>
+      <tbody>{r.retrace.map((x, i) => <tr key={x.label}><td>{x.label}</td><td><b>{fx(x.price, dp)}</b></td><td>{r.extend[i]?.label || ''}</td><td>{r.extend[i] ? <b>{fx(r.extend[i].price, dp)}</b> : ''}</td></tr>)}</tbody></table></div>}
+  </>);
+}
+
+function PivotCalc() {
+  const [h, setH] = useState('1.1050'), [l, setL] = useState('1.0950'), [c, setC] = useState('1.1020'), [o, setO] = useState('');
+  const r = pivots(num(h), num(l), num(c), o ? num(o) : undefined);
+  const dp = Math.min(6, Math.max(2, ...[h, l, c].map((x) => (x.split('.')[1] || '').length)));
+  const cl = r ? Object.fromEntries(r[0].levels) : null;
+  return (<><div className="calc"><div className="cform">
+    <F label="Previous high"><In v={h} set={setH} /></F>
+    <F label="Previous low"><In v={l} set={setL} /></F>
+    <F label="Previous close"><In v={c} set={setC} /></F>
+    <F label="Today's open (optional)" hint="Only needed for DeMark pivots."><In v={o} set={setO} /></F>
+  </div>
+    <Result label="Classic pivot" main={cl ? fx(cl.Pivot, dp) : undefined} empty="Enter yesterday's high, low and close (high ≥ close ≥ low)."
+      rows={cl ? [['R1 / S1', `${fx(cl.R1, dp)} / ${fx(cl.S1, dp)}`], ['R2 / S2', `${fx(cl.R2, dp)} / ${fx(cl.S2, dp)}`], ['R3 / S3', `${fx(cl.R3, dp)} / ${fx(cl.S3, dp)}`]] : []} />
+  </div>
+    {r && <div className="pivgrid">{r.map((set) => <div key={set.name} className="cmpwrap"><table className="cmp"><thead><tr><th colSpan={2}>{set.name}</th></tr></thead>
+      <tbody>{set.levels.map(([k, v]) => <tr key={k} className={k === 'Pivot' ? 'pivrow' : ''}><td>{k}</td><td><b>{fx(v, dp)}</b></td></tr>)}</tbody></table></div>)}</div>}
+  </>);
+}
+
 const FIRMS = [...new Set(PRESETS.map((p) => p.firm))];
 const PROP_KEY = 'tlv.prop';
 type PropForm = { preset: string; size: string; target: string; daily: string; max: string; minDays: string; trailing?: boolean; peak?: string; balance: string; equity: string; dayStart: string; days: string; risk: string };
@@ -231,6 +286,6 @@ function PropCalc() {
 }
 
 export function Calculator({ kind }: { kind: ToolKind }) {
-  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc }[kind]), [kind]);
+  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc, ruin: RuinCalc, fib: FibCalc, pivot: PivotCalc }[kind]), [kind]);
   return <C />;
 }
