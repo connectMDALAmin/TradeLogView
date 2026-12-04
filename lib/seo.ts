@@ -2,7 +2,7 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tradelogview.com').replace(/\/$/, '');
 export const BRAND = 'TradeLogView';
 export const DEFAULT_TITLE = 'TradeLogView – Trading Journal for Forex, Gold, MT4/MT5 & Crypto';
-export const DEFAULT_DESC = 'TradeLogView is a community-built trading journal. Import trades from any broker CSV or MT4/MT5, see your win rate, profit factor and R-multiples, tag mistakes and find your edge. Start free for 1 month.';
+export const DEFAULT_DESC = 'TradeLogView is a community-built trading journal. Import trades from any broker CSV or MT4/MT5, see your win rate, profit factor and R-multiples, tag mistakes and find your edge. Free forever, no card needed.';
 export const GITHUB = 'https://github.com/connectMDALAmin/TradeLogView';
 
 /** JSON-LD script tag content (escaped so it cannot break out of the script). */

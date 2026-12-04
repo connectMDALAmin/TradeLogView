@@ -72,7 +72,7 @@ export const COMPARES: Cmp[] = [
     verdict: [
       { h: 'If you want the most features', p: 'TradeZella Pro and TraderSync’s higher plans add trade replay, backtesting and AI on top of the journal. You pay $50–$80 a month for that.' },
       { h: 'If you trade MT4 or MT5', p: 'Edgewonk syncs MT4 and MT5 directly. TradeLogView imports your MT4/MT5 history file and handles cent accounts, gold and indices, and you can start free.' },
-      { h: 'If you want to start free', p: 'Tradervue has a limited free plan. TradeLogView’s Starter plan is free for a month, and Pro stays free when you trade through its partner broker or invite friends.' },
+      { h: 'If you want to start free', p: 'Tradervue has a limited free plan. TradeLogView’s Starter plan is free forever, and Pro is free when you trade through its partner broker or invite friends.' },
     ],
     faq: [
       { q: 'Which trading journal is best for beginners?', a: 'One you will actually use every day. Start with a free option such as Tradervue’s free plan or TradeLogView’s free-forever Starter plan, log every trade for a few weeks, then decide whether you need replay or AI.' },
