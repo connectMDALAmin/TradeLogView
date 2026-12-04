@@ -11,20 +11,15 @@ export const Ico = ({ k, c = 'ico' }: { k: string; c?: string }) => (
   <svg className={c} viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[k] || ''} /></svg>
 );
 
-export function LogoMark({ size = 30, glow = true }: { size?: number; glow?: boolean }) {
+export function LogoMark({ size = 30 }: { size?: number; glow?: boolean }) {
   const u = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
-    <svg width={size} height={size} viewBox="8 8 48 48" aria-hidden="true" style={{ flex: 'none', overflow: 'visible' }} className="lmark">
-      <defs>
-        <linearGradient id={'b' + u} x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#14a37f" /><stop offset="1" stopColor="#075e4b" /></linearGradient>
-        <linearGradient id={'r' + u} x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#b8f5a0" /><stop offset=".5" stopColor="#2fd3a5" /><stop offset="1" stopColor="#0a8f8f" /></linearGradient>
-        <filter id={'g' + u} x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3" /></filter>
-      </defs>
-      {glow && <rect x="8" y="8" width="48" height="48" rx="13" fill="none" stroke={`url(#r${u})`} strokeWidth="3" filter={`url(#g${u})`} opacity=".7" />}
-      <rect x="8" y="8" width="48" height="48" rx="13" fill={`url(#b${u})`} />
-      <path d="M19 26v14M25.5 31v9" stroke="#e6f5c8" strokeWidth="4.2" strokeLinecap="round" />
-      <path d="M30.5 33l5.5 8 9.5-17.5" fill="none" stroke="#fff" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="46" cy="20" r="3.6" fill="#ff6f59" />
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" style={{ flex: 'none' }} className="lmark">
+      <defs><linearGradient id={'b' + u} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse"><stop stopColor="#0b0f14" /><stop offset="1" stopColor="#1b2430" /></linearGradient></defs>
+      <rect width="64" height="64" rx="15" fill={`url(#b${u})`} />
+      <circle cx="28.5" cy="28.5" r="15" fill="none" stroke="#c6ff3d" strokeWidth="5.5" />
+      <path d="M39.5 39.5l10 10" stroke="#c6ff3d" strokeWidth="6.5" strokeLinecap="round" />
+      <path d="M21 33l5-5 4 3 6.5-7.5" fill="none" stroke="#c6ff3d" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
