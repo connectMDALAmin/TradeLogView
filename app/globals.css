@@ -1105,3 +1105,11 @@ td[data-l="IB lots"] input{width:70px!important}
 .nav2 .nadd{color:var(--on-brand2)}.nav2 .nadd svg{stroke:var(--on-brand2)}
 .plan .pop{background:var(--brand2);color:var(--on-brand2)}
 .otop .otall{max-height:420px;overflow:auto;padding-right:4px}.otmore{margin-top:10px}
+.exhelp h3{margin-bottom:10px}
+.extabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.extabs button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.extabs button.on{background:var(--brand2);border-color:var(--brand2);color:var(--on-brand2)}
+.exsteps{margin:0 0 10px;padding-left:20px;display:grid;gap:7px;font-size:14px;line-height:1.5}
+.exsteps kbd{font:600 12px ui-monospace,monospace;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--panel2)}
+.extip{margin:0 0 8px}.exhelp a{color:var(--brand2);text-decoration:underline}
+.imptips{margin:8px 0 0;padding-left:18px;display:grid;gap:4px}

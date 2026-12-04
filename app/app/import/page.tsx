@@ -8,6 +8,8 @@ import { stats } from '@/lib/stats';
 import { cls, fdt, money, px, sm } from '@/lib/format';
 import { Ico, useToast } from '@/components/ui';
 import { baseSymbol } from '@/lib/symbols';
+import { decodeFile, isHtml, reportToRows, rowsToCsv } from '@/lib/report';
+import { ExportHelp, IMPORT_TIPS } from '@/components/exporthelp';
 
 const MAX_MB = 10;
 
@@ -19,14 +21,22 @@ export default function ImportPage() {
   const built = useMemo(() => (imp ? buildTrades(imp, existing) : null), [imp, existing]);
 
   const load = (text: string, name: string) => {
+    if (isHtml(text, name)) {
+      // MetaTrader HTML report: read its closed-trade table directly.
+      const rows = reportToRows(text);
+      if (!rows) { toast('No closed trades found in this report. In MetaTrader choose History → Positions (MT5) or Account History (MT4), period All History, then save the report again.'); return; }
+      text = rowsToCsv(rows);
+    } else if (/^PK/.test(text) || /\.xlsx?$/i.test(name)) {
+      toast('Excel files can’t be read yet. Open it in Excel or Google Sheets and save it as CSV, or upload the MetaTrader HTML report.'); return;
+    }
     const s = initImport(text, name, accounts[0]);
-    if (!s) { toast('That file has no rows to import.'); return; }
+    if (!s) { toast('That file has no rows to import. Check that it is your trade history, not a deposit or balance report.'); return; }
     setImp(s);
   };
   const readFile = (f: File | undefined) => {
     if (!f) return;
     if (f.size > MAX_MB * 1048576) { toast(`File is larger than ${MAX_MB} MB.`); return; }
-    const r = new FileReader(); r.onload = () => load(String(r.result || ''), f.name); r.readAsText(f);
+    const r = new FileReader(); r.onload = () => load(r.result instanceof ArrayBuffer ? decodeFile(r.result) : String(r.result || ''), f.name); r.readAsArrayBuffer(f);
   };
   const set = (p: Partial<ImportState>) => setImp((x) => (x ? { ...x, ...p } : x));
   const doImport = async () => {
@@ -49,20 +59,21 @@ export default function ImportPage() {
       <div className="card">
         <h3>Upload your broker history</h3>
         <label className={'drop ' + (drag ? 'on' : '')} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); readFile(e.dataTransfer.files[0]); }}>
-          <Ico k="import" /><b>Drop a CSV file here or click to choose</b><span className="mute small">Closed-trade history (MetaTrader, Exness…) or executions / fills (IBKR, TradingView…). Up to {MAX_MB} MB.</span>
-          <input type="file" accept=".csv,.txt,text/csv" hidden onChange={(e) => readFile(e.target.files?.[0])} />
+          <Ico k="import" /><b>Drop your file here or click to choose</b><span className="mute small">MetaTrader HTML report (MT5 / MT4) or any CSV: closed trades or executions / fills. Up to {MAX_MB} MB.</span>
+          <input type="file" accept=".csv,.txt,.htm,.html,text/csv,text/html" hidden onChange={(e) => readFile(e.target.files?.[0])} />
         </label>
         <p className="mute small">Try a sample: <button className="linkbtn" style={{ textDecoration: 'underline' }} onClick={() => load(SAMPLE_MT, 'sample_mt5.csv')}>MetaTrader closed trades</button> · <button className="linkbtn" style={{ textDecoration: 'underline' }} onClick={() => load(SAMPLE_FILLS, 'sample_fills.csv')}>stock executions</button></p>
         <p className="mute small">Keeping trades by hand? Use our <a href="/templates/trading-journal-template.csv" download style={{ textDecoration: 'underline' }}>CSV template</a> (or the <a href="/trading-journal-template" target="_blank" rel="noopener" style={{ textDecoration: 'underline' }}>Excel version</a>): its stop loss, take profit, setup, mistakes and notes columns import too.</p>
       </div>
-      <div className="card"><h3>How it works</h3>
+      <ExportHelp />
+    </div>}
+    {!imp && <div className="card" style={{ marginTop: 14 }}><h3>How it works</h3>
         <ol className="ibsteps">
-          <li><b>Export</b> your order or trade history as CSV from your broker or platform.</li>
+          <li><b>Export</b> your trade history from MetaTrader (HTML report) or as CSV from your broker. Not sure how? See “Where do I get my file?”.</li>
           <li><b>Check the columns.</b> We match them automatically; change any that look wrong.</li>
           <li><b>Import.</b> Trades already in your journal are skipped, so you can import the same file again safely.</li>
         </ol>
-        <p className="mute small">Exness and other cent accounts (symbols ending in “c”) are converted from cents to dollars automatically.</p>
-      </div>
+        <ul className="imptips small mute">{IMPORT_TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
     </div>}
 
     {imp && built && <>
@@ -95,6 +106,7 @@ export default function ImportPage() {
         <div className="facts auto">
           <div><span>New trades</span><b>{fresh.length.toLocaleString()}</b></div><div><span>Net P&L</span><b className={cls(s.net)}>{sm(s.net)}</b></div>
           <div><span>Wins / losses</span><b>{s.w} / {s.l}</b></div><div><span>Fees</span><b>{money(s.fees)}</b></div></div>
+        {built.trades.length === 0 && built.errs.length > 0 && <div className="warnbox" style={{ margin: '0 0 12px' }}><b>No trades could be read from this file.</b> Check that each column above is matched (symbol, side, quantity, prices, open time). If this is a deposit or balance statement, export your trade history instead: see “Where do I get my file?” after choosing another file.</div>}
         {built.errs.length > 0 && <details style={{ margin: '0 0 12px' }}><summary className="small neg">{built.errs.length} rows could not be read</summary><ul className="small mute">{built.errs.slice(0, 30).map((e, i) => <li key={i}>{e}</li>)}</ul></details>}
         <div className="scroll"><table className="stack"><thead><tr><th>Closed</th><th>Symbol</th><th>Side</th><th className="n">Qty</th><th className="n">Entry</th><th className="n">Exit</th><th className="n">Net P&L</th><th></th></tr></thead>
           <tbody>{built.trades.slice(0, 12).map((t, i) => (
