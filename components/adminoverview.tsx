@@ -34,12 +34,15 @@ function Stat({ icon, tint, label, value, delta, children }: { icon: string; tin
   </div>);
 }
 
-function TopList({ title, rows, total, render, empty }: { title: string; rows: [string, number][]; total: number; render?: (k: string) => React.ReactNode; empty: string }) {
-  return (<div className="card otop"><h3>{title}</h3>
-    {!rows.length ? <p className="mute small">{empty}</p> : <ul>{rows.map(([k, v]) => <li key={k}>
+function TopList({ title, rows: all, total, render, empty, limit = 7 }: { title: string; rows: [string, number][]; total: number; render?: (k: string) => React.ReactNode; empty: string; limit?: number }) {
+  const [more, setMore] = useState(false);
+  const rows = more ? all : all.slice(0, limit);
+  return (<div className="card otop"><h3>{title}{all.length > limit && <span className="mute small"> · {all.length}</span>}</h3>
+    {!rows.length ? <p className="mute small">{empty}</p> : <ul className={more ? 'otall' : ''}>{rows.map(([k, v]) => <li key={k}>
       <div className="otrow"><span className="otk">{render ? render(k) : k}</span><b>{fmtN(v)}</b></div>
       <i className="otbar"><i style={{ width: `${Math.max(3, (v / Math.max(1, total)) * 100)}%` }} /></i>
     </li>)}</ul>}
+    {all.length > limit && <button type="button" className="linkbtn small otmore" onClick={() => setMore(!more)}>{more ? 'Show less' : `Show all ${all.length}`}</button>}
   </div>);
 }
 
@@ -146,10 +149,10 @@ export function AdminOverview({ users, reqs, me, go }: { users: Profile[]; reqs:
     </div>
 
     <div className="aovlists">
-      <TopList title="Top pages" rows={v.top.top(v.top.paths, 7)} total={v.top.views} empty="No page views yet." render={(k) => k === '/' ? 'Home' : k === '/app' ? 'App (signed in)' : k} />
-      <TopList title="Traffic sources" rows={v.top.top(v.top.sources, 7)} total={v.top.visitors} empty="No visitors yet." />
-      <TopList title="Countries" rows={v.top.top(v.top.countries, 7)} total={v.top.visitors} empty="No visitors yet." render={(k) => <>{flag(k)} {countryName(k) || k}</>} />
-      <TopList title="Devices" rows={v.top.top(v.top.devices, 3)} total={v.top.views} empty="No page views yet." />
+      <TopList title="Top pages" rows={v.top.top(v.top.paths, 500)} total={v.top.views} empty="No page views yet." render={(k) => k === '/' ? 'Home' : k === '/app' ? 'App (signed in)' : k} />
+      <TopList title="Traffic sources" rows={v.top.top(v.top.sources, 500)} total={v.top.visitors} empty="No visitors yet." />
+      <TopList title="Countries" rows={v.top.top(v.top.countries, 500)} total={v.top.visitors} empty="No visitors yet." render={(k) => <>{flag(k)} {countryName(k) || k}</>} />
+      <TopList title="Devices" rows={v.top.top(v.top.devices, 500)} limit={3} total={v.top.views} empty="No page views yet." />
     </div>
 
     <div className="card" style={{ marginTop: 14 }}><h3>Newest members<button type="button" className="linkbtn small" onClick={() => go('members')}>All members</button></h3>

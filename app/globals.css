@@ -1104,3 +1104,4 @@ td[data-l="IB lots"] input{width:70px!important}
 .gsl li.ok .gsc{color:var(--on-brand2)}.gsl li.ok .gsc svg{stroke:var(--on-brand2)}
 .nav2 .nadd{color:var(--on-brand2)}.nav2 .nadd svg{stroke:var(--on-brand2)}
 .plan .pop{background:var(--brand2);color:var(--on-brand2)}
+.otop .otall{max-height:420px;overflow:auto;padding-right:4px}.otmore{margin-top:10px}
