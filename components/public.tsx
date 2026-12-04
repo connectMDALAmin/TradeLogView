@@ -8,6 +8,7 @@ import { Logo } from './ui';
 import { fillRef } from '@/lib/plans';
 import { ThemeToggle } from './theme';
 import { TOOLS } from '@/lib/tools';
+import { PHBadge, PHLaunchBar } from './producthunt';
 
 const TOOL_BLURB = { size: 'Lot size from your risk and stop', pip: 'What one pip is worth', rr: 'R:R and break-even win rate', profit: 'Profit or loss of a trade', prop: 'Daily loss, max loss and target', margin: 'Margin for a position', compound: 'Grow an account over time', drawdown: 'Gain needed after a loss', ruin: 'Chance of blowing an account', fib: 'Retracement and extension levels', pivot: 'Daily support and resistance' } as const;
 
@@ -15,6 +16,7 @@ export function PublicNav() {
   const { config, user, profile, demo } = useApp(); const { t } = useT(); const c = config.cms;
   const signed = !!(user || demo);
   return (<>
+    <PHLaunchBar />
     <div className={'topstrip' + (c.announcement.on && c.announcement.text ? ' has-ann' : '')}>
       {c.announcement.on && c.announcement.text ? <div className="ann">{fillRef(t(c.announcement.text), config)}</div> : <span />}
       <LangPicker />
@@ -53,6 +55,7 @@ export function Footer() {
         <b>Guides</b><Link href="/guides/how-to-keep-a-trading-journal">How to keep a trading journal</Link><Link href="/guides/profit-factor-explained">Profit factor explained</Link><Link href="/guides/r-multiple-explained">R-multiple explained</Link><Link href="/guides/export-mt5-trade-history">Export MT5 history</Link><Link href="/guides/export-exness-trade-history">Export Exness history</Link><Link href="/guides">All guides</Link>
         <b>Free tools</b><Link href="/tools/position-size-calculator">Position size calculator</Link><Link href="/tools/pip-value-calculator">Pip value calculator</Link><Link href="/tools/risk-reward-calculator">Risk-reward calculator</Link><Link href="/tools/profit-calculator">Profit calculator</Link><Link href="/tools/prop-firm-challenge-tracker">Prop firm challenge tracker</Link><Link href="/tools/margin-calculator">Margin calculator</Link><Link href="/tools/compounding-calculator">Compounding calculator</Link><Link href="/tools/drawdown-recovery-calculator">Drawdown calculator</Link><Link href="/tools/risk-of-ruin-calculator">Risk of ruin calculator</Link><Link href="/tools/fibonacci-calculator">Fibonacci calculator</Link><Link href="/tools/pivot-point-calculator">Pivot point calculator</Link>
       </nav>
+      <PHBadge className="foot-ph" />
       <span>© {new Date().getFullYear()} {c.siteName}. All rights reserved. Community-built — <Link href="/developer">contribute on GitHub</Link>.{c.dev.name ? <> Built by <Link href="/developer">{c.dev.name}</Link>.</> : null}</span>
       <p className="riskline">Risk warning: trading forex, CFDs, metals and crypto carries a high risk of losing money. {c.siteName} is a journal and analytics tool, not a broker or financial adviser, and nothing on this site is financial advice.</p>
     </footer>

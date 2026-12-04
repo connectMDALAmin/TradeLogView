@@ -1,4 +1,5 @@
 'use client';
+import { PHBadge } from '@/components/producthunt';
 import { appLd, faqLd, ld } from '@/lib/seo';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -49,6 +50,7 @@ export default function Home() {
           <p className="sub">{t(c.hero.sub)}</p>
           <div className="ctas"><Link className="btn pri lg" href="/signup">{t(c.hero.cta)} →</Link><button className="btn lg" onClick={demo}>{t(c.hero.cta2)}</button></div>
           <p className="mute small" style={{ marginTop: 14 }}>{t('Free forever · Import any broker CSV · No card needed')}</p>
+          <PHBadge className="hero-ph" />
         </div>
         <div className="shot" aria-label="Product preview with sample data">
           <div className="device">
