@@ -17,6 +17,13 @@ import { useApp } from '@/lib/store';
 import { useT } from '@/lib/i18n';
 import { PublicShell, useDemo } from './public';
 import { useToast, LogoMark, Wordmark } from './ui';
+import { reportError } from '@/lib/errors';
+
+// The browser could not reach Firebase sign-in (flaky connection, an ad blocker or VPN, or stale cached Firebase data).
+const isNet = (e: any) => e?.code === 'auth/network-request-failed';
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Retry a sign-in call once after a short pause when it fails with a network error. */
+async function retryNet<T>(f: () => Promise<T>): Promise<T> { try { return await f(); } catch (e) { if (!isNet(e)) throw e; await wait(1500); return f(); } }
 
 const ERR: Record<string, string> = {
   'auth/invalid-credential': 'Email or password is wrong.', 'auth/wrong-password': 'Email or password is wrong.', 'auth/user-not-found': 'No account with this email.',
@@ -44,7 +51,11 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [noTips, setNoTips] = useState(false); const [agree, setAgree] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   useEffect(() => { if (user && profile) router.replace(profile.role === 'admin' ? '/app/admin' : '/app'); }, [user, profile, router]);
   useEffect(() => { if (profileErr) setBusy(false); }, [profileErr]);
-  const fail = (e: any) => { setErr(ERR[e?.code] || e?.message || 'Something went wrong.'); setBusy(false); };
+  const [net, setNet] = useState(false);
+  const fail = (e: any) => {
+    if (isNet(e)) { setNet(true); setErr('We could not reach the sign-in server. Check your internet connection, turn off any ad blocker or VPN for this site, then press “Fix and try again”.'); reportError(e, 'auth-network'); setBusy(false); return; }
+    setNet(false); setErr(ERR[e?.code] || e?.message || 'Something went wrong.'); setBusy(false);
+  };
   const ok = RULES.every(([, f]) => f(pw));
   const remember = () => { try { sessionStorage.setItem('tlv.noTips', noTips ? '1' : '0'); sessionStorage.setItem('tlv.consent', String(Date.now())); } catch {} };
   const submit = async (e: React.FormEvent) => {
@@ -56,7 +67,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     if (!lg && !(await ipOk())) { setErr('Sign-ups from your network are blocked. Contact support if this is a mistake.'); return; }
     setBusy(true);
     try {
-      if (lg) await signInWithEmailAndPassword(auth, email.trim(), pw);
+      if (lg) await retryNet(() => signInWithEmailAndPassword(auth, email.trim(), pw));
       else { remember(); const c = await createUserWithEmailAndPassword(auth, email.trim(), pw); if (name.trim()) await updateProfile(c.user, { displayName: name.trim() }); sendVerify(c.user).catch(() => {}); }
     } catch (e2) { fail(e2); }
   };
@@ -80,6 +91,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           {!lg && <ul className="arules">{RULES.map(([l, f]) => { const y = f(pw); return <li key={l} className={y ? 'ok' : ''}><span aria-hidden="true">{y ? '✓' : '•'}</span>{l}</li>; })}</ul>}
           {lg && <div style={{ textAlign: 'right', margin: '-4px 0 12px' }}><button type="button" className="linkbtn small alink" onClick={reset}>Forgot password?</button></div>}
           {err && <p className="err" role="alert" style={{ margin: '0 0 10px' }}>{err}</p>}
+          {err && net && <button type="button" className="btn" style={{ width: '100%', marginBottom: 10 }} onClick={() => resetAppCheckAndReload()}>Fix and try again</button>}
           {user && !profile && profileErr && <div className="err" role="alert" style={{ margin: '0 0 10px' }}>We couldn’t finish setting up your account. Check that your device’s date and time are correct and turn off any ad blocker for this site, then try again. If it still fails, email {CONTACT_EMAIL}.<div style={{ display: 'flex', gap: 8, marginTop: 8 }}><button type="button" className="btn sm" onClick={() => resetAppCheckAndReload()}>Try again</button><button type="button" className="btn sm" onClick={() => logout()}>Use another account</button></div></div>}
           {!lg && <SlideCaptcha onChange={setHuman} />}
           {!lg && <div className="aconsent">
