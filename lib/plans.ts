@@ -44,8 +44,6 @@ export const DEFAULT_CONFIG: SiteConfig = {
     rate: 120,
     methods: [
       { name: 'USDT (ERC20) · Binance', acct: ERC20_ADDR, note: 'Send USDT on the Ethereum (ERC20) network only. Sending on another network such as TRC20 or BEP20 can lose the payment.', cur: 'USD' },
-      { name: 'bKash (Bangladesh)', acct: '01XXXXXXXXX (set in admin)', note: 'Use Send Money to this personal number, then paste the transaction ID.', cur: 'BDT' },
-      { name: 'Nagad (Bangladesh)', acct: '01XXXXXXXXX (set in admin)', note: 'Use Send Money, then paste the transaction ID.', cur: 'BDT' },
     ],
   },
   ib: { days: 30, brokers: [{ name: 'Exness', code: 'SET-IN-ADMIN', link: '' }] },
@@ -112,10 +110,15 @@ export function mergeConfig(c: Partial<SiteConfig> | null | undefined): SiteConf
   if (!c) { TRIAL_DAYS = trialDaysOf(d); setFree(d); return d; }
   const out = mergeRaw(c, d); TRIAL_DAYS = trialDaysOf(out); setFree(out); return out;
 }
+function payOf(p: SiteConfig['pay'] | undefined, d: SiteConfig['pay']): SiteConfig['pay'] {
+  const methods = ((p && p.methods) || []).filter((m) => m.cur !== 'BDT');
+  return { rate: (p && p.rate) || d.rate, methods: methods.length ? methods : d.methods };
+}
 function mergeRaw(c: Partial<SiteConfig>, d: SiteConfig): SiteConfig {
   return {
     plans: c.plans && c.plans.length ? migratePlans(c.plans) : d.plans,
-    pay: c.pay || d.pay,
+    // Only USD (Binance USDT) payment methods are offered; old local-currency methods are dropped.
+    pay: payOf(c.pay, d.pay),
     ib: c.ib || d.ib,
     ref: { ...d.ref, ...(c.ref || {}) },
     ads: mergeAds(c.ads),
@@ -146,18 +149,20 @@ export function planOf(cfg: SiteConfig, p: Profile | null) {
   const a = access(p);
   return cfg.plans.find((x) => x.id === (a.active ? a.plan : 'free')) || cfg.plans[0];
 }
+/** Features that are planned but not built yet are labelled so nobody pays for them by mistake. */
+const SOON = ' (coming soon)';
 export function planLines(p: Plan) {
   const L: string[] = [];
   if (!p.m) L.push(p.trialDays ? `Free for ${daysText(p.trialDays)}, no card needed` : 'Free forever, no card needed');
   L.push(p.accounts < 0 ? 'Track unlimited active accounts' : p.accounts === 1 ? 'Track 1 active account' : `Track up to ${p.accounts} active accounts`);
-  L.push(`${(+p.ai).toLocaleString()} AI credits / month`);
-  (p.extra || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => L.push(s));
-  L.push(p.strategies < 0 ? 'Test unlimited strategies' : `Test ${p.strategies} strategies`);
-  L.push(p.sessions < 0 ? 'Unlimited backtesting sessions' : `${p.sessions} backtesting sessions`);
-  if (p.runs) L.push(p.runs < 0 ? 'Unlimited automated backtesting runs' : `${p.runs} automated backtesting runs / month`);
-  if (p.seconds) L.push('Seconds-speed backtesting');
-  if (p.replay) L.push('Trade replay');
-  L.push(p.invites < 0 ? 'Mentor mode: unlimited invites' : p.invites ? `Mentor mode: invite ${p.invites} and join` : 'Mentor mode: join');
+  L.push(`${(+p.ai).toLocaleString()} AI credits / month${SOON}`);
+  (p.extra || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => L.push(/^(AI\b|Automated)/.test(s) ? s + SOON : s));
+  L.push((p.strategies < 0 ? 'Test unlimited strategies' : `Test ${p.strategies} strategies`) + SOON);
+  L.push((p.sessions < 0 ? 'Unlimited backtesting sessions' : `${p.sessions} backtesting sessions`) + SOON);
+  if (p.runs) L.push((p.runs < 0 ? 'Unlimited automated backtesting runs' : `${p.runs} automated backtesting runs / month`) + SOON);
+  if (p.seconds) L.push('Seconds-speed backtesting' + SOON);
+  if (p.replay) L.push('Trade replay' + SOON);
+  L.push((p.invites < 0 ? 'Mentor mode: unlimited invites' : p.invites ? `Mentor mode: invite ${p.invites} and join` : 'Mentor mode: join') + SOON);
   if (p.priority) L.push('Priority support');
   return L;
 }

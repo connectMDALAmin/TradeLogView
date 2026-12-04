@@ -273,13 +273,12 @@ function PayEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Pro
   return (<form onSubmit={(e) => { e.preventDefault(); onAct(() => saveCfg({ ...config, pay, ib, ref: rf }), 'Payment, IB and referral settings saved'); }}>
     <div className="row even">
       <div className="card"><h3>Manual payment methods</h3>
-        <label className="f">Taka rate (BDT per 1 USD) — used only for Bangladesh methods<input type="number" step="any" value={pay.rate} onChange={(e) => setPay({ ...pay, rate: +e.target.value })} /></label>
         {pay.methods.map((m, i) => (<div key={i} className="payinfo" style={{ marginBottom: 10 }}>
           <div className="grid2"><label className="f">Name<input value={m.name} onChange={(e) => um(i, 'name', e.target.value)} /></label><label className="f">Currency<select value={m.cur} onChange={(e) => um(i, 'cur', e.target.value)}><option value="USD">USD / USDT</option><option value="BDT">BDT (taka)</option></select></label></div>
           <label className="f">Wallet / number / account<input value={m.acct} onChange={(e) => um(i, 'acct', e.target.value)} /></label>
           <label className="f">Note<textarea value={m.note} onChange={(e) => um(i, 'note', e.target.value)} /></label>
           <button type="button" className="btn sm dng" onClick={() => setPay({ ...pay, methods: pay.methods.filter((_, j) => j !== i) })}>Remove method</button></div>))}
-        <button type="button" className="btn sm" onClick={() => setPay({ ...pay, methods: [...pay.methods, { name: 'Bank transfer (Bangladesh)', acct: '', note: '', cur: 'BDT' }] })}>+ Add method</button>
+        <button type="button" className="btn sm" onClick={() => setPay({ ...pay, methods: [...pay.methods, { name: 'Binance Pay', acct: '', note: 'Send USDT with Binance Pay to this Pay ID, then paste the order ID.', cur: 'USD' }] })}>+ Add method</button>
       </div>
       <div className="card"><h3>IB partner</h3>
         <label className="f">Cycle length (days)<input type="number" value={ib.days} onChange={(e) => setIb({ ...ib, days: +e.target.value })} /></label>

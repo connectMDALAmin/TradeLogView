@@ -4,6 +4,6 @@ export const PRICING_FAQ = [
   { q: 'How do I get Pro or Ultra for free?', a: 'Open your trading account under our partner broker code and trade the monthly lot target shown on each plan. While you meet it, the plan stays free. We never ask for your trading password.' },
   { q: 'How does the referral reward work?', a: 'Share your invite link. When a friend signs up and starts journaling, you both get an extra free month of Pro. There is no limit on the number of friends.' },
   { q: 'What happens when a Pro plan ends?', a: 'Nothing is lost. You move back to Starter, which stays free, and your trades and journal stay saved. You can export your data at any time.' },
-  { q: 'Which payment methods can I use?', a: 'USDT on the Ethereum (ERC20) network, plus the local methods shown at checkout. We check each payment and then turn your plan on.' },
+  { q: 'Which payment methods can I use?', a: 'USDT through Binance, on the Ethereum (ERC20) network. You send the payment from your own wallet or Binance account, paste the transaction ID, and we turn your plan on after we confirm it. We never ask for card details.' },
   { q: 'Do I need a credit card to start?', a: 'No. You can sign up with Google or email and use Starter for free without any card.' },
 ];

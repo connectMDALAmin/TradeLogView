@@ -64,7 +64,7 @@ export default function Home() {
         </div>
       </div><p className="wrap mute small" style={{ marginTop: 18 }}>{t('Preview uses sample data from the demo account.')}</p></section>
 
-      <section className="strip"><div className="wrap"><span className="mute small">{t('Everything in one place')}</span>{['Automated journaling', 'CSV import', 'Reports', 'AI coach', 'Backtesting', 'Trade replay', 'Playbooks', 'Mentor mode', 'Progress tracker'].map((x) => <span className="chip" key={x}>{t(x)}</span>)}</div></section>
+      <section className="strip"><div className="wrap"><span className="mute small">{t('Everything in one place')}</span>{['CSV and MT4/MT5 import', 'Reports', 'Calendar', 'Playbooks', 'Share cards', 'Free calculators', 'Prop firm tracker', 'AI coach (soon)', 'Backtesting (soon)', 'Trade replay (soon)'].map((x) => <span className="chip" key={x}>{t(x)}</span>)}</div></section>
 
       <section className="band facts4"><div className="wrap">{[['$0', 'to start, no card'], ['25+', 'statistics and breakdowns'], ['10', 'languages'], ['3', 'ways to get Pro']].map((f) => <div key={f[1]}><b>{f[0]}</b><span>{t(f[1])}</span></div>)}</div></section>
 
