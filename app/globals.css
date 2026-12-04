@@ -1089,3 +1089,6 @@ td[data-l="IB lots"] input{width:70px!important}
 .flist li.soon{color:var(--mute)}.flist li.soon svg{opacity:.45}
 .soonb{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.02em;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--mute) 14%,transparent);color:var(--mute);white-space:nowrap;vertical-align:1px}
 .cpbody .cptag{justify-self:start;font-size:11px}.cpq{font-size:17px;line-height:1.4;font-style:italic}
+.aovlife{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin:12px 0 4px;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.aovlife>span{flex-basis:100%;font-weight:600}
+.aovlife div{display:flex;align-items:baseline;gap:8px}.aovlife b{font:700 26px var(--font-tight),Inter,sans-serif;letter-spacing:-.5px}.aovlife div span{color:var(--mute);font-size:14px}

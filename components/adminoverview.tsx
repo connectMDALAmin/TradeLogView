@@ -1,7 +1,7 @@
 'use client';
 // Admin → Overview: the first screen of the admin panel. Visitors, sign-ups, members by plan, revenue and traffic.
 import { useEffect, useMemo, useState } from 'react';
-import { collection, getDocs, query, where } from 'firebase/firestore';
+import { collection, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { access, Profile } from '@/lib/plans';
 import { VisitDay, change, dayRange, sumVisits } from '@/lib/visits';
@@ -48,7 +48,8 @@ export function AdminOverview({ users, reqs, me, go }: { users: Profile[]; reqs:
   const [visits, setVisits] = useState<Record<string, VisitDay> | null>(null);
   const [now] = useState(() => Date.now());
   useEffect(() => {
-    getDocs(query(collection(db, 'visits'), where('day', '>=', keyOf(now - 400 * DAY))))
+    // All days (one small document per day), so lifetime totals are exact.
+    getDocs(collection(db, 'visits'))
       .then((s) => setVisits(Object.fromEntries(s.docs.map((d) => [d.id, d.data() as VisitDay]))))
       .catch(() => setVisits({}));
   }, [now]);
@@ -79,7 +80,10 @@ export function AdminOverview({ users, reqs, me, go }: { users: Profile[]; reqs:
     const plan = { starter: acc.filter((a) => a.active && a.plan === 'free').length, pro: acc.filter((a) => a.active && a.plan === 'pro').length, ultra: acc.filter((a) => a.active && a.plan === 'ultra').length, ended: acc.filter((a) => !a.active).length };
     const top = sumVisits(cur);
     const recent = [...members].sort((a, b) => joined(b) - joined(a)).slice(0, 6);
-    return { days, su, visitors, views, rate, sVis, sVisP, sViews, sViewsP, sSu, sSuP, rateNow, ratePrev, monthVis, lastMonthVis, revYear: rev(yStart, now + DAY), revMonth: rev(mStart, now + DAY), monthSu, lastMonthSu, members: members.length, plan, top, recent, acc };
+    // Lifetime: every stored day. New visitors = first visit from that browser, so their sum is the lifetime count of people.
+    const all = Object.values(V), firstDay = all.map((d) => d.day).sort()[0] || '';
+    const life = { people: all.reduce((s, d) => s + (d.newVisitors || 0), 0), visits: all.reduce((s, d) => s + (d.visitors || 0), 0), views: all.reduce((s, d) => s + (d.views || 0), 0), since: firstDay, members: members.length };
+    return { life, days, su, visitors, views, rate, sVis, sVisP, sViews, sViewsP, sSu, sSuP, rateNow, ratePrev, monthVis, lastMonthVis, revYear: rev(yStart, now + DAY), revMonth: rev(mStart, now + DAY), monthSu, lastMonthSu, members: members.length, plan, top, recent, acc };
   }, [visits, users, reqs, range, now]);
 
   const withAccess = v.plan.starter + v.plan.pro + v.plan.ultra;
@@ -91,6 +95,13 @@ export function AdminOverview({ users, reqs, me, go }: { users: Profile[]; reqs:
       <div><h2>Overview</h2><span className="mute small">Last {range} days compared with the {range} days before</span></div>
       <div className="seg" role="group" aria-label="Period">{[7, 14, 30].map((n) => <button key={n} type="button" className={range === n ? 'on' : ''} onClick={() => setRange(n)}>{n} days</button>)}</div>
     </div>
+    {!noVisits && visits !== null && <div className="aovlife" aria-label="Lifetime totals">
+      <span className="mute small">Lifetime{v.life.since ? ` · since ${v.life.since.slice(6, 8)}/${v.life.since.slice(4, 6)}/${v.life.since.slice(0, 4)}` : ''}</span>
+      <div><b>{fmtN(v.life.people)}</b><span title="Different browsers that visited, counted once on their first visit">Unique visitors</span></div>
+      <div><b>{fmtN(v.life.visits)}</b><span title="Each visitor counted once per day">Visits</span></div>
+      <div><b>{fmtN(v.life.views)}</b><span>Page views</span></div>
+      <div><b>{fmtN(v.life.members)}</b><span>Members</span></div>
+    </div>}
     {noVisits && <div className="trialbar"><span>Visitor counting started with this update. Visits show up here as people open the site.</span></div>}
 
     <div className="aovtop">
