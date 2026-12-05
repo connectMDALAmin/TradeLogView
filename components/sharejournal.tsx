@@ -1,7 +1,8 @@
 'use client';
 // Read-only journal shown on share links and to mentors. Renders only what the server sent (see lib/share.ts).
 import { Fragment, useMemo, useState } from 'react';
-import type { ShareGroup, ShareView } from '@/lib/share';
+import type { ShareComment, ShareGroup, ShareView } from '@/lib/share';
+import { COMMENT_MAX } from '@/lib/share';
 import { cls, dur, fdate, fdt, money, pct, pfs, px, sm, ymd } from '@/lib/format';
 import { scoreLabel } from '@/lib/stats';
 
@@ -55,9 +56,36 @@ function Groups({ title, rows, money: m }: { title: string; rows: ShareGroup[]; 
   </div>);
 }
 
-export function ShareJournal({ v, limit }: { v: ShareView; limit: number }) {
+/** Who is looking and how to talk: present only on mentor links (the owner or their mentor). */
+export type Talk = {
+  role: 'owner' | 'mentor'; comments: ShareComment[];
+  add: (text: string, tradeId?: string, label?: string) => Promise<boolean>;
+  del: (id: string) => Promise<void>;
+};
+
+function Thread({ talk, items, tradeId, label, compact }: { talk: Talk; items: ShareComment[]; tradeId?: string; label?: string; compact?: boolean }) {
+  const [text, setText] = useState(''), [busy, setBusy] = useState(false);
+  const send = async () => { if (!text.trim() || busy) return; setBusy(true); if (await talk.add(text, tradeId, label)) setText(''); setBusy(false); };
+  return (<div className={'shthread' + (compact ? ' compact' : '')}>
+    {items.length > 0 && <ul>{items.map((c) => <li key={c.id} className={c.by}>
+      <div className="shcm"><b>{c.name}</b><span className="tag">{c.by === 'mentor' ? 'Mentor' : 'Trader'}</span><span className="mute small">{fdt(c.createdMs)}</span>
+        {(c.by === talk.role || talk.role === 'owner') && <button type="button" className="linkbtn small" onClick={() => confirm('Delete this comment?') && talk.del(c.id)}>Delete</button>}</div>
+      <p>{c.text}</p></li>)}</ul>}
+    <div className="shsend">
+      <textarea rows={compact ? 2 : 3} maxLength={COMMENT_MAX} value={text} placeholder={talk.role === 'mentor' ? (tradeId ? 'Feedback on this trade…' : 'Feedback on the journal as a whole…') : (tradeId ? 'Reply about this trade…' : 'Write to your mentor…')}
+        onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send(); }} />
+      <button type="button" className="btn sm pri" disabled={busy || !text.trim()} onClick={send}>{busy ? 'Sending…' : 'Send'}</button>
+    </div>
+  </div>);
+}
+
+export function ShareJournal({ v, limit, talk }: { v: ShareView; limit: number; talk?: Talk }) {
   const m = v.money, a = v.amounts;
   const [open, setOpen] = useState<string | null>(null);
+  const byTrade = useMemo(() => { const m: Record<string, ShareComment[]> = {}; (talk?.comments || []).forEach((c) => { if (c.tradeId) (m[c.tradeId] = m[c.tradeId] || []).push(c); }); return m; }, [talk?.comments]);
+  const general = (talk?.comments || []).filter((c) => !c.tradeId);
+  const known = new Set(v.trades.map((t) => t.id));
+  const orphan = (talk?.comments || []).filter((c) => c.tradeId && !known.has(c.tradeId));
   const facts = useMemo(() => {
     const f: [string, string, string?][] = [['Trades', v.n.toLocaleString()], ['Win rate', pct(v.wr)], ['Profit factor', pfs(v.pf)], ['Avg win ÷ avg loss', v.rr ? v.rr.toFixed(2) : '–'],
       ['Green days', `${pct(v.dayWr, 0)} of ${v.dayN}`], ['Best streak', `${v.mcw} wins`], ['Worst streak', `${v.mcl} losses`], ['Avg hold', dur(v.holdMin)]];
@@ -72,6 +100,11 @@ export function ShareJournal({ v, limit }: { v: ShareView; limit: number }) {
       </div>
       <div className="shscore"><b>{v.score}</b><span>Edge score · {scoreLabel(v.score)}</span></div>
     </div>
+    {talk && <div className="card shfb"><h3>{talk.role === 'mentor' ? 'Your feedback' : 'Mentor feedback'}<span className="mute small">{talk.comments.length} comment{talk.comments.length === 1 ? '' : 's'}{Object.keys(byTrade).length ? ` · on ${Object.keys(byTrade).length} trade${Object.keys(byTrade).length === 1 ? '' : 's'}` : ''}</span></h3>
+      <p className="mute small" style={{ marginTop: 0 }}>{talk.role === 'mentor' ? 'Write general feedback here, or open a trade below (💬) to comment on it. Only you and the trader can see these comments.' : 'Comments between you and your mentor. Open a trade (💬) to see or reply to feedback on it. Only the two of you can see them.'}</p>
+      <Thread talk={talk} items={general} />
+      {orphan.length > 0 && <details className="small" style={{ marginTop: 8 }}><summary>{orphan.length} comment{orphan.length === 1 ? '' : 's'} on older trades</summary><Thread talk={talk} items={orphan} compact /></details>}
+    </div>}
     <div className="facts auto shfacts">{facts.map(([l, val, c]) => <div key={l}><span>{l}</span><b className={c || ''}>{val}</b></div>)}</div>
     <div className="row even">
       <div className="card"><h3>{m ? 'Equity curve' : 'Equity curve (shape only)'}</h3><Curve pts={v.equity} money={m} /></div>
@@ -85,17 +118,21 @@ export function ShareJournal({ v, limit }: { v: ShareView; limit: number }) {
     <div className="card">
       <h3>{v.kind === 'mentor' ? 'Trades' : 'Recent trades'}<span className="mute small">{v.trades.length < v.total ? `Latest ${v.trades.length} of ${v.total.toLocaleString()}` : `${v.total.toLocaleString()} trades`}</span></h3>
       {!v.trades.length ? <p className="empty">No trades yet.</p> : <div className="scroll"><table className="stack">
-        <thead><tr><th>Closed</th><th>Symbol</th><th>Side</th>{m && <><th className="n">Qty</th><th className="n">Entry</th><th className="n">Exit</th></>}<th className="n">Hold</th><th className="n">Result</th>{v.notes && <th>Setup / mistakes</th>}</tr></thead>
+        <thead><tr><th>Closed</th><th>Symbol</th><th>Side</th>{m && <><th className="n">Qty</th><th className="n">Entry</th><th className="n">Exit</th></>}<th className="n">Hold</th><th className="n">Result</th>{v.notes && <th>Setup / mistakes</th>}{talk && <th className="n">Comments</th>}</tr></thead>
         <tbody>{v.trades.map((t) => (<Fragment key={t.id}>
-          <tr className={t.notes ? 'shclick' : ''} onClick={() => t.notes && setOpen(open === t.id ? null : t.id)}>
+          <tr id={'t-' + t.id} className={t.notes || talk ? 'shclick' : ''} onClick={() => (t.notes || talk) && setOpen(open === t.id ? null : t.id)}>
             <td data-l="Closed">{fdt(t.close)}</td><td data-l="Symbol"><b>{t.symbol}</b></td>
             <td data-l="Side"><span className={'tag ' + t.side}>{t.side === 'long' ? 'Long' : 'Short'}</span></td>
             {m && <><td data-l="Qty" className="n">{t.qty}</td><td data-l="Entry" className="n">{px(t.entry || 0)}</td><td data-l="Exit" className="n">{px(t.exit || 0)}</td></>}
             <td data-l="Hold" className="n">{dur(t.holdMin)}</td>
             <td data-l="Result" className={'n ' + (t.win > 0 ? 'pos' : t.win < 0 ? 'neg' : '')}><b>{m ? sm(t.pnl || 0) : t.win > 0 ? 'Win' : t.win < 0 ? 'Loss' : 'Flat'}</b></td>
             {v.notes && <td data-l="Setup / mistakes">{t.setup && <span className="tag">{t.setup}</span>} {(t.mistakes || []).map((x) => <span key={x} className="tag neg">{x}</span>)}{t.notes && <span className="mute small"> · note {open === t.id ? '▴' : '▾'}</span>}</td>}
+            {talk && <td data-l="Comments" className="n"><span className={'shcc' + ((byTrade[t.id] || []).length ? ' has' : '')}>💬 {(byTrade[t.id] || []).length || ''}</span></td>}
           </tr>
-          {open === t.id && t.notes && <tr className="shnote"><td colSpan={9}>{t.notes}</td></tr>}
+          {open === t.id && (t.notes || talk) && <tr className="shnote"><td colSpan={10} onClick={(e) => e.stopPropagation()}>
+            {t.notes && <p style={{ margin: talk ? '0 0 10px' : 0 }}><b className="small">Trader’s note</b><br />{t.notes}</p>}
+            {talk && <Thread talk={talk} items={byTrade[t.id] || []} tradeId={t.id} label={`${t.symbol} · ${fdt(t.close)}`} compact />}
+          </td></tr>}
         </Fragment>))}</tbody></table></div>}
       {v.trades.length < v.total && v.kind === 'public' && <p className="mute small">Share links show the latest {limit} trades.</p>}
     </div>

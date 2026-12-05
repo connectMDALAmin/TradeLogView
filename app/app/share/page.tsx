@@ -8,8 +8,8 @@ import type { ShareDoc, ShareOpts } from '@/lib/share';
 import { fdate } from '@/lib/format';
 import { Ico, useToast } from '@/components/ui';
 
-type Mine = ShareDoc & { token: string };
-type Shared = { token: string; name: string; acct: string; acceptedMs: number };
+type Mine = ShareDoc & { token: string; unread?: number };
+type Shared = { token: string; name: string; acct: string; acceptedMs: number; unread?: number };
 const linkOf = (t: string) => (typeof location !== 'undefined' ? location.origin : 'https://tradelogview.com') + '/s/' + t;
 
 export default function SharePage() {
@@ -64,7 +64,7 @@ export default function SharePage() {
       </div>
       <div className="card">
         <h3><span><Ico k="users" /> Mentor mode</span><span className="mute small">{limit < 0 ? 'Unlimited mentors' : limit ? `${mentors.length} of ${limit} mentors` : 'Pro feature'}</span></h3>
-        <p className="mute small" style={{ marginTop: 0 }}>Invite a mentor or coach to follow your journal, including amounts and notes, read-only. Each invite link works for one person, who signs in to accept. Being someone else’s mentor is free on every plan.</p>
+        <p className="mute small" style={{ marginTop: 0 }}>Invite a mentor or coach to follow your journal, including amounts and notes, read-only, and leave comments on your trades. Each invite link works for one person, who signs in to accept. Being someone else’s mentor is free on every plan.</p>
         <div className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))' }}>
           <label className="f">Account<select value={opts.acct} onChange={(e) => setOpts({ ...opts, acct: e.target.value })}><option value="">All accounts</option>{accounts.map((x) => <option key={x}>{x}</option>)}</select></label>
         </div>
@@ -83,10 +83,10 @@ export default function SharePage() {
             <td data-l="Shows" className="small">{who(x.opts)}</td>
             <td data-l="Created">{fdate(x.createdMs)}</td>
             <td data-l="Views" className="n">{x.kind === 'public' ? (x.views || 0) : '–'}</td>
-            <td data-l="Mentor" className="small">{x.kind === 'mentor' ? (x.mentorUid ? <b>{x.mentorName || x.mentorEmail || 'Accepted'}</b> : <span className="mute">Waiting to accept</span>) : ''}</td>
+            <td data-l="Mentor" className="small">{x.kind === 'mentor' ? (x.mentorUid ? <><b>{x.mentorName || x.mentorEmail || 'Accepted'}</b>{x.unread ? <span className="unreadb" title="New comments">{x.unread} new</span> : null}</> : <span className="mute">Waiting to accept</span>) : ''}</td>
             <td className="n" style={{ whiteSpace: 'nowrap' }}>
               <button className="btn sm" onClick={() => copy(x.token)}>Copy</button>{' '}
-              <a className="btn sm" href={'/s/' + x.token} target="_blank" rel="noopener">Open</a>{' '}
+              <a className="btn sm" href={'/s/' + x.token} target="_blank" rel="noopener">{x.kind === 'mentor' && x.mentorUid ? 'Open & reply' : 'Open'}</a>{' '}
               <button className="btn sm dng" disabled={busy === x.token} onClick={() => revoke(x.token, x.kind === 'mentor' ? 'mentor' : 'share link')}>Remove</button></td>
           </tr>))}</tbody></table></div>}
     </div>
@@ -94,7 +94,7 @@ export default function SharePage() {
     <div className="card" style={{ marginTop: 14 }}>
       <h3>Journals shared with you</h3>
       {!shared.length ? <p className="empty">When a trader invites you as their mentor and you accept, their journal shows here.</p> :
-        <ul className="shlist">{shared.map((x) => <li key={x.token}><div><b>{x.name}</b><span className="mute small"> · {x.acct || 'All accounts'} · since {fdate(x.acceptedMs)}</span></div>
+        <ul className="shlist">{shared.map((x) => <li key={x.token}><div><b>{x.name}</b>{x.unread ? <span className="unreadb" title="New replies">{x.unread} new</span> : null}<span className="mute small"> · {x.acct || 'All accounts'} · since {fdate(x.acceptedMs)}</span></div>
           <span><a className="btn sm pri" href={'/s/' + x.token}>Open journal</a> <button className="btn sm" disabled={busy === x.token} onClick={() => revoke(x.token, 'shared journal')}>Leave</button></span></li>)}</ul>}
     </div>
   </>);

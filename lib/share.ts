@@ -85,5 +85,20 @@ export function cleanOpts(o: any, kind: ShareKind, accounts: string[]): ShareOpt
   return kind === 'mentor' ? { acct, money: true, notes: true } : { acct, money: !!o?.money, notes: !!o?.notes };
 }
 
+/** A comment on a mentor link: about one trade (tradeId) or the whole journal (no tradeId). */
+export type ShareComment = {
+  id: string; tradeId?: string; label?: string; text: string;
+  by: 'owner' | 'mentor'; name: string; createdMs: number; readOwner: boolean; readMentor: boolean;
+};
+export const COMMENT_MAX = 2000;
+/** Clean a new comment from the browser; null when empty or too long. */
+export function cleanComment(b: any): { text: string; tradeId?: string; label?: string } | null {
+  const text = typeof b?.text === 'string' ? b.text.replace(/\r/g, '').trim() : '';
+  if (!text || text.length > COMMENT_MAX) return null;
+  const tradeId = typeof b?.tradeId === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(b.tradeId) ? b.tradeId : undefined;
+  const label = tradeId && typeof b?.label === 'string' ? b.label.replace(/[\u0000-\u001f]/g, ' ').slice(0, 80) : undefined;
+  return { text, ...(tradeId ? { tradeId } : {}), ...(label ? { label } : {}) };
+}
+
 /** How many mentors a plan allows: -1 = unlimited, 0 = none (can still be someone else's mentor). */
 export const mentorRoom = (limit: number, used: number) => (limit < 0 ? Infinity : Math.max(0, limit - used));

@@ -1137,3 +1137,12 @@ td[data-l="IB lots"] input{width:70px!important}
 .shmsg{text-align:center;padding:36px 20px}.shmsg h2{margin:0 0 8px}.shbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .shcta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .shlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.shlist li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.shthread ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.shthread li{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2)}
+.shthread li.mentor{border-color:color-mix(in srgb,var(--brand2) 45%,var(--line))}
+.shthread li p{margin:4px 0 0;white-space:pre-wrap;line-height:1.5;font-size:14px}
+.shcm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shcm .linkbtn{margin-left:auto}
+.shsend{display:flex;gap:8px;align-items:flex-end}.shsend textarea{flex:1;min-width:0;resize:vertical;font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.shcc{font-size:13px;color:var(--mute)}.shcc.has{color:var(--brand2);font-weight:700}
+.unreadb{display:inline-block;min-width:18px;padding:1px 6px;border-radius:999px;background:var(--brand2);color:var(--on-brand2);font-size:11px;font-weight:700;text-align:center;margin-left:6px}
+.shsend textarea{min-height:64px;height:auto}.shthread.compact .shsend textarea{min-height:48px}

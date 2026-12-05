@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildShareView, cleanOpts, mentorRoom, sample } from '../lib/share';
+import { COMMENT_MAX, buildShareView, cleanComment, cleanOpts, mentorRoom, sample } from '../lib/share';
 import { sampleTrades } from '../lib/stats';
 
 const ts = sampleTrades().map((t, i) => ({ ...t, notes: i === 0 ? 'secret note' : t.notes, mistakes: i === 1 ? ['FOMO'] : t.mistakes }));
@@ -34,4 +34,12 @@ test('options and limits', () => {
   assert.deepEqual(sample([1, 2, 3], 5), [1, 2, 3]);
   const s = sample(Array.from({ length: 1000 }, (_, i) => i), 10);
   assert.equal(s.length, 10); assert.equal(s[0], 0); assert.equal(s[9], 999);
+});
+
+test('comments: cleaned text, trade id and label', () => {
+  assert.equal(cleanComment({ text: '   ' }), null);
+  assert.equal(cleanComment({ text: 'x'.repeat(COMMENT_MAX + 1) }), null);
+  assert.deepEqual(cleanComment({ text: ' Good entry \r\n' }), { text: 'Good entry' });
+  assert.deepEqual(cleanComment({ text: 'Moved stop?', tradeId: 'abc_123', label: 'EURUSD · Dec 3' }), { text: 'Moved stop?', tradeId: 'abc_123', label: 'EURUSD · Dec 3' });
+  assert.deepEqual(cleanComment({ text: 'hi', tradeId: '../../x', label: 'y' }), { text: 'hi' });
 });

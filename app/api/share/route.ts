@@ -6,18 +6,23 @@
 // POST /api/share {action:'create', kind:'public'|'mentor', opts}
 //                 {action:'revoke', token}
 //                 {action:'accept', token}   (a mentor opening an invite)
+//                 {action:'comment', token, tradeId?, label?, text}   (owner or mentor, mentor links only)
+//                 {action:'delcomment', token, id}
+// Comments live in shares/{token}/comments; only the owner and that link's mentor can read or write them.
 import { randomBytes } from 'node:crypto';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { adminApp } from '@/lib/fbadmin';
 import { access, mergeConfig } from '@/lib/plans';
-import { SHARE_TRADES, ShareDoc, ShareKind, buildShareView, cleanOpts, mentorRoom } from '@/lib/share';
+import { COMMENT_MAX, SHARE_TRADES, ShareComment, ShareDoc, ShareKind, buildShareView, cleanComment, cleanOpts, mentorRoom } from '@/lib/share';
 import type { Trade } from '@/lib/stats';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 const json = (d: unknown, status = 200) => Response.json(d, { status, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
-const MAX_PUBLIC = 10;
+const MAX_PUBLIC = 10, MAX_COMMENTS = 1000;
+const commentsOf = async (ref: FirebaseFirestore.DocumentReference) =>
+  (await ref.collection('comments').orderBy('createdMs').limit(MAX_COMMENTS).get()).docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ShareComment, 'id'>) }));
 const okToken = (t: unknown): t is string => typeof t === 'string' && /^[A-Za-z0-9_-]{16,40}$/.test(t);
 
 async function who(app: NonNullable<ReturnType<typeof adminApp>>, req: Request) {
@@ -42,17 +47,27 @@ export async function GET(req: Request) {
     const snap = await db.doc(`shares/${view}`).get();
     if (!snap.exists) return json({ error: 'not_found' }, 404);
     const s = snap.data() as ShareDoc;
+    let role: 'public' | 'owner' | 'mentor' = 'public';
     if (s.kind === 'mentor') {
       const me = await who(app, req);
       if (!me) return json({ error: 'signin', owner: s.name }, 401);
-      if (me.uid === s.uid) { /* the owner previewing their own link */ }
+      if (me.uid === s.uid) role = 'owner'; // the owner previewing their own link
       else if (!s.mentorUid) return json({ error: 'accept', owner: s.name }, 409);
       else if (s.mentorUid !== me.uid) return json({ error: 'taken', owner: s.name }, 403);
+      else role = 'mentor';
     } else if (url.searchParams.get('count') === '1') {
       snap.ref.update({ views: FieldValue.increment(1) }).catch(() => {});
     }
     const v = buildShareView(await tradesOf(db, s.uid), s.opts, s.name, s.kind);
-    return json({ view: v, limit: SHARE_TRADES[s.kind] });
+    let comments: ShareComment[] | undefined;
+    if (role !== 'public') {
+      comments = await commentsOf(snap.ref);
+      // Opening the journal marks the other side's comments as read.
+      const other = role === 'owner' ? 'mentor' : 'owner', flag = role === 'owner' ? 'readOwner' : 'readMentor';
+      const unread = comments.filter((c) => c.by === other && !c[flag]);
+      if (unread.length) { const bt = db.batch(); unread.slice(0, 400).forEach((c) => bt.update(snap.ref.collection('comments').doc(c.id), { [flag]: true })); bt.commit().catch(() => {}); }
+    }
+    return json({ view: v, limit: SHARE_TRADES[s.kind], role, comments, mentor: role === 'owner' ? (s.mentorName || s.mentorEmail || '') : undefined });
   }
 
   const me = await who(app, req); if (!me) return json({ error: 'Sign in again.' }, 401);
@@ -61,9 +76,19 @@ export async function GET(req: Request) {
     db.collection('shares').where('mentorUid', '==', me.uid).get(),
   ]);
   const list = (q: FirebaseFirestore.QuerySnapshot) => q.docs.map((d) => ({ token: d.id, ...(d.data() as ShareDoc) })).sort((a, b) => b.createdMs - a.createdMs);
+  // Unread comments: from mentors on my links, and from owners on journals shared with me.
+  const unreadOn = async (token: string, from: 'mentor' | 'owner') => {
+    const q = await db.collection(`shares/${token}/comments`).where(from === 'mentor' ? 'readOwner' : 'readMentor', '==', false).limit(100).get();
+    return q.docs.filter((d) => d.get('by') === from).length;
+  };
+  const mineL = list(mine), sharedL = list(shared);
+  const [mu, su] = await Promise.all([
+    Promise.all(mineL.map((x) => (x.kind === 'mentor' && x.mentorUid ? unreadOn(x.token, 'mentor') : Promise.resolve(0)))),
+    Promise.all(sharedL.map((x) => unreadOn(x.token, 'owner'))),
+  ]);
   return json({
-    mine: list(mine).map(({ uid, mentorEmail, ...x }) => ({ ...x, mentorEmail })),
-    shared: list(shared).map((x) => ({ token: x.token, name: x.name, acct: x.opts.acct, acceptedMs: x.acceptedMs || x.createdMs })),
+    mine: mineL.map(({ uid, ...x }, i) => ({ ...x, unread: mu[i] })),
+    shared: sharedL.map((x, i) => ({ token: x.token, name: x.name, acct: x.opts.acct, acceptedMs: x.acceptedMs || x.createdMs, unread: su[i] })),
   });
 }
 
@@ -98,8 +123,8 @@ export async function POST(req: Request) {
 
   if (b.action === 'revoke') {
     // The owner removes a link; a mentor can also leave a journal shared with them.
-    if (s.uid === me.uid) { await ref.delete(); return json({ ok: true }); }
-    if (s.mentorUid === me.uid) { await ref.delete(); return json({ ok: true }); }
+    // Removing a link also removes its comments.
+    if (s.uid === me.uid || s.mentorUid === me.uid) { await db.recursiveDelete(ref); return json({ ok: true }); }
     return json({ error: 'Not your link.' }, 403);
   }
   if (b.action === 'accept') {
@@ -115,6 +140,27 @@ export async function POST(req: Request) {
     if (ok === 'taken') return json({ error: 'Someone else already accepted this invite. Ask for a new link.' }, 409);
     if (ok === 'gone') return json({ error: 'This link was removed.' }, 404);
     return json({ ok: true });
+  }
+  if (b.action === 'comment' || b.action === 'delcomment') {
+    if (s.kind !== 'mentor') return json({ error: 'Comments are only on mentor links.' }, 400);
+    const role = s.uid === me.uid ? 'owner' : s.mentorUid === me.uid ? 'mentor' : null;
+    if (!role) return json({ error: 'Not your link.' }, 403);
+    const col = ref.collection('comments');
+    if (b.action === 'delcomment') {
+      if (typeof b.id !== 'string' || !/^[A-Za-z0-9]{10,40}$/.test(b.id)) return json({ error: 'Comment not found.' }, 404);
+      const c = await col.doc(b.id).get();
+      if (!c.exists) return json({ ok: true });
+      // People delete their own comments; the journal owner can delete any comment on their journal.
+      if (c.get('by') !== role && role !== 'owner') return json({ error: 'You can only delete your own comments.' }, 403);
+      await c.ref.delete(); return json({ ok: true });
+    }
+    const c = cleanComment(b);
+    if (!c) return json({ error: `Write a comment of up to ${COMMENT_MAX} characters.` }, 400);
+    const n = (await col.count().get()).data().count;
+    if (n >= MAX_COMMENTS) return json({ error: 'This journal has reached the comment limit. Delete old comments first.' }, 403);
+    const doc: Omit<ShareComment, 'id'> = { ...c, by: role, name: (role === 'owner' ? s.name : s.mentorName || s.mentorEmail || 'Mentor').slice(0, 60), createdMs: Date.now(), readOwner: role === 'owner', readMentor: role === 'mentor' };
+    const added = await col.add(doc);
+    return json({ comment: { id: added.id, ...doc } });
   }
   return json({ error: 'Unknown action.' }, 400);
 }
