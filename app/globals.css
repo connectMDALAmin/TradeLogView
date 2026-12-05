@@ -1113,3 +1113,27 @@ td[data-l="IB lots"] input{width:70px!important}
 .exsteps kbd{font:600 12px ui-monospace,monospace;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;background:var(--panel2)}
 .extip{margin:0 0 8px}.exhelp a{color:var(--brand2);text-decoration:underline}
 .imptips{margin:8px 0 0;padding-left:18px;display:grid;gap:4px}
+/* Shared journal (/s/…) */
+.shpage{min-height:100vh}
+.shtop{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1180px;margin:0 auto;padding:16px 20px}
+.shmain{max-width:1180px;margin:0 auto;padding:0 20px 40px;display:grid;gap:14px}
+.shj{display:grid;gap:14px}.shj .row{margin:0}
+.shhead{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.shhead h1{font-size:clamp(22px,3vw,30px);margin:0 0 4px;letter-spacing:-.5px}
+.shscore{display:flex;flex-direction:column;align-items:flex-end}.shscore b{font-size:40px;line-height:1;color:var(--brand2);letter-spacing:-1px}.shscore span{font-size:12px;color:var(--mute);font-weight:600}
+.shfacts{margin:0}
+.shcurve{width:100%;height:auto;display:block}
+.shzero{stroke:var(--line);stroke-dasharray:4 4}.shline{fill:none;stroke-width:2.5}.shline.up{stroke:var(--up)}.shline.dn{stroke:var(--down)}
+.shfill.up{fill:color-mix(in srgb,var(--up) 14%,transparent)}.shfill.dn{fill:color-mix(in srgb,var(--down) 12%,transparent)}
+.shlab{font-size:14px;font-weight:700;fill:var(--ink)}
+.shmhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}.shmhead b{min-width:130px;text-align:center}
+.shcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.shdow{font-size:11px;color:var(--mute);text-align:center;font-weight:600}
+.shday{aspect-ratio:1.7;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;min-width:0}
+.shday i{font-style:normal;font-size:11px;color:var(--mute)}.shday em{font-style:normal;font-size:12px;font-weight:700;text-align:right}
+.shday.up{background:color-mix(in srgb,var(--up) 18%,transparent);border-color:color-mix(in srgb,var(--up) 40%,transparent)}
+.shday.dn{background:color-mix(in srgb,var(--down) 15%,transparent);border-color:color-mix(in srgb,var(--down) 35%,transparent)}
+.shclick{cursor:pointer}.shnote td{background:var(--panel2);white-space:pre-wrap;font-size:14px;line-height:1.5}
+.shmsg{text-align:center;padding:36px 20px}.shmsg h2{margin:0 0 8px}.shbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.shcta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.shlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.shlist li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px}

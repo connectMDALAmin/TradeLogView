@@ -162,7 +162,7 @@ export function planLines(p: Plan) {
   if (p.runs) L.push((p.runs < 0 ? 'Unlimited automated backtesting runs' : `${p.runs} automated backtesting runs / month`) + SOON);
   if (p.seconds) L.push('Seconds-speed backtesting' + SOON);
   if (p.replay) L.push('Trade replay' + SOON);
-  L.push((p.invites < 0 ? 'Mentor mode: unlimited invites' : p.invites ? `Mentor mode: invite ${p.invites} and join` : 'Mentor mode: join') + SOON);
+  L.push(p.invites < 0 ? 'Mentor mode: unlimited mentors' : p.invites ? `Mentor mode: invite ${p.invites} mentors` : 'Share links + be a mentor');
   if (p.priority) L.push('Priority support');
   return L;
 }

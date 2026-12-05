@@ -49,7 +49,12 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   useEffect(() => { try { const b = sessionStorage.getItem('tlv.blocked'); if (b) { setBlocked(b); sessionStorage.removeItem('tlv.blocked'); } } catch {} }, []);
   const ipOk = async () => { try { const [r, s] = await Promise.all([fetch('/api/ip', { cache: 'no-store' }).then((x) => x.json()), getDoc(doc(db, 'config', 'security'))]); return !(s.exists() && ipBlocked(r.ip, ((s.data() as any).ips || []))); } catch { return true; } };
   const [noTips, setNoTips] = useState(false); const [agree, setAgree] = useState(false); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
-  useEffect(() => { if (user && profile) router.replace(profile.role === 'admin' ? '/app/admin' : '/app'); }, [user, profile, router]);
+  useEffect(() => {
+    if (!user || !profile) return;
+    // Come back to a shared journal (/s/...) after logging in from a mentor invite.
+    const n = new URLSearchParams(location.search).get('next') || '';
+    router.replace(/^\/s\/[A-Za-z0-9_-]{16,40}$/.test(n) ? n : profile.role === 'admin' ? '/app/admin' : '/app');
+  }, [user, profile, router]);
   useEffect(() => { if (profileErr) setBusy(false); }, [profileErr]);
   const [net, setNet] = useState(false);
   const fail = (e: any) => {
