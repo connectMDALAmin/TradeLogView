@@ -16,12 +16,12 @@ import { needsVerify } from '@/lib/verify';
 import { VerifyEmail } from '@/components/verify';
 
 const NAV: [string, string, string][] = [
-  ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/share', 'Share & mentors', 'users'], ['/app/referrals', 'Refer & earn', 'gift'],
+  ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/ai', 'AI coach', 'spark'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/share', 'Share & mentors', 'users'], ['/app/referrals', 'Refer & earn', 'gift'],
   ['/app/import', 'Import', 'import'], ['/app/help', 'Help', 'book'], ['/app/support', 'Tickets', 'ticket'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
 ];
-const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support tickets', '/app/help': 'Help center', '/app/referrals': 'Refer & earn', '/app/share': 'Share & mentors', '/app/admin': 'Admin' };
-const SOON: [string, string][] = [['AI coach', 'spark'], ['Backtesting', 'flask'], ['Progress tracker', 'target']];
-const NOFILTER = ['/app/help', '/app/trades/', '/app/playbooks', '/app/support', '/app/referrals', '/app/share', '/app/import', '/app/billing', '/app/account', '/app/admin'];
+const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support tickets', '/app/help': 'Help center', '/app/referrals': 'Refer & earn', '/app/share': 'Share & mentors', '/app/ai': 'AI coach', '/app/admin': 'Admin' };
+const SOON: [string, string][] = [['Backtesting', 'flask'], ['Progress tracker', 'target']];
+const NOFILTER = ['/app/help', '/app/trades/', '/app/playbooks', '/app/support', '/app/referrals', '/app/share', '/app/ai', '/app/import', '/app/billing', '/app/account', '/app/admin'];
 const OPEN_WHEN_LOCKED = ['/app/help', '/app/billing', '/app/account', '/app/support', '/app/referrals'];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

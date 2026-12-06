@@ -1,6 +1,6 @@
 // Legal texts. Bump TERMS_VERSION whenever the Terms or Privacy Policy change in a material way.
 export const TERMS_VERSION = '2026-12-03';
-export const LEGAL_UPDATED = 'December 4, 2026';
+export const LEGAL_UPDATED = 'December 6, 2026';
 
 export type Section = { h: string; p: string[] };
 type Ctx = { site: string; owner: string; email: string };
@@ -99,6 +99,10 @@ export const privacy = ({ site, owner, email }: Ctx): Section[] => [
     'We may also show ads from Google AdSense and measure our own Google Ads campaigns (for example, whether a visit from an ad led to a sign-up). Google and its partners may use cookies or similar technologies to show ads based on your visits to this and other sites and to measure them. You can learn how Google uses this data at policies.google.com/technologies/partner-sites and manage personalised ads at adssettings.google.com.',
     'Visitors in the European Economic Area, the UK and Switzerland are asked first: advertising cookies are only used after you choose “Accept all”. If you choose “Essential only”, Google may still show non-personalised ads. You can change your choice at any time with “Cookie settings” at the bottom of every public page. Elsewhere you can opt out of personalised ads in your Google ad settings.',
     'Links in sponsor ads may be affiliate or partner links. If you open an account with a partner broker through our link, the broker may pay us a commission. This does not change what you pay.',
+  ] },
+  { h: '2b. AI coach and sharing', p: [
+    'AI coach: when you ask for an AI report, we work out totals from your trades (for example win rate, profit and loss by symbol, setup, weekday and hour) and send only these totals to an AI provider to write the explanation. We do not send your name, email, account names or notes. Depending on availability the request goes to Google (Gemini), Groq, OpenRouter, Anthropic or OpenAI. Free tiers of some providers may use requests to improve their models. The report is saved in your account until you delete it.',
+    'Share links and mentors: if you create a share link, anyone with the link can see what you chose to show. If you invite a mentor, that person sees your journal (including amounts and notes) and can comment until you remove them. Comments are visible only to you and that mentor.',
   ] },
   { h: '3. Why we use it (and legal basis)', p: [
     'To provide the Service you asked for — your journal, statistics, imports and plans (performance of our contract with you).',

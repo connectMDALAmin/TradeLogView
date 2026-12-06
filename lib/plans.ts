@@ -1,5 +1,6 @@
 import { DAY } from './format';
 import { AdsConfig, DEFAULT_ADS, mergeAds } from './ads';
+import { AiConfig, DEFAULT_AI, mergeAi } from './ai';
 
 export type Plan = {
   id: string; name: string; tag: string; m: number; a: number; trialDays: number; ibLots: number;
@@ -25,6 +26,8 @@ export type SiteConfig = {
     contributors: Contributor[];
   };
   allowSignup: boolean;
+  /** AI providers, order and costs (Admin → AI). */
+  ai: AiConfig;
 };
 export type Contributor = { name: string; github: string; role: string; work: string; example?: boolean };
 export type Sub = { plan: string; via: 'trial' | 'paid' | 'ib' | 'admin'; startMs: number; endMs: number; lots?: number; broker?: string; acct?: string; renewals?: number };
@@ -69,6 +72,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
     ],
   },
   allowSignup: true,
+  ai: DEFAULT_AI,
 };
 
 /** Replace old default texts that were saved before the community model. */
@@ -124,6 +128,7 @@ function mergeRaw(c: Partial<SiteConfig>, d: SiteConfig): SiteConfig {
     ads: mergeAds(c.ads),
     cms: migrateCms({ ...d.cms, ...(c.cms || {}), dev: { ...d.cms.dev, ...((c.cms && c.cms.dev) || {}) }, contributors: (c.cms && c.cms.contributors) || d.cms.contributors }),
     allowSignup: c.allowSignup !== false,
+    ai: mergeAi(c.ai),
   };
 }
 
@@ -155,7 +160,7 @@ export function planLines(p: Plan) {
   const L: string[] = [];
   if (!p.m) L.push(p.trialDays ? `Free for ${daysText(p.trialDays)}, no card needed` : 'Free forever, no card needed');
   L.push(p.accounts < 0 ? 'Track unlimited active accounts' : p.accounts === 1 ? 'Track 1 active account' : `Track up to ${p.accounts} active accounts`);
-  L.push(`${(+p.ai).toLocaleString()} AI credits / month${SOON}`);
+  L.push(`${(+p.ai).toLocaleString()} AI credits / month (AI coach reports)`);
   (p.extra || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => L.push(/^(AI\b|Automated)/.test(s) ? s + SOON : s));
   L.push((p.strategies < 0 ? 'Test unlimited strategies' : `Test ${p.strategies} strategies`) + SOON);
   L.push((p.sessions < 0 ? 'Unlimited backtesting sessions' : `${p.sessions} backtesting sessions`) + SOON);
