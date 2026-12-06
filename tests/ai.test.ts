@@ -75,3 +75,29 @@ test('report facts and answer cleaning', () => {
   const c = cleanReport({ headline: 'H', summary: 'S', good: ['a', 'b', 'c', 'd'], leaks: 'nope', actions: [1, 'x'], mindset: 'm' })!;
   assert.equal(c.good.length, 3); assert.deepEqual(c.leaks, []); assert.deepEqual(c.actions, ['x']);
 });
+
+import { cleanReview, reviewFacts } from '../lib/aireview';
+import { DEFAULT_CATS } from '../lib/tags';
+
+test('trade review facts: history before the trade only, note only when chosen', () => {
+  const ts = sampleTrades().map((t, i) => ({ ...t, notes: i === 10 ? 'Chased the move after news' : t.notes, sl: i === 10 ? (t.side === 'long' ? t.entry * 0.99 : t.entry * 1.01) : t.sl }));
+  const t = ts[10];
+  const f = reviewFacts(t, ts, DEFAULT_CATS, { withNote: false });
+  assert.equal(f.trade.symbol, t.symbol);
+  assert.ok(f.trade.riskUsd === null || f.trade.riskUsd > 0);
+  assert.equal((f as any).traderNote, undefined);
+  assert.ok(!JSON.stringify(f).includes('Chased'));
+  const later = ts.filter((x) => x.closeTime > t.closeTime && x.account === t.account && x.symbol === t.symbol).length;
+  const sameSym = ts.filter((x) => x.id !== t.id && x.account === t.account && x.symbol === t.symbol).length;
+  assert.equal(f.history.sameSymbol?.trades ?? 0, sameSym - later, 'later trades are not counted');
+  assert.equal(reviewFacts(t, ts, DEFAULT_CATS, { withNote: true }).traderNote, 'Chased the move after news');
+  assert.ok(f.mistakeOptions.includes('Revenge trade'));
+});
+
+test('trade review answer cleaning', () => {
+  const opts = ['FOMO', 'Moved stop', 'Revenge trade'];
+  const r = cleanReview({ verdict: 'great', headline: 'Solid entry, early exit', good: ['a'], improve: ['b', 'c'], suggestMistakes: ['fomo', 'Made up', 'Moved stop'], lesson: 'Let it run' }, opts, ['Moved stop'])!;
+  assert.equal(r.verdict, 'mixed');
+  assert.deepEqual(r.suggestMistakes, ['FOMO']);
+  assert.equal(cleanReview({}, opts, []), null);
+});

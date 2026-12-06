@@ -1165,3 +1165,7 @@ td[data-l="IB lots"] input{width:70px!important}
 .aimind{margin:0;font-style:italic;color:var(--mute)}
 .aiprov tr.off{opacity:.55}.aimove{display:inline-flex;gap:4px;margin-left:8px}.aimodel{width:100%;min-width:160px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
 .aictrl select{width:auto;min-width:160px}
+.airev h3{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.airev .aigrid{margin:10px 0}
+.airev .chip input{margin:0 6px 0 0}
+.airev .aictrl{margin-top:10px}
