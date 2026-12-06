@@ -45,6 +45,8 @@ test('tag rules compile, match and apply', () => {
   assert.equal(cleanTagRule({ cat: 'mistakes', value: 'x', all: [{ f: 'evil', op: '<', v: 9 }] }, DEFAULT_CATS, 't'), null);
   const r = cleanTagRule({ cat: 'Mistakes', value: 'Revenge trade', all: [{ f: 'minAfterLoss', op: '<', v: '15' }] }, DEFAULT_CATS, 'revenge')!;
   assert.equal(r.cat, 'mistakes'); assert.equal(r.all[0].v, 15);
+  assert.equal(cleanTagRule({ cat: 'mistakes', value: 'FOMO', all: [{ f: 'hour', op: '<', v: 9 }] }, DEFAULT_CATS, 'Tag Early bird if I trade before 9')!.value, 'Early bird');
+  assert.equal(cleanTagRule({ cat: 'mistakes', value: 'FOMO', all: [{ f: 'hour', op: '<', v: 9 }] }, DEFAULT_CATS, 'trades before 9 are fomo')!.value, 'FOMO');
   const f = features(ts);
   const hits = preview(r, ts, 0, f);
   hits.forEach((t) => assert.ok(f.get(t.id)!.minAfterLoss! < 15));

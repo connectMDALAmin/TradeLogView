@@ -32,7 +32,9 @@ export function matches(t: Trade, x: Feat, all: Cond[]) {
 export function cleanTagRule(o: any, cats: TagCat[], text: string, id?: string): TagRule | null {
   if (!o || typeof o !== 'object') return null;
   const cat = cats.find((c) => c.id === o.cat || c.name.toLowerCase() === String(o.cat || '').toLowerCase()); if (!cat) return null;
-  const value = String(o.value || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!value) return null;
+  // If the trader named the tag ("Tag Revenge trade if …"), use their exact words.
+  const named = text.match(/^\s*tag\s+["“']?(.{2,40}?)["”']?\s+(?:if|when|whenever|on|for)\b/i)?.[1]?.trim();
+  const value = (named || String(o.value || '')).replace(/\s+/g, ' ').trim().slice(0, 40); if (!value) return null;
   const all: Cond[] = (Array.isArray(o.all) ? o.all : []).map((c: any) => {
     if (!c || !(c.f in FIELDS) || !OPS.includes(c.op)) return null;
     const f = c.f as Field;
@@ -69,4 +71,4 @@ Fields you can use: ${Object.entries(FIELDS).map(([k, v]) => `${k}: ${v}`).join(
 Operators: < <= > >= = !=. All conditions must be true (AND). Use 1 to 6 conditions.
 If the rule cannot be expressed with these fields (e.g. it needs news, chart patterns or indicators), reply {"error": "short reason"}.
 Reply with JSON only:
-{"cat": "category id", "value": "tag name (reuse an existing example if it fits)", "all": [{"f": "field", "op": "operator", "v": value}], "explain": "the rule in plain words, as you understood it"}`;
+{"cat": "category id", "value": "the exact tag name the trader wrote; if they did not name one, a short name (reuse an existing example only if it means the same)", "all": [{"f": "field", "op": "operator", "v": value}], "explain": "the rule in plain words, as you understood it"}`;
