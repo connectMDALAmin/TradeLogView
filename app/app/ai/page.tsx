@@ -46,7 +46,7 @@ export default function AiCoach() {
   const call = async (method: 'GET' | 'POST', body?: unknown) => {
     const r = await fetch('/api/ai', { method, cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await user!.getIdToken()) }, body: body ? JSON.stringify(body) : undefined });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(d.error || 'Something went wrong.'), { upgrade: d.upgrade });
+    if (!r.ok) { if (d.attempts || d.sample) console.warn('AI debug (admins only):', d.attempts || d.sample); throw Object.assign(new Error(d.error || 'Something went wrong.'), { upgrade: d.upgrade }); }
     return d;
   };
   useEffect(() => {

@@ -85,10 +85,10 @@ export async function POST(req: Request) {
     const facts = reportFacts(await tradesOf(c.db, c.uid), period, Date.now(), acct);
     if (facts.current.trades < MIN_TRADES) return json({ error: `You need at least ${MIN_TRADES} closed trades in the ${period === 'week' ? 'last 7 days' : 'last 30 days'} for a report.` }, 400);
     let res;
-    try { res = await callAI(chain, { system: REPORT_SYSTEM, prompt: reportPrompt(facts), maxTokens: 1400, json: true }); }
-    catch { return json({ error: 'The AI is busy right now. No credits were used; please try again in a minute.' }, 503); }
+    try { res = await callAI(chain, { system: REPORT_SYSTEM, prompt: reportPrompt(facts), maxTokens: 4000, json: true }); }
+    catch (e: any) { return json({ error: 'The AI is busy right now. No credits were used; please try again in a minute.', ...(c.admin ? { attempts: e?.attempts } : {}) }, 503); }
     const out = cleanReport(parseJsonAnswer(res.text));
-    if (!out) return json({ error: 'The AI answer could not be read. No credits were used; please try again.' }, 502);
+    if (!out) return json({ error: 'The AI answer could not be read. No credits were used; please try again.', ...(c.admin ? { provider: res.provider, sample: res.text.slice(0, 300) } : {}) }, 502);
     const doc = { kind: 'report', period, acct, from: facts.from, to: facts.to, createdMs: Date.now(), out, stats: { cur: facts.current, prev: facts.previous }, provider: res.provider, model: res.model, cost };
     const ref = c.db.collection(`users/${c.uid}/ai`).doc();
     const month = monthKey(Date.now());

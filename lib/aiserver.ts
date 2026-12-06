@@ -26,7 +26,7 @@ async function post(f: Fetch, url: string, headers: Record<string, string>, body
 }
 
 async function callOne(f: Fetch, p: AiProvider & { useModel: string }, key: string, q: Req): Promise<string> {
-  const max = q.maxTokens || 1200, timeout = q.timeoutMs || 30_000;
+  const max = q.maxTokens || 1200, timeout = q.timeoutMs || 40_000;
   if (p.kind === 'gemini') {
     const d = await post(f, `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.useModel)}:generateContent`, { 'x-goog-api-key': key }, {
       systemInstruction: { parts: [{ text: q.system }] },
@@ -47,6 +47,8 @@ async function callOne(f: Fetch, p: AiProvider & { useModel: string }, key: stri
     model: p.useModel,
     messages: [{ role: 'system', content: q.system }, { role: 'user', content: q.prompt }],
     ...(official ? { max_completion_tokens: max } : { max_tokens: max, temperature: 0.4 }),
+    // Reasoning models (gpt-oss) spend tokens thinking first; keep that short so the answer fits.
+    ...(/gpt-oss/.test(p.useModel) ? { reasoning_effort: 'low' } : {}),
   }, timeout);
   const c = d?.choices?.[0]?.message?.content;
   return (Array.isArray(c) ? c.map((x: any) => x?.text || '').join('') : String(c || '')).trim();
