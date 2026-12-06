@@ -12,19 +12,23 @@ import { TradeDrawer, TradeTable } from '@/components/trades';
 import { EmptyState } from '@/components/empty';
 import { GetStarted, Hd, Tip } from '@/components/guide';
 import { AdSlot } from '@/components/adslot';
+import { checkDay, circuit } from '@/lib/progress';
+import { ymd } from '@/lib/format';
 
 const Kpi = ({ label, tip, val, side, foot, pill }: any) => (
   <div className="kpi"><div className="kh"><span>{label}{tip && <Tip k={tip} />}</span>{pill}</div><div className="kb"><div>{val}</div>{side}</div><small>{foot}</small></div>
 );
 
 export default function Dashboard() {
-  const { trades, visible: ts, journal } = useApp(); const { t } = useT(); const router = useRouter();
+  const { trades, visible: ts, journal, progress, acct } = useApp(); const { t } = useT(); const router = useRouter();
   const [open, setOpen] = useState<Trade | null>(null); const [wk, setWk] = useState<string | null>(null);
   if (!trades.length) return <EmptyState />;
   const s = stats(ts), e = edge(s), k = wk || (ts.length ? bestWhatIf(ts) : 'top2'), wi = whatIf(k, ts), ins = insights(ts, s);
   const daily = Object.entries(s.days).slice(-40).map(([d, v]) => ({ l: d.slice(5).replace('-', '/'), full: fdate(d + 'T12:00'), v }));
+  const td = ymd(Date.now()), brk = progress?.rules?.length ? circuit(checkDay(td, trades.filter((x) => ymd(x.closeTime) === td && (acct === 'all' || x.account === acct)), journal[td], progress.rules, td), progress.rules) : null;
   return (<>
     <GetStarted />
+    {brk?.stop && <Link href="/app/progress" className="breaker stop dashbrk"><b>⛔ Your rules say: stop trading for today</b><span>{brk.reasons.join(' ')} Open your Progress tracker →</span></Link>}
     <div className="sharebar"><ShareResults trades={ts} /></div>
     <div className="kpis k5">
       <Kpi label={t('Net P&L')} tip="netpnl" val={<b className={cls(s.net)}>{sm(s.net)}</b>} foot={`${s.w} wins · ${s.l} losses · fees ${money(s.fees, 0)}`} pill={<span className="pill">{s.n} trades</span>} />
