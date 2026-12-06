@@ -1,5 +1,6 @@
 'use client';
 import { AiTradeReview } from '@/components/aitradereview';
+import { VoiceNote } from '@/components/voicenote';
 import { Tip } from '@/components/guide';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -151,12 +152,13 @@ export default function TradePage() {
             <button className="collap" onClick={() => setShowChart(!showChart)}><span style={{ display: 'inline-block', transform: showChart ? 'rotate(90deg)' : 'none', transition: '.15s' }}>›</span> TRADE LEVELS & RUNNING P/L</button>
             {showChart && <><TradeMap t={f} /><p className="mute small" style={{ margin: '6px 0 0' }}>{f.sl || f.tp ? 'Shaded areas: red = risk to stop, green = room to target.' : 'Add a stop loss and profit target in Stats to see your risk and reward zones.'} Running P/L needs tick data and arrives with broker sync.</p></>}
           </div>
-          <AiTradeReview tradeId={t.id} hasNote={!!(f.notes || '').trim()} mistakes={(f.tg || {}).mistakes || []}
+          <AiTradeReview trade={t} tradeId={t.id} hasNote={!!(f.notes || '').trim()} mistakes={(f.tg || {}).mistakes || []}
             addMistake={(m) => set({ tg: { ...(f.tg || {}), mistakes: [...new Set([...((f.tg || {}).mistakes || []), m])] } })} />
           <div className="card">
             <div className="ntabs"><button className={ntab === 'note' ? 'on' : ''} onClick={() => setNtab('note')}>Trade note</button><button className={ntab === 'day' ? 'on' : ''} onClick={() => setNtab('day')}>Daily journal · {fdate(day + 'T12:00').replace(/, \d{4}/, '')}</button></div>
             {ntab === 'note' ? <>
               <div className="tpls"><span className="mute small">Templates</span>{NOTE_TEMPLATES.map(([n, body]) => <button key={n} className="chip" onClick={() => set({ notes: (f.notes ? f.notes + '\n\n' : '') + body })}>{n}</button>)}</div>
+              <VoiceNote tradeId={t.id} onNote={(n) => set({ notes: (f.notes ? f.notes.trimEnd() + '\n\n' : '') + n })} onTags={(c, v) => set({ tg: { ...(f.tg || {}), [c]: [...new Set([...((f.tg || {})[c] || []), ...v])] } })} />
               <textarea className="notearea" value={f.notes || ''} onChange={(e) => set({ notes: e.target.value })} placeholder="Write about this trade: why you took it, what you saw, what you learned." />
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}><button className="btn pri" disabled={!dirty} onClick={() => save()}>Save note</button></div>
             </> : <>

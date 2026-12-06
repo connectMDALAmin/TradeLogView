@@ -67,7 +67,7 @@ export default function ProgressPage() {
     </div>
 
     <div className="proggrid">
-      <TodayCard tday={tday} rules={active} cb={cb} pr={journal[today]?.pr || {}} onTick={(id, v) => saveJournal(today, { ...(journal[today] || {}), pr: { ...(journal[today]?.pr || {}), [id]: v } })} />
+      <TodayCard focus={journal[today]?.focus} tday={tday} rules={active} cb={cb} pr={journal[today]?.pr || {}} onTick={(id, v) => saveJournal(today, { ...(journal[today] || {}), pr: { ...(journal[today]?.pr || {}), [id]: v } })} />
 
       <div className="card progleak">
         <h3><span>🧠 Your coach says</span></h3>
@@ -101,10 +101,12 @@ export default function ProgressPage() {
 
 const Kpi = ({ label, val, foot, cl = '' }: { label: string; val: string; foot: string; cl?: string }) => <div className="kpi"><span>{label}</span><b className={'big ' + cl}>{val}</b><small className="mute">{foot}</small></div>;
 
-function TodayCard({ tday, rules, cb, pr, onTick }: { tday: DayResult; rules: Rule[]; cb: { stop: boolean; reasons: string[] }; pr: Record<string, boolean>; onTick: (id: string, v: boolean) => void }) {
+function TodayCard({ tday, rules, cb, pr, onTick, focus }: { focus?: string; tday: DayResult; rules: Rule[]; cb: { stop: boolean; reasons: string[] }; pr: Record<string, boolean>; onTick: (id: string, v: boolean) => void }) {
   return (<div className="card progtoday">
     <h3><span>Today’s rules</span><span className="mute small">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span></h3>
     <div className={'breaker ' + (cb.stop ? 'stop' : 'go')}>{cb.stop ? <><b>⛔ Stop trading for today</b><span>{cb.reasons.join(' ')} Close the platform. Tomorrow is a new day.</span></> : <><b>✅ You are clear to trade</b><span>{tday.trades.length ? `${tday.trades.length} trade${tday.trades.length === 1 ? '' : 's'} today · ${sm(tday.net)}` : 'Stick to your plan and your rules.'}</span></>}</div>
+    {focus ? <div className="focusrow"><label><input type="checkbox" checked={!!pr.focus} onChange={(e) => onTick('focus', e.target.checked)} /><span><small>Today’s AI focus</small><b>🎯 {focus}</b></span></label></div>
+      : <Link className="focuscta" href="/app/ai">🎯 Get today’s focus rule from your AI coach →</Link>}
     <ul className="rlist">{rules.map((r) => { const c = tday.checks.find((x) => x.id === r.id); const ok = c?.ok;
       return <li key={r.id} className={ok === true ? 'ok' : ok === false ? 'bad' : ''}>
         {r.kind === 'manual' ? <label><input type="checkbox" checked={!!pr[r.id]} onChange={(e) => onTick(r.id, e.target.checked)} /><span>{ruleName(r)}</span></label>

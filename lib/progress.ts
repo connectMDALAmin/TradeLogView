@@ -9,7 +9,7 @@ export type Rule = { id: string; kind: RuleKind; n?: number; n2?: number; text?:
 export type GoalKind = 'discipline' | 'winRate' | 'profitFactor' | 'maxDD' | 'greenDays' | 'journalDays' | 'net';
 export type Goal = { id: string; kind: GoalKind; target: number };
 export type ProgressCfg = { rules: Rule[]; goals: Goal[]; pass: number; done?: Record<string, string>; at?: number };
-export type DayJournal = { plan?: string; review?: string; pr?: Record<string, boolean> };
+export type DayJournal = { plan?: string; review?: string; pr?: Record<string, boolean>; focus?: string };
 
 export const EMPTY_PROGRESS: ProgressCfg = { rules: [], goals: [], pass: 80 };
 
@@ -87,6 +87,8 @@ export function checkDay(day: string, ts: Trade[], j: DayJournal | undefined, ru
     const v = j?.pr?.[r.id]; // manual
     return { id: r.id, ok: v === true ? true : traded && day !== today ? false : v === false ? false : null, bad: [] };
   });
+  // The AI day plan's focus rule counts like a hand-ticked rule.
+  if (j?.focus) { const v = j.pr?.focus; checks.push({ id: 'focus', ok: v === true ? true : traded && day !== today ? false : v === false ? false : null, bad: [] }); }
   const pass = checks.filter((c) => c.ok === true).length, fail = checks.filter((c) => c.ok === false).length;
   return { day, trades: ts, net, checks, pass, fail, score: pass + fail ? Math.round((pass / (pass + fail)) * 100) : null };
 }

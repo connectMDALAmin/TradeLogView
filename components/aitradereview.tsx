@@ -1,17 +1,26 @@
 'use client';
 // "AI review" card on a trade page: one review per trade (re-running replaces it), paid with AI credits.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '@/lib/store';
 import { fdt } from '@/lib/format';
 import type { ReviewOut } from '@/lib/aireview';
+import type { Trade } from '@/lib/stats';
+import { catsOf, tagsOf } from '@/lib/tags';
+import { money } from '@/lib/format';
+import { askAI } from './askai';
 import { Ico, useToast } from './ui';
 
 type Saved = { createdMs: number; out: ReviewOut; withNote: boolean };
 const VERDICT = { good: ['Good trade', 'pos'], mixed: ['Mixed', ''], poor: ['Needs work', 'neg'] } as const;
 
-export function AiTradeReview({ tradeId, hasNote, mistakes, addMistake }: { tradeId: string; hasNote: boolean; mistakes: string[]; addMistake: (m: string) => void }) {
-  const { user, demo } = useApp(); const toast = useToast();
+export function AiTradeReview({ trade, tradeId, hasNote, mistakes, addMistake }: { trade: Trade; tradeId: string; hasNote: boolean; mistakes: string[]; addMistake: (m: string) => void }) {
+  const { user, demo, trades, profile } = useApp(); const toast = useToast();
+  const pattern = useMemo(() => {
+    // Of this trade's mistake/emotion tags, the one with the worst total across all trades: "You tagged FOMO on 52 trades. All 52 cost you $18,911."
+    const best = catsOf(profile).filter((c) => c.id === 'mistakes' || c.id === 'emotions').flatMap((c) => tagsOf(trade, c.id).map((k) => { const ts = trades.filter((x) => tagsOf(x, c.id).includes(k)); return { k, n: ts.length, net: ts.reduce((a, x) => a + x.pnl, 0) }; })).filter((x) => x.n >= 2).sort((a, b) => a.net - b.net)[0];
+    return best && best.net < 0 ? best : null;
+  }, [trade, trades, profile]);
   const [rv, setRv] = useState<Saved | null | undefined>(undefined), [credits, setCredits] = useState<{ used: number; limit: number; cost?: { review: number } } | null>(null);
   const [available, setAvailable] = useState(true), [busy, setBusy] = useState(false), [withNote, setWithNote] = useState(false);
   const call = async (method: 'GET' | 'POST', body?: unknown, q = '') => {
@@ -39,6 +48,7 @@ export function AiTradeReview({ tradeId, hasNote, mistakes, addMistake }: { trad
 
   return (<div className="card airev">
     <h3><span><Ico k="spark" /> AI trade review</span>{o && <span className={'tag ' + (v![1] === 'pos' ? 'long' : v![1] === 'neg' ? 'short' : '')}>{v![0]}</span>}</h3>
+    {pattern && <div className="pattern"><span>You tagged “{pattern.k}” on {pattern.n} trades.</span><b>All {pattern.n} cost you <span className="neg">{money(-pattern.net, 0)}</span>.</b><button type="button" className="linkbtn small" onClick={() => askAI(`Why do my “${pattern.k}” trades lose, and how do I stop them?`)}>Ask why →</button></div>}
     {rv === undefined ? <p className="mute small">Loading…</p> : o ? <>
       <p className="aititle" style={{ fontSize: 17 }}>{o.headline}</p>
       <div className="aigrid">

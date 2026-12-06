@@ -1,6 +1,6 @@
 // Legal texts. Bump TERMS_VERSION whenever the Terms or Privacy Policy change in a material way.
 export const TERMS_VERSION = '2026-12-03';
-export const LEGAL_UPDATED = 'December 6, 2026';
+export const LEGAL_UPDATED = 'December 7, 2026';
 
 export type Section = { h: string; p: string[] };
 type Ctx = { site: string; owner: string; email: string };
@@ -102,6 +102,7 @@ export const privacy = ({ site, owner, email }: Ctx): Section[] => [
   ] },
   { h: '2b. AI coach and sharing', p: [
     'AI coach: when you ask for an AI report, we work out totals from your trades (for example win rate, profit and loss by symbol, setup, weekday and hour) and send only these totals to an AI provider to write the explanation. We do not send your name, email or account names. For an AI review of a single trade we send that trade’s numbers and tags, and its note only if you tick “Include my trade note”. Depending on availability the request goes to Google (Gemini), Groq, OpenRouter, Anthropic or OpenAI. Free tiers of some providers may use requests to improve their models. The report is saved in your account until you delete it.',
+    'Other AI features: “Ask AI”, “Start my day” and auto-tag rules use totals and trade numbers from your journal (symbols, times, results, tags) plus the “About my trading” text you write. “Review my day” also sends that day’s trade notes unless you untick “Include my trade notes”. Voice notes are turned into text by your browser’s own speech recognition, and the text is sent to write up the note. AI providers process this only to answer your request.',
     'Share links and mentors: if you create a share link, anyone with the link can see what you chose to show. If you invite a mentor, that person sees your journal (including amounts and notes) and can comment until you remove them. Comments are visible only to you and that mentor.',
   ] },
   { h: '3. Why we use it (and legal basis)', p: [

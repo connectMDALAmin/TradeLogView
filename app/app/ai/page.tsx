@@ -6,6 +6,8 @@ import { useApp } from '@/lib/store';
 import { fdate, fdt, pct, sm } from '@/lib/format';
 import { Ico, useToast } from '@/components/ui';
 import type { ReportOut } from '@/lib/aireport';
+import { AboutTab, LeakHero, TagRulesTab, TodayTab } from '@/components/aicoach';
+import { askAI } from '@/components/askai';
 
 type Stat = { trades: number; net: number; winRate: number; profitFactor: number | null };
 type Report = { id: string; period: 'week' | 'month'; acct: string; from: string; to: string; createdMs: number; out: ReportOut; stats: { cur: Stat; prev: Stat }; provider: string; cost: number };
@@ -37,7 +39,7 @@ function ReportCard({ r, onDel }: { r: Report; onDel: () => void }) {
   </article>);
 }
 
-export default function AiCoach() {
+function ReportsTab() {
   const { user, profile, demo } = useApp(); const toast = useToast();
   const [reports, setReports] = useState<Report[] | null>(null), [credits, setCredits] = useState<Credits | null>(null), [available, setAvailable] = useState(true);
   const [period, setPeriod] = useState<'week' | 'month'>('week'), [acct, setAcct] = useState(''), [busy, setBusy] = useState(false);
@@ -86,4 +88,20 @@ export default function AiCoach() {
       : !reports.length ? <div className="card"><p className="empty">No AI reports yet. Pick a period and create your first one.</p></div>
         : reports.map((r) => <ReportCard key={r.id} r={r} onDel={() => del(r.id)} />)}
   </>);
+}
+
+const TABS = [['today', 'Today'], ['ask', 'Ask'], ['reports', 'Reports'], ['rules', 'Auto-tag'], ['about', 'About me']] as const;
+type Tab = (typeof TABS)[number][0];
+export default function AiCoach() {
+  const [tab, setTab] = useState<Tab>('today');
+  useEffect(() => { const t = new URLSearchParams(location.search).get('tab') as Tab; if (TABS.some((x) => x[0] === t)) setTab(t); }, []);
+  const go = (t: Tab) => { if (t === 'ask') { askAI(); return; } setTab(t); history.replaceState(null, '', t === 'today' ? '/app/ai' : '/app/ai?tab=' + t); };
+  return (<div className="aicoach">
+    <LeakHero />
+    <div className="aitabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'ask' && <kbd>⌘K</kbd>}</button>)}</div>
+    {tab === 'today' && <TodayTab />}
+    {tab === 'reports' && <ReportsTab />}
+    {tab === 'rules' && <TagRulesTab />}
+    {tab === 'about' && <AboutTab />}
+  </div>);
 }

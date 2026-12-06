@@ -6,10 +6,6 @@
 // POST /api/ai {action:'test', id}     → admin: send a tiny prompt to one provider
 // GET  /api/ai?trade=ID               → the saved AI review of one trade
 // POST /api/ai {action:'review', tradeId, withNote}               → AI review of one trade (uses credits)
-import { getFirestore } from 'firebase-admin/firestore';
-import { getAuth } from 'firebase-admin/auth';
-import { adminApp } from '@/lib/fbadmin';
-import { access, mergeConfig } from '@/lib/plans';
 import { AI_PROVIDERS, monthKey, providerById, providerChain, usedThisMonth } from '@/lib/ai';
 import { callAI, parseJsonAnswer } from '@/lib/aiserver';
 import { MIN_TRADES, Period, REPORT_SYSTEM, cleanReport, reportFacts, reportPrompt } from '@/lib/aireport';
@@ -20,24 +16,7 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-const json = (d: unknown, status = 200) => Response.json(d, { status, headers: { 'Cache-Control': 'no-store' } });
-const hasKey = (env: string) => !!process.env[env];
-
-async function ctx(req: Request) {
-  const app = adminApp(); if (!app) return { err: json({ error: 'AI is not set up yet.' }, 503) } as const;
-  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  let uid = '';
-  try { uid = (await getAuth(app).verifyIdToken(token)).uid; } catch { return { err: json({ error: 'Sign in again.' }, 401) } as const; }
-  const db = getFirestore(app);
-  const [prof, cfgSnap] = await Promise.all([db.doc(`users/${uid}`).get(), db.doc('config/site').get()]);
-  if (!prof.exists) return { err: json({ error: 'Profile not found.' }, 404) } as const;
-  const cfg = mergeConfig(cfgSnap.exists ? (cfgSnap.data() as any) : null);
-  const p = prof.data() as any, a = access(p), admin = p.role === 'admin';
-  const plan = cfg.plans.find((x) => x.id === (a.active ? a.plan : 'free'));
-  const limit = admin ? Infinity : plan ? (plan.ai < 0 ? Infinity : plan.ai) : 0;
-  const paidUser = admin || (a.active && a.plan !== 'free');
-  return { db, uid, p, cfg, admin, limit, paidUser, used: usedThisMonth(p.ai, Date.now()) } as const;
-}
+import { ctx, hasKey, json, tradesOf } from '@/lib/aictx';
 
 export async function GET(req: Request) {
   const c = await ctx(req); if ('err' in c) return c.err;
@@ -57,16 +36,9 @@ export async function GET(req: Request) {
   // One ordered query (no composite index needed); trade reviews are filtered out here.
   const q = await c.db.collection(`users/${c.uid}/ai`).orderBy('createdMs', 'desc').limit(100).get();
   return json({
-    reports: q.docs.filter((d) => d.get('kind') !== 'review').slice(0, 20).map((d) => ({ id: d.id, ...d.data() })),
+    reports: q.docs.filter((d) => !['review', 'session'].includes(d.get('kind'))).slice(0, 20).map((d) => ({ id: d.id, ...d.data() })),
     credits, available,
   });
-}
-
-async function tradesOf(db: FirebaseFirestore.Firestore, uid: string): Promise<Trade[]> {
-  const q = await db.collection(`users/${uid}/trades`).get();
-  const out: Trade[] = [];
-  q.forEach((d) => { const items = d.get('items'); if (Array.isArray(items)) out.push(...(items as Trade[])); });
-  return out;
 }
 
 export async function POST(req: Request) {

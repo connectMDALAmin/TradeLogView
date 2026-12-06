@@ -28,14 +28,14 @@ export type AiConfig = {
   /** Model overrides by provider id. */
   models: Record<string, string>;
   /** Credits each feature costs. */
-  cost: { report: number; review: number; chat: number };
+  cost: { report: number; review: number; chat: number; plan: number; session: number; tagRule: number; voice: number };
 };
 export const DEFAULT_AI: AiConfig = {
   order: ['gemini', 'groq', 'openrouter', 'gemini_paid', 'anthropic', 'openai'],
   off: [],
   paidFor: 'pro',
   models: {},
-  cost: { report: 5, review: 1, chat: 1 },
+  cost: { report: 5, review: 1, chat: 1, plan: 2, session: 2, tagRule: 1, voice: 1 },
 };
 
 export function mergeAi(c?: Partial<AiConfig> | null): AiConfig {
@@ -47,7 +47,7 @@ export function mergeAi(c?: Partial<AiConfig> | null): AiConfig {
     off: (c?.off || []).filter((id) => known.includes(id)),
     paidFor: c?.paidFor === 'all' || c?.paidFor === 'none' ? c.paidFor : 'pro',
     models: Object.fromEntries(Object.entries(c?.models || {}).filter(([k, v]) => known.includes(k) && typeof v === 'string' && /^[\w./:-]{0,80}$/.test(v))),
-    cost: { report: num(c?.cost?.report, DEFAULT_AI.cost.report), review: num(c?.cost?.review, DEFAULT_AI.cost.review), chat: num(c?.cost?.chat, DEFAULT_AI.cost.chat) },
+    cost: Object.fromEntries((Object.keys(DEFAULT_AI.cost) as (keyof AiConfig['cost'])[]).map((k) => [k, num(c?.cost?.[k], DEFAULT_AI.cost[k])])) as AiConfig['cost'],
   };
 }
 
