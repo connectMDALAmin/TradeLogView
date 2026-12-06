@@ -37,6 +37,6 @@ export function VoiceNote({ tradeId, onNote, onTags }: { tradeId: string; onNote
       <button type="button" className="x" aria-label="Close" onClick={() => { stop(); setOpen(false); }}>×</button></div>
     <textarea value={raw} onChange={(e) => setRaw(e.target.value)} placeholder="e.g. took it because price broke the high, moved my stop too early, felt rushed, next time wait for the retest" style={{ minHeight: 70 }} />
     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}><button type="button" className="btn pri sm" disabled={busy || raw.trim().length < 8} onClick={tidy}>{busy ? 'Writing…' : 'Write it up with AI · 1 credit'}</button></div>
-    {sugN > 0 && <p className="small" style={{ margin: 0 }}>Suggested tags: {Object.entries(sug).flatMap(([c, vs]) => vs.map((v) => <button key={c + v} type="button" className="chip" onClick={() => { onTags(c, [v]); setSug((s) => ({ ...s, [c]: s[c].filter((x) => x !== v) })); }}>+ {v} <span className="mute">· {cats.find((x) => x.id === c)?.name}</span></button>))}</p>}
+    {sugN > 0 && <p className="small" style={{ margin: 0 }}>Suggested tags: {(Object.entries(sug) as [string, string[]][]).flatMap(([c, vs]) => vs.map((v) => <button key={c + v} type="button" className="chip" onClick={() => { onTags(c, [v]); setSug((s) => ({ ...s, [c]: s[c].filter((x) => x !== v) })); }}>+ {v} <span className="mute">· {cats.find((x) => x.id === c)?.name}</span></button>))}</p>}
   </div>);
 }

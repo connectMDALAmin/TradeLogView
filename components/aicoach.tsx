@@ -69,7 +69,7 @@ export function TodayTab() {
   };
   const cost = credits?.cost || { plan: 2, session: 2 };
   const today = day === ymd(Date.now()), prevNext = useMemo(() => { const ds = Object.keys(journal).filter((d) => d < day && journal[d]?.next).sort(); return ds.length ? journal[ds[ds.length - 1]].next : ''; }, [journal, day]);
-  const byId = new Map(dayTrades.map((t) => [t.id, t]));
+  const byId = new Map<string, Trade>(dayTrades.map((t: Trade) => [t.id, t] as [string, Trade]));
 
   return (<div className="aitoday">
     <div className="daybar"><button className="btn sm" onClick={() => setDay(ymd(new Date(day + 'T12:00').getTime() - 864e5))} aria-label="Previous day">‹</button>

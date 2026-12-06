@@ -167,7 +167,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
 
   const addTrades = async (ts: Trade[], rec?: Omit<ImportRec, 'id' | 'at'>) => {
     const importId = 'imp_' + mkId();
-    let add = ts.map((t) => ({ ...t, id: mkId(), importId: rec ? importId : t.importId || 'manual', tags: t.tags || [], mistakes: t.mistakes || [], setup: t.setup || '', notes: t.notes || '', rating: t.rating || 0 }));
+    let add: Trade[] = ts.map((t) => ({ ...t, id: mkId(), importId: rec ? importId : t.importId || 'manual', tags: t.tags || [], mistakes: t.mistakes || [], setup: t.setup || '', notes: t.notes || '', rating: t.rating || 0 }));
     // Auto-tag rules run on new trades (they need the day's other trades for things like "after a loss").
     if (aiCfg.tagRules.some((r) => !r.off)) { const tagged = new Map(applyRules(aiCfg.tagRules, [...trades, ...add], new Date().getTimezoneOffset(), new Set(add.map((t) => t.id))).map((t) => [t.id, t])); add = add.map((t) => tagged.get(t.id) || t); }
     const all = [...trades, ...add].sort(byClose); setTrades(all);
