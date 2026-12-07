@@ -15,6 +15,7 @@ import { LoadingTip, Tour, startTour, useG } from '@/components/guide';
 import { needsVerify } from '@/lib/verify';
 import { VerifyEmail } from '@/components/verify';
 import { AskAI } from '@/components/askai';
+import { AgentRunner } from '@/components/agents';
 
 const NAV: [string, string, string][] = [
   ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/progress', 'Progress tracker', 'target'], ['/app/ai', 'AI coach', 'spark'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/share', 'Share & mentors', 'users'], ['/app/referrals', 'Refer & earn', 'gift'],
@@ -94,6 +95,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {notice}
         <div id="page">{children}</div>
         <AskAI />
+        <AgentRunner />
       </main>
       <nav className="mbot" aria-label="Main">
         {[['/app', 'Home', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/calendar', 'Calendar', 'cal'], ['/app/journal', 'Journal', 'journal']].map((x) => <Link key={x[0]} href={x[0]} className={path === x[0] ? 'on' : ''} data-tour={x[0]}><Ico k={x[2]} /><span>{t(x[1])}</span></Link>)}

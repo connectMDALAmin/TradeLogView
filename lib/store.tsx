@@ -11,6 +11,7 @@ import { Trade, byClose, sampleTrades } from './stats';
 import { uid as mkId, DAY } from './format';
 import { Playbook, SAMPLE_PLAYBOOKS } from './tags';
 import { TagRule, applyRules, cleanTagRule } from './aitag';
+import { Agents, DEFAULT_AGENTS, cleanAgents } from './aiagents';
 import { catsOf } from './tags';
 import { EMPTY_PROGRESS, ProgressCfg, cleanProgress, demoProgress } from './progress';
 import { TERMS_VERSION } from './legal';
@@ -18,7 +19,7 @@ import { deviceOf, ipBlocked } from './security';
 import { Referral, storedRef, resolveRef, claimCode, clearRef, qualifyReferral, bonusEnd } from './referral';
 
 export type JournalEntry = { plan?: string; review?: string; mood?: string; followed?: boolean; checks?: Record<string, boolean>; pr?: Record<string, boolean>; focus?: string; next?: string };
-export type AiCfg = { about: string; tagRules: TagRule[] };
+export type AiCfg = { about: string; tagRules: TagRule[]; agents: Agents };
 export type ImportRec = { id: string; file: string; mode: string; added: number; dupes: number; at: number; undone?: boolean };
 export type Range = 'all' | '1' | '3' | '7' | '30' | '90' | 'ytd' | 'custom';
 
@@ -38,7 +39,7 @@ type Ctx = {
   refs: Referral[]; refsReady: boolean; profileErr: string;
   playbooks: Playbook[]; savePlaybook: (p: Playbook) => Promise<void>; deletePlaybook: (id: string) => Promise<void>;
   progress: ProgressCfg; progressLoaded: boolean; saveProgress: (p: ProgressCfg) => Promise<void>;
-  aiCfg: AiCfg; saveAiCfg: (a: AiCfg) => Promise<void>;
+  aiCfg: AiCfg; aiLoaded: boolean; saveAiCfg: (a: AiCfg) => Promise<void>;
 };
 const AppCtx = createContext<Ctx>(null as any);
 export const useApp = () => useContext(AppCtx);
@@ -75,7 +76,8 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   const [imports, setImports] = useState<ImportRec[]>([]);
   const [playbooks, setPlaybooks] = useState<Playbook[]>(() => (initialDemo ? SAMPLE_PLAYBOOKS : []));
   const [progress, setProgress] = useState<ProgressCfg>(() => (initialDemo ? demoProgress() : EMPTY_PROGRESS)); const [progressLoaded, setProgressLoaded] = useState(initialDemo);
-  const [aiCfg, setAiCfg] = useState<AiCfg>({ about: '', tagRules: [] });
+  const [aiLoaded, setAiLoaded] = useState(false);
+  const [aiCfg, setAiCfg] = useState<AiCfg>({ about: '', tagRules: [], agents: DEFAULT_AGENTS });
   const [refs, setRefs] = useState<Referral[]>([]); const [refsReady, setRefsReady] = useState(false);
   const [range, setRange] = useState<Range>('all');
   const [custom, setCustom] = useState({ from: '', to: '' });
@@ -91,7 +93,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
     const off = onAuthStateChanged(auth, async (u) => {
       if (unsubProfile) { unsubProfile(); unsubProfile = null; }
       if (!u) { setUser(null); if (!demoRef.current) { setProfile(null); setTrades([]); } setReady(true); return; }
-      setUser(u); setTrades([]); setTradesLoaded(false); setJournal({}); setImports([]); setPlaybooks([]); setProgress(EMPTY_PROGRESS); setProgressLoaded(false); setAiCfg({ about: '', tagRules: [] }); parts.current = {};
+      setUser(u); setTrades([]); setTradesLoaded(false); setJournal({}); setImports([]); setPlaybooks([]); setProgress(EMPTY_PROGRESS); setProgressLoaded(false); setAiCfg({ about: '', tagRules: [], agents: DEFAULT_AGENTS }); parts.current = {};
       setDemo(false);
       const ref = doc(db, 'users', u.uid);
       const net = await ipInfo();
@@ -141,7 +143,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
         getDocs(collection(db, 'users', id, 'imports')),
         getDocs(collection(db, 'users', id, 'playbooks')).catch(() => null),
       ]);
-      getDoc(doc(db, 'users', id, 'progress', 'ai')).then((d) => { if (d.exists()) { const x = d.data() as any; setAiCfg({ about: String(x.about || '').slice(0, 800), tagRules: Array.isArray(x.tagRules) ? x.tagRules : [] }); } }).catch(() => {});
+      getDoc(doc(db, 'users', id, 'progress', 'ai')).then((d) => { if (d.exists()) { const x = d.data() as any; setAiCfg({ about: String(x.about || '').slice(0, 800), tagRules: Array.isArray(x.tagRules) ? x.tagRules : [], agents: cleanAgents(x.agents) }); } }).catch(() => {}).finally(() => setAiLoaded(true));
       getDoc(doc(db, 'users', id, 'progress', 'cfg')).then((d) => setProgress(d.exists() ? cleanProgress(d.data()) : EMPTY_PROGRESS)).catch(() => {}).finally(() => setProgressLoaded(true));
       const pl: Playbook[] = []; if (pbs) pbs.forEach((d) => pl.push({ ...(d.data() as Playbook), id: d.id })); setPlaybooks(pl.sort((a, b) => (a.at || 0) - (b.at || 0)));
       const all: Trade[] = []; const p: Record<string, string[]> = {};
@@ -242,7 +244,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   };
   const saveAiCfg = async (a: AiCfg) => {
     const cats = catsOf(profile);
-    const c: AiCfg = { about: (a.about || '').slice(0, 800), tagRules: a.tagRules.map((r) => cleanTagRule(r, cats, r.text, r.id)).filter((r): r is TagRule => !!r).slice(0, 30) };
+    const c: AiCfg = { agents: cleanAgents(a.agents), about: (a.about || '').slice(0, 800), tagRules: a.tagRules.map((r) => cleanTagRule(r, cats, r.text, r.id)).filter((r): r is TagRule => !!r).slice(0, 30) };
     setAiCfg(c);
     if (!demo && user) await setDoc(doc(db, 'users', user.uid, 'progress', 'ai'), JSON.parse(JSON.stringify(c)));
   };
@@ -292,7 +294,7 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   }, [trades, range, acct, custom]);
 
   return (
-    <AppCtx.Provider value={{ cfgReady, ready, user, demo, profile: profileX, profileErr, config, refs, refsReady, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook, progress, progressLoaded, saveProgress, aiCfg, saveAiCfg }}>
+    <AppCtx.Provider value={{ cfgReady, ready, user, demo, profile: profileX, profileErr, config, refs, refsReady, trades, tradesLoaded, journal, imports, range, setRange, custom, setCustom, updateMany, acct, setAcct, visible, enterDemo, logout, addTrades, updateTrade, deleteTrade, undoImport, saveJournal, saveProfile, createRequest, myRequests, deleteAccountData, playbooks, savePlaybook, deletePlaybook, progress, progressLoaded, saveProgress, aiCfg, aiLoaded, saveAiCfg }}>
       {children}
     </AppCtx.Provider>
   );

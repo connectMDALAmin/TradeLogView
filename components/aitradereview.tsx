@@ -56,6 +56,7 @@ export function AiTradeReview({ trade, tradeId, hasNote, mistakes, addMistake }:
         {o.improve.length > 0 && <div className="aibox leak"><h4>🔧 Do better</h4><ul>{o.improve.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       </div>
       {todo.length > 0 && <p className="small" style={{ margin: 0 }}>Suggested mistake tags: {todo.map((m) => <button key={m} type="button" className="chip" onClick={() => { addMistake(m); toast(`Added “${m}”. Save to keep it.`); }}>+ {m}</button>)}</p>}
+      {o.playbook && <p className="pbline"><span>Playbook</span>{o.playbook}</p>}
       {o.lesson && <p className="aimind">💡 {o.lesson}</p>}
       <p className="mute small" style={{ margin: 0 }}>Reviewed {fdt(rv!.createdMs)}{rv!.withNote ? ' · with your note' : ''} · the AI sees only this trade’s numbers{rv!.withNote ? ', your note' : ''} and your history totals. Not financial advice.</p>
     </> : <p className="mute small" style={{ margin: 0 }}>Get an honest second opinion on this trade: what you did well, what to do better and which mistake tags fit. It compares the trade with your own history for this symbol, setup and time of day.</p>}

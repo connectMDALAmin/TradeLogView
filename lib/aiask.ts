@@ -3,6 +3,7 @@
 import { Trade, byClose, groupBy, holdMin, stats } from './stats';
 import { riskOf, tagsOf, TagCat } from './tags';
 import { ymd } from './format';
+import { RULES, RuleKind } from './progress';
 export { lday };
 
 const r2 = (x: number) => (Number.isFinite(x) ? Math.round(x * 100) / 100 : 0);
@@ -61,7 +62,7 @@ export function journalFacts(all: Trade[], cats: TagCat[], tzOff = 0) {
 const brief = (f: Map<string, Feat>) => (t: Trade) => ({ id: t.id, date: lday(t.closeTime), symbol: t.symbol, side: t.side, pnl: r2(t.pnl), r: f.get(t.id)?.r != null ? r2(f.get(t.id)!.r!) : null });
 
 /* ---------- Filtered queries the model may ask for ---------- */
-export type Query = { label?: string; from?: string; to?: string; symbol?: string; side?: 'long' | 'short'; tag?: string; weekday?: number[]; hourFrom?: number; hourTo?: number; result?: 'win' | 'loss'; account?: string; groupBy?: 'symbol' | 'side' | 'weekday' | 'hour' | 'month' | 'week' | 'tag' | 'tradeOfDay' };
+export type Query = { label?: string; from?: string; to?: string; symbol?: string; side?: 'long' | 'short'; tag?: string; weekday?: number[]; hourFrom?: number; hourTo?: number; result?: 'win' | 'loss'; account?: string; last?: number; groupBy?: 'symbol' | 'side' | 'weekday' | 'hour' | 'month' | 'week' | 'tag' | 'tradeOfDay' };
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export function cleanQuery(q: any): Query | null {
   if (!q || typeof q !== 'object') return null;
@@ -75,6 +76,7 @@ export function cleanQuery(q: any): Query | null {
   if (Number.isInteger(q.hourFrom) && q.hourFrom >= 0 && q.hourFrom <= 23) o.hourFrom = q.hourFrom; if (Number.isInteger(q.hourTo) && q.hourTo >= 1 && q.hourTo <= 24) o.hourTo = q.hourTo;
   if (q.result === 'win' || q.result === 'loss') o.result = q.result;
   if (typeof q.account === 'string' && q.account) o.account = q.account.slice(0, 60);
+  if (Number.isInteger(q.last) && q.last > 0) o.last = Math.min(500, q.last);
   if (['symbol', 'side', 'weekday', 'hour', 'month', 'week', 'tag', 'tradeOfDay'].includes(q.groupBy)) o.groupBy = q.groupBy;
   return o;
 }
@@ -92,11 +94,11 @@ export function runQuery(all: Trade[], q: Query, f: Map<string, Feat>, cats: Tag
     if (q.result === 'win' && t.pnl <= 0) return false; if (q.result === 'loss' && t.pnl >= 0) return false;
     if (tag && !cats.some((c) => tagsOf(t, c.id).some((v) => v.toLowerCase() === tag))) return false;
     return true;
-  }).sort(byClose);
+  }).sort(byClose).slice(-(q.last || 100000));
   const g = q.groupBy;
   const groups = !g ? undefined : g === 'tag' ? cats.map((c) => ({ category: c.name, groups: grp(ts, (t) => tagsOf(t, c.id), 8) })).filter((x) => x.groups.length)
     : grp(ts, (t) => { const x = f.get(t.id)!; return g === 'symbol' ? t.symbol : g === 'side' ? t.side : g === 'weekday' ? WD[x.weekday] : g === 'hour' ? String(x.hour).padStart(2, '0') + ':00' : g === 'month' ? t.closeTime.slice(0, 7) : g === 'week' ? weekOf(lday(t.closeTime)) : x.tradeOfDay >= 5 ? '5th+' : '#' + x.tradeOfDay; }, 24);
-  return { query: q, summary: sum(ts), groups, worst: [...ts].sort((a, b) => a.pnl - b.pnl).slice(0, 3).map(brief(f)), best: [...ts].sort((a, b) => b.pnl - a.pnl).slice(0, 3).map(brief(f)) };
+  return { query: q, ids: ts.map((t) => t.id), summary: sum(ts), groups, worst: [...ts].sort((a, b) => a.pnl - b.pnl).slice(0, 3).map(brief(f)), best: [...ts].sort((a, b) => b.pnl - a.pnl).slice(0, 3).map(brief(f)) };
 }
 
 /* ---------- Prompts ---------- */
@@ -109,12 +111,20 @@ Rules:
 - No buy/sell advice, no market predictions.
 - Keep it under 170 words. Use "- " bullets and **bold** sparingly. Refer to trades by date and symbol.
 - If the fact sheet already answers, answer. If you need a filter it does not have (e.g. one symbol on one weekday, a date range, a tag), ask for queries instead.
+- When a chart helps (comparisons across hours, days, symbols, months), add "chart": {"source": one of bySymbol, bySide, byWeekday, byOpenHourLocal, byMonth, byTradeNumberOfDay, afterLosses, withinMinutesOfALoss, holdTime, stopLoss, or "query0".."query2" (a grouped query result), "metric": "net" | "winRatePct" | "trades", "title": "short"}. Code fills in the numbers.
+- When the trader asks you to DO something, propose actions (they confirm each one before anything changes):
+  {"type": "tag", "cat": "category id", "value": "tag name", "query": {same fields as queries plus "last": N for the last N trades}} or with "tradeIds": [...] or "thisTrade": true
+  {"type": "note", "tradeId": "id (or the trade being looked at)", "text": "recap to add to the trade note"}
+  {"type": "journal", "day": "YYYY-MM-DD", "field": "plan" | "review", "text": "text to write"}
+  {"type": "rule", "kind": "stopLoss|dailyLoss|maxTrades|stopAfterLosses|cooldown|maxRisk|minRR|hours|noMistakes|tradeNotes|plan|review|manual", "n": number, "n2": number, "text": "for manual rules"}
+  Tags can only be judged from the data you have (times, results, tags, notes); say so if a tag needs chart reading.
 Reply with JSON only, one of:
-{"answer": "markdown text", "followUps": ["up to 3 short next questions the trader might ask"]}
+{"answer": "markdown text", "followUps": ["up to 3 short next questions"], "chart": {...optional}, "actions": [...optional, max 4]}
 {"queries": [ {"label": "...", "from": "YYYY-MM-DD", "to": "YYYY-MM-DD", "symbol": "...", "side": "long|short", "tag": "exact tag name", "weekday": [0-6, 0=Sun], "hourFrom": 0-23, "hourTo": 1-24, "result": "win|loss", "groupBy": "symbol|side|weekday|hour|month|week|tag|tradeOfDay"} ]}  (max 3 queries, every field optional)`;
 
-export function askPrompt(facts: unknown, question: string, history: ChatMsg[], about: string, context: unknown, results?: unknown) {
+export function askPrompt(facts: unknown, question: string, history: ChatMsg[], about: string, context: unknown, results?: unknown, cats?: TagCat[]) {
   return [
+    cats ? `Tag categories (id: options): ${cats.map((c) => `${c.id}: ${c.opts.slice(0, 15).join(', ')}`).join(' | ')}` : '',
     about ? `About this trader (written by them): ${about.slice(0, 800)}` : '',
     context ? `The trader is looking at: ${JSON.stringify(context)}` : '',
     `Fact sheet: ${JSON.stringify(facts)}`,
@@ -128,3 +138,53 @@ export function cleanAnswer(o: any): { answer: string; followUps: string[] } | n
   return { answer: o.answer.trim().slice(0, 2500), followUps: Array.isArray(o.followUps) ? o.followUps.filter((x: any) => typeof x === 'string').map((x: string) => x.slice(0, 90)).slice(0, 3) : [] };
 }
 export const cleanHistory = (h: any): ChatMsg[] => (Array.isArray(h) ? h.filter((m) => m && (m.role === 'user' || m.role === 'ai') && typeof m.text === 'string').slice(-6).map((m) => ({ role: m.role, text: m.text.slice(0, 1200) })) : []);
+
+/* ---------- Actions the chat can propose (the trader confirms each one) ---------- */
+export type Action =
+  | { type: 'tag'; label: string; cat: string; value: string; tradeIds: string[] }
+  | { type: 'note'; label: string; tradeId: string; text: string }
+  | { type: 'journal'; label: string; day: string; field: 'plan' | 'review'; text: string }
+  | { type: 'rule'; label: string; kind: RuleKind; n?: number; n2?: number; text?: string };
+export function cleanActions(raw: any, all: Trade[], f: Map<string, Feat>, cats: TagCat[], ctxTradeId?: string): Action[] {
+  if (!Array.isArray(raw)) return [];
+  const ids = new Set(all.map((t) => t.id)), out: Action[] = [];
+  for (const a of raw.slice(0, 8)) {
+    if (out.length >= 4) break;
+    if (!a || typeof a !== 'object') continue;
+    if (a.type === 'tag') {
+      const cat = cats.find((c) => c.id === a.cat || c.name.toLowerCase() === String(a.cat || '').toLowerCase()); const value = String(a.value || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      if (!cat || !value) continue;
+      let tids: string[] = Array.isArray(a.tradeIds) ? a.tradeIds.filter((x: any) => ids.has(x)) : [];
+      if (!tids.length && a.query) { const q = cleanQuery(a.query); if (q) tids = runQuery(all, q, f, cats).ids; }
+      if (!tids.length && a.thisTrade && ctxTradeId && ids.has(ctxTradeId)) tids = [ctxTradeId];
+      tids = tids.filter((id) => !tagsOf(all.find((t) => t.id === id)!, cat.id).includes(value)).slice(0, 500);
+      if (tids.length) out.push({ type: 'tag', cat: cat.id, value, tradeIds: tids, label: `Tag “${value}” (${cat.name}) on ${tids.length} trade${tids.length === 1 ? '' : 's'}` });
+    } else if (a.type === 'note') {
+      const id = ids.has(a.tradeId) ? a.tradeId : ctxTradeId && ids.has(ctxTradeId) ? ctxTradeId : null; const text = String(a.text || '').trim().slice(0, 3000);
+      if (id && text) { const t = all.find((x) => x.id === id)!; out.push({ type: 'note', tradeId: id, text, label: `Add this to the note of ${t.symbol} ${lday(t.closeTime)}` }); }
+    } else if (a.type === 'journal') {
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(a.day) ? a.day : null, field = a.field === 'plan' ? 'plan' : 'review', text = String(a.text || '').trim().slice(0, 4000);
+      if (day && text) out.push({ type: 'journal', day, field, text, label: `Write this into the ${field === 'plan' ? 'pre-market plan' : 'review'} of ${day}` });
+    } else if (a.type === 'rule' && a.kind in RULES) {
+      const kind = a.kind as RuleKind, m = RULES[kind];
+      const n = m.n ? (Number.isFinite(+a.n) && +a.n >= 0 ? +a.n : m.n[1]) : undefined, n2 = m.n2 ? (Number.isFinite(+a.n2) && +a.n2 >= 0 ? Math.min(24, +a.n2) : m.n2[1]) : undefined;
+      const text = kind === 'manual' ? String(a.text || '').trim().slice(0, 120) : undefined; if (kind === 'manual' && !text) continue;
+      out.push({ type: 'rule', kind, ...(n !== undefined ? { n } : {}), ...(n2 !== undefined ? { n2 } : {}), ...(text ? { text } : {}), label: `Add rule to your Progress tracker` });
+    }
+  }
+  return out;
+}
+
+/* ---------- Charts: the model names a split, code supplies the numbers ---------- */
+export type Chart = { title: string; metric: 'net' | 'winRatePct' | 'trades'; rows: { k: string; v: number }[] };
+const SPLITS = ['bySymbol', 'bySide', 'byWeekday', 'byOpenHourLocal', 'byMonth', 'byTradeNumberOfDay', 'afterLosses', 'withinMinutesOfALoss', 'holdTime', 'stopLoss'] as const;
+export function buildChart(spec: any, facts: ReturnType<typeof journalFacts>, results?: ReturnType<typeof runQuery>[]): Chart | null {
+  if (!spec || typeof spec !== 'object') return null;
+  const metric = spec.metric === 'winRatePct' || spec.metric === 'trades' ? spec.metric : 'net';
+  let rows: { k: string; net: number; winRatePct: number; trades: number }[] | undefined;
+  const m = String(spec.source || '').match(/^query(\d)$/);
+  if (m && results?.[+m[1]]?.groups && Array.isArray(results[+m[1]].groups) && !(results[+m[1]].groups as any[])[0]?.category) rows = results[+m[1]].groups as any;
+  else if ((SPLITS as readonly string[]).includes(spec.source)) rows = (facts as any)[spec.source];
+  if (!rows || rows.length < 2) return null;
+  return { title: String(spec.title || '').slice(0, 80), metric, rows: rows.slice(0, 24).map((r) => ({ k: r.k, v: r[metric as 'net'] })) };
+}

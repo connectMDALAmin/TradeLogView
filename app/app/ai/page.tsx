@@ -8,6 +8,7 @@ import { Ico, useToast } from '@/components/ui';
 import type { ReportOut } from '@/lib/aireport';
 import { AboutTab, LeakHero, TagRulesTab, TodayTab } from '@/components/aicoach';
 import { askAI } from '@/components/askai';
+import { AgentsTab } from '@/components/agents';
 
 type Stat = { trades: number; net: number; winRate: number; profitFactor: number | null };
 type Report = { id: string; period: 'week' | 'month'; acct: string; from: string; to: string; createdMs: number; out: ReportOut; stats: { cur: Stat; prev: Stat }; provider: string; cost: number };
@@ -90,7 +91,7 @@ function ReportsTab() {
   </>);
 }
 
-const TABS = [['today', 'Today'], ['ask', 'Ask'], ['reports', 'Reports'], ['rules', 'Auto-tag'], ['about', 'About me']] as const;
+const TABS = [['today', 'Today'], ['ask', 'Ask'], ['agents', 'Agents'], ['reports', 'Reports'], ['rules', 'Auto-tag'], ['about', 'About me']] as const;
 type Tab = (typeof TABS)[number][0];
 export default function AiCoach() {
   const [tab, setTab] = useState<Tab>('today');
@@ -100,6 +101,7 @@ export default function AiCoach() {
     <LeakHero />
     <div className="aitabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => go(k)}>{l}{k === 'ask' && <kbd>⌘K</kbd>}</button>)}</div>
     {tab === 'today' && <TodayTab />}
+    {tab === 'agents' && <AgentsTab />}
     {tab === 'reports' && <ReportsTab />}
     {tab === 'rules' && <TagRulesTab />}
     {tab === 'about' && <AboutTab />}

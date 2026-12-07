@@ -29,6 +29,7 @@ export type Trade = {
   rules?: Record<string, boolean>;
   reviewed?: boolean;
   note?: string;
+  aiT?: number; // when the AI tagger agent looked at this trade
 };
 
 export const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

@@ -96,14 +96,14 @@ export async function POST(req: Request) {
     const all = await tradesOf(c.db, c.uid);
     const t = all.find((x) => x.id === tradeId); if (!t) return json({ error: 'Trade not found.' }, 404);
     const cats = Array.isArray(c.p.tagCats) && c.p.tagCats.length ? c.p.tagCats : DEFAULT_CATS;
-    let rulesDone: number | undefined, rulesTotal: number | undefined;
+    let rulesDone: number | undefined, rulesTotal: number | undefined, pbObj: Playbook | undefined;
     const pbId = (t as any).pb as string | undefined;
     if (pbId) {
       const pbs = await c.db.collection(`users/${c.uid}/playbooks`).get().catch(() => null);
       const pb = pbs?.docs.map((d) => ({ id: d.id, ...(d.data() as any) }) as Playbook).find((x) => x.id === pbId);
-      if (pb) { const rules = rulesOf(pb); rulesTotal = rules.length; rulesDone = rules.filter((r) => (t as any).rules?.[r.key]).length; }
+      if (pb) { const rules = rulesOf(pb); rulesTotal = rules.length; rulesDone = rules.filter((r) => (t as any).rules?.[r.key]).length; pbObj = pb; }
     }
-    const facts = reviewFacts(t, all, cats, { withNote: !!b.withNote, rulesDone, rulesTotal });
+    const facts = reviewFacts(t, all, cats, { withNote: !!b.withNote, rulesDone, rulesTotal, pb: pbObj });
     let res;
     try { res = await callAI(chain, { system: REVIEW_SYSTEM, prompt: reviewPrompt(facts), maxTokens: 3000, json: true }); }
     catch (e: any) { return json({ error: 'The AI is busy right now. No credits were used; please try again in a minute.', ...(c.admin ? { attempts: e?.attempts } : {}) }, 503); }

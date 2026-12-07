@@ -28,14 +28,14 @@ export type AiConfig = {
   /** Model overrides by provider id. */
   models: Record<string, string>;
   /** Credits each feature costs. */
-  cost: { report: number; review: number; chat: number; plan: number; session: number; tagRule: number; voice: number };
+  cost: { report: number; review: number; chat: number; plan: number; session: number; tagRule: number; voice: number; tagger: number };
 };
 export const DEFAULT_AI: AiConfig = {
   order: ['gemini', 'groq', 'openrouter', 'gemini_paid', 'anthropic', 'openai'],
   off: [],
   paidFor: 'pro',
   models: {},
-  cost: { report: 5, review: 1, chat: 1, plan: 2, session: 2, tagRule: 1, voice: 1 },
+  cost: { report: 5, review: 1, chat: 1, plan: 2, session: 2, tagRule: 1, voice: 1, tagger: 2 },
 };
 
 export function mergeAi(c?: Partial<AiConfig> | null): AiConfig {

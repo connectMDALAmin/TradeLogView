@@ -52,6 +52,7 @@ export function AdminAi({ config, save }: { config: SiteConfig; save: (c: SiteCo
       <label className="f">Credits per session review<input type="number" min={0} max={100} value={ai.cost.session} onChange={(e) => setAi({ ...ai, cost: { ...ai.cost, session: +e.target.value } })} /></label>
       <label className="f">Credits per new tag rule<input type="number" min={0} max={100} value={ai.cost.tagRule} onChange={(e) => setAi({ ...ai, cost: { ...ai.cost, tagRule: +e.target.value } })} /></label>
       <label className="f">Credits per voice note<input type="number" min={0} max={100} value={ai.cost.voice} onChange={(e) => setAi({ ...ai, cost: { ...ai.cost, voice: +e.target.value } })} /></label>
+      <label className="f">Credits per AI auto-tag batch (25 trades)<input type="number" min={0} max={100} value={ai.cost.tagger} onChange={(e) => setAi({ ...ai, cost: { ...ai.cost, tagger: +e.target.value } })} /></label>
     </div>
     <p className="mute small">Monthly credits per plan are set in Admin → Plans (“AI credits / month”). Admins have unlimited credits. Free tiers are shared by all users, so busy days may fall through to the next provider.</p>
     <button className="btn pri" disabled={saving} onClick={doSave}>{saving ? 'Saving…' : 'Save AI settings'}</button>

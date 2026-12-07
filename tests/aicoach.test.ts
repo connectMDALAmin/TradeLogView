@@ -61,3 +61,28 @@ test('voice note cleaning', () => {
   const v = cleanVoice({ idea: 'Breakout', lesson: 'Wait', tags: { emotions: ['fomo', 'Made up'], mistakes: ['Late entry'] } }, DEFAULT_CATS, { ...ts[0], tg: {}, mistakes: [] })!;
   assert.match(v.note, /Idea: Breakout/); assert.deepEqual(v.tags.emotions, ['FOMO']); assert.deepEqual(v.tags.mistakes, ['Late entry']);
 });
+
+import { buildChart, cleanActions } from '../lib/aiask';
+import { cleanAutotag, cleanAgents } from '../lib/aiagents';
+test('chat actions and charts are checked against real data', () => {
+  const f = features(ts), facts = journalFacts(ts, DEFAULT_CATS, 0);
+  const acts = cleanActions([
+    { type: 'tag', cat: 'setups', value: 'Breakout', query: { result: 'win', last: 5 } },
+    { type: 'tag', cat: 'nope', value: 'x', query: {} },
+    { type: 'note', text: 'Recap', tradeId: 'missing' },
+    { type: 'rule', kind: 'cooldown', n: 5 }, { type: 'rule', kind: 'evil' },
+    { type: 'journal', day: '2026-12-01', field: 'review', text: 'Monthly recap' },
+  ], ts, f, DEFAULT_CATS, ts[3].id);
+  assert.deepEqual(acts.map((a) => a.type), ['tag', 'note', 'rule', 'journal']);
+  assert.ok((acts[0] as any).tradeIds.length <= 5);
+  assert.equal((acts[1] as any).tradeId, ts[3].id, 'falls back to the trade being viewed');
+  const ch = buildChart({ source: 'byWeekday', metric: 'winRatePct', title: 'Win rate by day' }, facts)!;
+  assert.equal(ch.rows.length, facts.byWeekday.length);
+  assert.equal(buildChart({ source: 'secret', metric: 'net' }, facts), null);
+});
+test('AI tagger keeps real options only', () => {
+  const b = ts.slice(0, 3).map((t) => ({ ...t, tg: {}, mistakes: [] }));
+  const o = cleanAutotag({ trades: [{ id: b[0].id, tags: { mistakes: ['fomo', 'Long drawdown', 'Invented'] } }, { id: 'x', tags: { mistakes: ['FOMO'] } }] }, b, DEFAULT_CATS, 'tag Long drawdown when I sit in drawdown 15 min');
+  assert.deepEqual(o, { [b[0].id]: { mistakes: ['FOMO', 'Long drawdown'] } });
+  assert.deepEqual(cleanAgents({ brief: { on: 1, text: 'x' } }).session, { on: false, text: '' });
+});
