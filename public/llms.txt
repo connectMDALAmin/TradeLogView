@@ -1,0 +1,25 @@
+# TradeLogView
+
+> TradeLogView (https://tradelogview.com) is a web trading journal for forex, gold (XAUUSD), indices, stocks and crypto traders. Traders import their history from any broker CSV or MetaTrader 4/5, and get performance reports, a daily journal, playbooks, a Progress tracker for trading rules and an AI coach. Starter is free forever with unlimited trades; Pro and Ultra are free through a partner broker, by inviting friends, or paid monthly. TradeLogView is a journal and analytics tool, not a broker or financial adviser.
+
+## Product
+- [Trading journal](https://tradelogview.com/trading-journal): import, reports (win rate, profit factor, expectancy, drawdown, R-multiples), P&L calendar, tags, playbooks
+- [AI trading journal](https://tradelogview.com/ai-trading-journal): Ask AI chat on your own trades, Start my day plan, Review my day, AI trade review, auto-tag rules, agents
+- [Prop firm trading journal](https://tradelogview.com/prop-firm-trading-journal): separate challenge accounts, daily loss limit rules, stop-trading alert
+- [Forex trading journal](https://tradelogview.com/forex-trading-journal), [Gold trading journal](https://tradelogview.com/gold-trading-journal), [Crypto trading journal](https://tradelogview.com/crypto-trading-journal), [MT5 trading journal](https://tradelogview.com/mt5-trading-journal)
+- [Pricing](https://tradelogview.com/pricing)
+- [TradeZella alternative](https://tradelogview.com/tradezella-alternative)
+
+## Free tools
+- [All calculators](https://tradelogview.com/tools): position size, pip value, risk-reward, profit, margin, compounding, drawdown recovery, risk of ruin, Fibonacci, pivot points, prop firm challenge tracker
+- [Free trading journal template (Excel/CSV)](https://tradelogview.com/trading-journal-template)
+
+## Guides
+- [All guides](https://tradelogview.com/guides)
+- [How to keep a trading journal](https://tradelogview.com/guides/how-to-keep-a-trading-journal)
+- [How to stop revenge trading](https://tradelogview.com/guides/how-to-stop-revenge-trading)
+- [Export MT5/MT4 trade history](https://tradelogview.com/guides/export-mt5-trade-history)
+- [How to pass the FTMO challenge](https://tradelogview.com/guides/how-to-pass-ftmo-challenge)
+
+## Compare
+- [Best trading journal software](https://tradelogview.com/compare/best-trading-journal)

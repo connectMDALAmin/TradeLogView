@@ -10,7 +10,7 @@ export type Tool = {
 export const TOOLS: Tool[] = [
   {
     slug: 'position-size-calculator', kind: 'size', short: 'Position size',
-    title: 'Position Size Calculator – Lot Size for Forex, Gold & Indices',
+    title: 'Position Size Calculator – Lot Size for Forex & Gold',
     desc: 'Free position size and lot size calculator. Enter your balance, risk % and stop loss in pips to get the right lot size for forex, gold (XAUUSD), indices and crypto.',
     h1: 'Position size calculator (lot size calculator)',
     intro: 'Find the lot size that risks exactly the amount you choose. Enter your account balance, how much you want to risk and your stop loss in pips. The calculator rounds down to the nearest 0.01 lot, so you never risk more than you planned.',
@@ -103,8 +103,8 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: 'prop-firm-challenge-tracker', kind: 'prop', short: 'Prop firm challenge tracker',
-    title: 'Prop Firm Challenge Tracker – FTMO, FundedNext & The5ers Daily Loss Calculator',
-    desc: 'Free prop firm challenge tracker. See how much you can still lose today, how far you are from max loss and the profit target, for FTMO, FundedNext, The5ers or custom rules.',
+    title: 'Prop Firm Challenge Tracker – FTMO & FundedNext Daily Loss',
+    desc: 'Free prop firm challenge tracker: see how much you can still lose today and how far you are from max loss and target. FTMO, FundedNext, The5ers.',
     h1: 'Prop firm challenge tracker',
     intro: 'Know exactly where you stand in your prop firm challenge. Pick your firm or enter your own rules, add your balance, and see how much you can still lose today before the daily loss limit, how far you are from the max loss, and how close you are to the profit target.',
     steps: [
@@ -128,7 +128,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: 'margin-calculator', kind: 'margin', short: 'Margin',
-    title: 'Forex Margin Calculator – Required Margin for Forex, Gold & Indices',
+    title: 'Margin Calculator – Required Margin for Forex & Gold',
     desc: 'Free forex margin calculator. Enter lot size, price and leverage to see the margin a trade needs, plus margin level and the most you can open with your equity.',
     h1: 'Forex margin calculator',
     intro: 'Find out how much margin a trade will lock up before you open it. Pick the instrument, enter the lot size, price and your leverage. Add your equity to see the margin level and the largest position your account can hold.',
@@ -152,7 +152,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: 'compounding-calculator', kind: 'compound', short: 'Compounding',
-    title: 'Trading Compounding Calculator – Grow Your Account Month by Month',
+    title: 'Trading Compounding Calculator – Monthly Account Growth',
     desc: 'Free compounding calculator for traders. See how a starting balance grows at a fixed % per day, week or month, with optional deposits and a period-by-period table.',
     h1: 'Trading compounding calculator',
     intro: 'See how your account could grow if you reinvest your profits. Enter a starting balance, an average gain per period and how long, add regular deposits if you like, and get the final balance with a period-by-period table.',
@@ -176,7 +176,7 @@ export const TOOLS: Tool[] = [
   {
     slug: 'drawdown-recovery-calculator', kind: 'drawdown', short: 'Drawdown recovery',
     title: 'Drawdown Recovery Calculator – Gain Needed to Recover a Loss',
-    desc: 'Free drawdown calculator: see the % gain needed to get back to your peak after a loss, how long recovery takes, and how big a losing streak gets at your risk per trade.',
+    desc: 'Free drawdown recovery calculator: see the gain you need to get back to break-even after any loss, and how many winning trades it takes.',
     h1: 'Drawdown recovery calculator',
     intro: 'A 50% loss needs a 100% gain to recover. Enter your drawdown to see the gain you need, how many months it may take at your usual return, and how deep a losing streak can take you at your risk per trade.',
     steps: [
@@ -198,7 +198,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: 'risk-of-ruin-calculator', kind: 'ruin', short: 'Risk of ruin',
-    title: 'Risk of Ruin Calculator for Traders – Chance of Blowing Your Account',
+    title: 'Risk of Ruin Calculator – Odds of Blowing Your Account',
     desc: 'Free risk of ruin calculator. Enter win rate, reward-to-risk and risk per trade to see the chance of hitting a big drawdown, your breakeven win rate and expectancy.',
     h1: 'Risk of ruin calculator',
     intro: 'How likely is your strategy to lose half the account, or fail a prop firm challenge, before it works out? Enter your win rate, average win compared with average loss, and risk per trade. The calculator runs thousands of simulated trade sequences and counts how many hit your ruin level.',
@@ -221,7 +221,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: 'fibonacci-calculator', kind: 'fib', short: 'Fibonacci',
-    title: 'Fibonacci Retracement Calculator – Levels for Forex, Gold & Stocks',
+    title: 'Fibonacci Retracement Calculator – Forex, Gold & Stocks',
     desc: 'Free Fibonacci calculator. Enter a swing high and low to get the 23.6%, 38.2%, 50%, 61.8% and 78.6% retracements and 127.2%–261.8% extensions.',
     h1: 'Fibonacci retracement calculator',
     intro: 'Enter where a price swing started and where it ended. The calculator gives the standard Fibonacci retracement levels, where pullbacks often pause, and the extension levels traders use as profit targets.',
@@ -244,7 +244,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: 'pivot-point-calculator', kind: 'pivot', short: 'Pivot point',
-    title: 'Pivot Point Calculator – Classic, Fibonacci, Camarilla, Woodie & DeMark',
+    title: 'Pivot Point Calculator – Classic, Fibonacci, Woodie, DeMark',
     desc: 'Free pivot point calculator. Enter yesterday’s high, low and close to get today’s pivot, support and resistance levels in five methods.',
     h1: 'Pivot point calculator',
     intro: 'Pivot points turn yesterday’s high, low and close into today’s support and resistance levels. Enter the previous day’s prices and get the levels in five common methods at once.',

@@ -8,9 +8,45 @@ export type Guide = {
 
 export const GUIDES: Guide[] = [
   {
+    slug: 'how-to-stop-revenge-trading',
+    title: 'How to Stop Revenge Trading: 7 Rules That Work',
+    desc: 'What revenge trading is, how to spot it in your own trade history, and seven simple rules, such as a loss cool-down and a daily loss limit, that stop it.',
+    h1: 'How to stop revenge trading',
+    date: '2026-12-08', minutes: 6,
+    intro: 'Revenge trading is taking a trade to win back a loss rather than because your setup is there. It feels like fighting back; in the numbers it is usually the most expensive habit a trader has. The good news: it leaves clear fingerprints in your journal, and a few mechanical rules stop most of it.',
+    sections: [
+      { h: 'What revenge trading looks like', p: ['It rarely feels like a decision. A loss hurts, and the next trade comes quickly, often bigger and often outside your plan. Typical signs:'], list: [
+        'A new trade opened within a few minutes of a losing one',
+        'Position size bigger than usual right after a loss',
+        'Several losses in a row followed by even more trades, not fewer',
+        'Trades in a market or at an hour you normally avoid',
+        'Notes such as “had to get it back” or no note at all',
+      ] },
+      { h: 'Find it in your own trades', p: ['Do not guess; measure. Sort your trades by time and look at what happens after a loss. Compare three groups: trades with no loss before them that day, trades after one loss, and trades after two or more losses in a row. Then look at trades opened less than 10 or 15 minutes after a losing trade closed.', 'If those groups have a clearly lower win rate or a negative total, you have found your revenge trades and their exact cost. In TradeLogView, the AI coach answers “What happens after I lose two trades in a row?” from your own history, and the Progress tracker shows the trades that broke a cool-down rule.'] },
+      { h: 'Seven rules that stop it', p: ['Rules work because they decide in advance, when you are calm, what you will do when you are not. Pick two or three and follow them for a month.'], list: [
+        'Cool-down: wait 15 minutes after any losing trade before the next one',
+        'Two strikes: stop for the day after two losses in a row',
+        'Daily loss limit: a fixed amount, for example two to three average losses; when it is hit, you are done',
+        'Max trades per day: the number your best days usually have',
+        'Same size: never increase position size after a loss',
+        'Only your setups: if you cannot name the setup before entry, there is no trade',
+        'Step away: close the platform, not just the chart, when a stop rule is hit',
+      ] },
+      { h: 'Make the rules automatic', p: ['Rules you have to remember get forgotten exactly when they matter. Write them down where you trade, and let your journal check them for you. TradeLogView’s Progress tracker checks rules like the cool-down, the daily loss limit and stop-after-losses on every trade, shows a “stop trading for today” alert when one is hit, and adds up what breaking each rule cost you.'] },
+      { h: 'Review without beating yourself up', p: ['After a revenge trade, write one honest line: what you felt and what you will do next time. Tag the trade, for example “Revenge trade”, so the cost shows up in your reports. Over a few weeks the tag total usually becomes the strongest reason to keep the rule.'] },
+    ],
+    takeaways: [
+      'Revenge trading is trading to win back a loss, not because your setup is there.',
+      'Measure it: compare trades after losses and trades opened minutes after a loss with the rest.',
+      'A cool-down, a two-loss stop and a daily loss limit stop most revenge trades.',
+      'Let your journal check the rules automatically and show what breaking them costs.',
+    ],
+    related: ['trading-mistakes-to-track', 'prop-firm-trading-journal', 'ai-trading-journal', 'how-to-keep-a-trading-journal'],
+  },
+  {
     slug: 'how-to-keep-a-trading-journal',
     title: 'How to Keep a Trading Journal (Step-by-Step, With Examples)',
-    desc: 'A practical guide to keeping a trading journal: what to record for every trade, how to tag setups and mistakes, and how to run a weekly review that improves your results.',
+    desc: 'How to keep a trading journal: what to record for every trade, how to tag setups and mistakes, and a weekly review that improves your results.',
     h1: 'How to keep a trading journal that actually improves your trading',
     date: '2026-12-02', minutes: 7,
     intro: 'A trading journal is only useful if you keep it consistently and review it honestly. This guide shows what to record, how to keep it quick, and how to turn the data into rules you follow next week.',
@@ -39,7 +75,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'profit-factor-explained',
-    title: 'Profit Factor Explained: Formula, Examples and What Is a Good Value',
+    title: 'Profit Factor Explained: Formula and What Is a Good Value',
     desc: 'What profit factor means in trading, how to calculate it, what counts as a good profit factor, and how it relates to win rate and risk-reward.',
     h1: 'Profit factor: what it is and what a good value looks like',
     date: '2026-12-02', minutes: 5,
@@ -110,8 +146,8 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'trading-mistakes-to-track',
-    title: '10 Trading Mistakes to Track in Your Journal (and How to Fix Them)',
-    desc: 'The most common and costly trading mistakes — FOMO, revenge trading, moving stops, oversizing and more — and how tagging them in your journal shows what they really cost.',
+    title: '10 Trading Mistakes to Track in Your Journal (and Fixes)',
+    desc: 'The 10 most expensive trading mistakes to tag in your journal, from moved stops to revenge trades, and practical rules that stop each one.',
     h1: '10 trading mistakes worth tracking in your journal',
     date: '2026-12-02', minutes: 6,
     intro: 'Most traders already know their mistakes in theory. What they rarely know is the price. Tagging each mistake in your journal turns a vague feeling into a number, and a number is much easier to act on.',
@@ -138,7 +174,7 @@ export const GUIDES: Guide[] = [
       ] },
     ],
     takeaways: ['Tag mistakes with the same words every time', 'Two or three mistakes usually cause most losses', 'Turn each costly mistake into one checklist rule'],
-    related: ['how-to-keep-a-trading-journal', 'r-multiple-explained', 'trading-journal'],
+    related: ['how-to-keep-a-trading-journal', 'r-multiple-explained', 'trading-journal', 'how-to-stop-revenge-trading'],
   },
   {
     slug: 'win-rate-vs-risk-reward',
@@ -164,7 +200,7 @@ export const GUIDES: Guide[] = [
   {
     slug: 'export-exness-trade-history',
     title: 'How to Export Your Exness Trade History (MT4, MT5) to CSV',
-    desc: 'Step-by-step: download your Exness trade history from MetaTrader 5 or MT4, turn it into a CSV file and import it into a trading journal. Works for Standard, Pro, Raw and cent accounts.',
+    desc: 'Step-by-step: export your Exness trade history from MT4, MT5 or the Personal Area to CSV, and import it into a trading journal.',
     h1: 'How to export your Exness trade history',
     date: '2026-12-03', minutes: 4,
     intro: 'Exness accounts run on MetaTrader 4 or MetaTrader 5, so the easiest way to get your full trade history is the MetaTrader report. Here is how to export it, convert it to CSV and import it into a journal, including cent accounts.',
@@ -221,8 +257,8 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'export-ic-markets-trade-history',
-    title: 'How to Export IC Markets Trade History (MT4, MT5, cTrader) to CSV',
-    desc: 'Export your IC Markets trade history from MetaTrader 4, MetaTrader 5 or cTrader, convert it to CSV and import it into a trading journal. Raw Spread commissions included.',
+    title: 'Export IC Markets Trade History (MT4, MT5, cTrader) to CSV',
+    desc: 'Step-by-step: export your IC Markets trade history from MT4, MT5 or cTrader to CSV and import it into a trading journal.',
     h1: 'How to export your IC Markets trade history',
     date: '2026-12-03', minutes: 5,
     intro: 'IC Markets offers MetaTrader 4, MetaTrader 5 and cTrader. Each platform exports your history a little differently. Pick yours below, save the file as CSV and import it.',
@@ -255,7 +291,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'export-pepperstone-trade-history',
-    title: 'How to Export Pepperstone Trade History (MT4, MT5, cTrader, TradingView)',
+    title: 'Export Pepperstone Trade History (MT4, MT5, cTrader) to CSV',
     desc: 'Get your Pepperstone trade history as a CSV from MetaTrader 4, MetaTrader 5, cTrader or TradingView, then import it into a trading journal.',
     h1: 'How to export your Pepperstone trade history',
     date: '2026-12-03', minutes: 5,
@@ -290,7 +326,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'how-to-pass-ftmo-challenge',
-    title: 'How to Pass the FTMO Challenge: Rules, Risk Plan and Common Mistakes',
+    title: 'How to Pass the FTMO Challenge: Rules and Risk Plan',
     desc: 'The FTMO 2-Step and 1-Step rules explained with numbers, a simple risk plan that fits inside the daily loss limit, and the mistakes that end most attempts.',
     h1: 'How to pass the FTMO Challenge',
     date: '2026-12-03', minutes: 8,
@@ -328,7 +364,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'prop-firm-daily-drawdown-explained',
-    title: 'Prop Firm Daily Drawdown Explained (FTMO, FundedNext, The5ers)',
+    title: 'Prop Firm Daily Drawdown Explained (FTMO, FundedNext)',
     desc: 'How the daily loss limit works at FTMO, FundedNext and The5ers: what it is measured from, when it resets, why open trades count, and worked examples.',
     h1: 'Prop firm daily drawdown explained',
     date: '2026-12-03', minutes: 6,
@@ -367,7 +403,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'ftmo-vs-fundednext-vs-the5ers',
-    title: 'FTMO vs FundedNext vs The5ers (2026): Challenge Rules Compared',
+    title: 'FTMO vs FundedNext vs The5ers (2026): Rules Compared',
     desc: 'FTMO, FundedNext and The5ers compared side by side: profit targets, daily loss, max loss, minimum days and how each program works, from each firm’s own rules.',
     h1: 'FTMO vs FundedNext vs The5ers',
     date: '2026-12-03', minutes: 6,

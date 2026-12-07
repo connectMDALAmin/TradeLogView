@@ -64,7 +64,7 @@ const SRC: Record<string, [string, string]> = {
 export const COMPARES: Cmp[] = [
   {
     slug: 'best-trading-journal', kicker: 'Comparison',
-    title: 'Best Trading Journal Software 2026: TradeZella, Tradervue, Edgewonk Compared',
+    title: 'Best Trading Journal Software 2026: Top Apps Compared',
     desc: 'Compare the best trading journals in 2026 — TradeZella, Tradervue, Edgewonk, TraderSync and TradeLogView — by price, free plan, broker sync, replay and AI.',
     h1: 'Best trading journal software in 2026',
     intro: 'Every journal below records your trades and shows your win rate and profit factor. They differ in price, broker sync, replay and AI. Here is how the main ones compare, with prices taken from each company’s own pricing page.',
@@ -83,7 +83,7 @@ export const COMPARES: Cmp[] = [
   },
   {
     slug: 'tradezella-vs-tradervue', kicker: 'TradeZella vs Tradervue',
-    title: 'TradeZella vs Tradervue (2026): Price, Features and Which to Choose',
+    title: 'TradeZella vs Tradervue (2026): Price and Features',
     desc: 'TradeZella vs Tradervue compared: prices, free plan, broker sync, trade replay, AI and who each one suits — plus a cheaper alternative for forex and MT5 traders.',
     h1: 'TradeZella vs Tradervue',
     intro: 'TradeZella is the newer, feature-heavy journal with replay and AI. Tradervue is the long-running one with a free plan and mentor tools. Here is how they compare on price and features.',
@@ -101,7 +101,7 @@ export const COMPARES: Cmp[] = [
   },
   {
     slug: 'tradezella-vs-edgewonk', kicker: 'TradeZella vs Edgewonk',
-    title: 'TradeZella vs Edgewonk (2026): Which Trading Journal Is Worth It?',
+    title: 'TradeZella vs Edgewonk (2026): Which Is Worth It?',
     desc: 'TradeZella vs Edgewonk: pricing, MT4/MT5 sync, replay, AI, refunds and which suits forex traders — compared from each company’s own pricing page.',
     h1: 'TradeZella vs Edgewonk',
     intro: 'Both are popular with forex traders. TradeZella splits features across plans; Edgewonk sells one plan with everything. Here is the difference in price and features.',

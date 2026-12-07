@@ -3,10 +3,10 @@ import { GUIDES } from '@/lib/guides';
 import { LANDINGS } from '@/lib/landings';
 import { TOOLS } from '@/lib/tools';
 import { COMPARES } from '@/lib/compare';
-import { SITE_URL } from '@/lib/seo';
+import { SITE_UPDATED, SITE_URL } from '@/lib/seo';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
+  const now = new Date(SITE_UPDATED + 'T00:00:00Z');
   const page = (path: string, priority: number, freq: 'weekly' | 'monthly' | 'yearly' = 'monthly', lastModified: Date = now) => ({ url: SITE_URL + path, lastModified, changeFrequency: freq, priority });
   return [
     page('', 1, 'weekly'),

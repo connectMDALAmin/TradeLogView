@@ -17,7 +17,18 @@ export const metadata: Metadata = {
   description: DEFAULT_DESC,
   keywords: ['trading journal', 'forex trading journal', 'MT5 trading journal', 'MT4 trading journal', 'trade journal app', 'TradeZella alternative', 'trading performance analytics', 'profit factor', 'R-multiple', 'Exness trading journal'],
   alternates: { canonical: '/' },
-  icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/favicon.ico', sizes: 'any' }], apple: '/apple-touch-icon.png' },
+  // Google Search shows a favicon that is square and a multiple of 48px; give it PNGs as well as the ICO and SVG.
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icon-48.png', type: 'image/png', sizes: '48x48' },
+      { url: '/icon-96.png', type: 'image/png', sizes: '96x96' },
+      { url: '/icon-144.png', type: 'image/png', sizes: '144x144' },
+      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
   manifest: '/manifest.webmanifest',
   openGraph: { title: DEFAULT_TITLE, siteName: BRAND, description: DEFAULT_DESC, type: 'website', url: '/', locale: 'en_US' },
   twitter: { card: 'summary_large_image', title: DEFAULT_TITLE, description: DEFAULT_DESC },

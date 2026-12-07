@@ -66,7 +66,7 @@ export default function Home() {
         </div>
       </div><p className="wrap mute small" style={{ marginTop: 18 }}>{t('Preview uses sample data from the demo account.')}</p></section>
 
-      <section className="strip"><div className="wrap"><span className="mute small">{t('Everything in one place')}</span>{['CSV and MT4/MT5 import', 'Reports', 'Calendar', 'Playbooks', 'Share cards', 'Mentor mode', 'Free calculators', 'Prop firm tracker', 'AI coach', 'Backtesting (soon)', 'Trade replay (soon)'].map((x) => <span className="chip" key={x}>{t(x)}</span>)}</div></section>
+      <section className="strip"><div className="wrap"><span className="mute small">{t('Everything in one place')}</span>{['CSV and MT4/MT5 import', 'Reports', 'Calendar', 'Playbooks', 'Share cards', 'Mentor mode', 'Free calculators', 'Prop firm tracker', 'AI coach', 'Ask AI', 'Progress tracker', 'Backtesting (soon)', 'Trade replay (soon)'].map((x) => <span className="chip" key={x}>{t(x)}</span>)}</div></section>
 
       <section className="band facts4"><div className="wrap">{[['$0', 'to start, no card'], ['25+', 'statistics and breakdowns'], ['10', 'languages'], ['3', 'ways to get Pro']].map((f) => <div key={f[1]}><b>{f[0]}</b><span>{t(f[1])}</span></div>)}</div></section>
 
@@ -75,6 +75,15 @@ export default function Home() {
         <div className="row even" style={{ marginTop: 18 }}>
           <div className="card"><h3>{t('Cumulative net P&L')}<span className="mute small">Sample data</span></h3>{ready ? <EquityChart trades={ts} id="heq" /> : <div className="demo-wait eq" aria-hidden="true" />}</div>
           <div>{FEATURES.map((f) => (<div className="lrow" key={f[1]} style={{ alignItems: 'flex-start', justifyContent: 'flex-start', gap: 14 }}><span className="aic"><Ico k={f[0]} /></span><div><b>{f[1]}</b><p className="mute small" style={{ margin: '2px 0 0' }}>{f[2]}</p></div></div>))}</div>
+        </div>
+      </div></section>
+
+      <section className="band" id="ai-coach" style={{ paddingTop: 10 }}><div className="wrap">
+        <h2>{t('An AI coach and a Progress tracker that work on your own trades')}</h2>
+        <p className="mute" style={{ fontSize: 17, margin: '8px 0 0', maxWidth: 760 }}>{t('Most losses come from broken rules, not a bad strategy. TradeLogView finds the habits that cost you money and helps you stop them, one day at a time.')}</p>
+        <div className="row even" style={{ marginTop: 18 }}>
+          <div className="card"><h3>{t('AI coach')}</h3><ul className="clean">{['Ask AI: chat with your journal from any page and get answers, with charts, from your real numbers', 'Start my day: one focus rule and a short plan built from your own history', 'Review my day: a graded session review that prices every mistake', 'Auto-tag rules in plain English, and agents that plan, review and tag for you'].map((x) => <li key={x}>{t(x)}</li>)}</ul><Link className="linkbtn" href="/ai-trading-journal">{t('About the AI trading journal')} →</Link></div>
+          <div className="card"><h3>{t('Progress tracker')}</h3><ul className="clean">{['Your own rules checked on every trade: stop loss, daily loss limit, max trades, stop after losses', 'A “stop trading for today” alert the moment a rule is hit', 'A discipline score, streaks and a calendar of the days you kept your rules', 'What breaking each rule cost you, and a 5-level path to better habits'].map((x) => <li key={x}>{t(x)}</li>)}</ul><Link className="linkbtn" href="/prop-firm-trading-journal">{t('Built for prop firm challenges')} →</Link></div>
         </div>
       </div></section>
 
