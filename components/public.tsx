@@ -1,6 +1,7 @@
 'use client';
 import { openCookieSettings } from '@/lib/consent';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/lib/store';
 import { LangPicker, useT } from '@/lib/i18n';
@@ -17,10 +18,7 @@ export function PublicNav() {
   const signed = !!(user || demo);
   return (<>
     <PHLaunchBar />
-    <div className={'topstrip' + (c.announcement.on && c.announcement.text ? ' has-ann' : '')}>
-      {c.announcement.on && c.announcement.text ? <div className="ann">{fillRef(t(c.announcement.text), config)}</div> : <span />}
-      <LangPicker />
-    </div>
+    {c.announcement.on && c.announcement.text ? <div className="topstrip has-ann"><div className="ann">{fillRef(t(c.announcement.text), config)}</div></div> : null}
     <header className="pnav">
       <Logo name={c.siteName} />
       <nav>
@@ -44,20 +42,65 @@ export function PublicNav() {
   </>);
 }
 
+// Decorative candles behind the closing call to action (fixed seed, so server and browser render the same).
+const CANDLES = (() => { let s = 11, y = 340; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); const out: [number, number, number, boolean][] = [];
+  for (let x = 14; x < 1200; x += 22) { y = Math.max(70, Math.min(380, y - 4 + (r() - 0.45) * 26)); out.push([x, Math.round(y), Math.round(10 + r() * 26), r() > 0.42]); } return out; })();
+const CURVE = 'M0,360 C90,350 120,330 180,338 S280,300 330,310 S420,268 480,280 S560,240 620,252 S700,200 760,214 S860,160 920,170 S1040,118 1100,120 S1170,96 1200,90';
+
+type FLink = [string, string, string?];
+const FCOLS: [string, FLink[]][] = [
+  ['Product', [['/#features', 'Features'], ['/ai-trading-journal', 'AI coach', 'new'], ['/prop-firm-trading-journal', 'Progress tracker'], ['/#features', 'Reports and calendar'], ['/pricing', 'Pricing'], ['/developer', 'Developer']]],
+  ['Trading journal', [['/trading-journal', 'Online trading journal'], ['/forex-trading-journal', 'Forex trading journal'], ['/gold-trading-journal', 'Gold (XAUUSD) journal'], ['/crypto-trading-journal', 'Crypto trading journal'], ['/mt5-trading-journal', 'MT4 / MT5 journal'], ['/prop-firm-trading-journal', 'Prop firm journal'], ['/trading-journal-template', 'Free journal template']]],
+  ['Free tools', [['/tools/position-size-calculator', 'Position size calculator'], ['/tools/pip-value-calculator', 'Pip value calculator'], ['/tools/risk-reward-calculator', 'Risk-reward calculator'], ['/tools/prop-firm-challenge-tracker', 'Prop firm challenge tracker'], ['/tools/margin-calculator', 'Margin calculator'], ['/tools/risk-of-ruin-calculator', 'Risk of ruin calculator'], ['/tools', `All ${TOOLS.length} free tools`, 'more']]],
+  ['Learn', [['/guides/how-to-keep-a-trading-journal', 'How to keep a trading journal'], ['/guides/how-to-stop-revenge-trading', 'How to stop revenge trading'], ['/guides/how-to-pass-ftmo-challenge', 'How to pass the FTMO challenge'], ['/guides/export-mt5-trade-history', 'Export MT5 trade history'], ['/compare/best-trading-journal', 'Best trading journals'], ['/tradezella-alternative', 'TradeZella alternative'], ['/guides', 'All guides', 'more']]],
+  ['Company', [['/app/support', 'Help'], ['/login', 'Log in'], ['/terms', 'Terms and Conditions'], ['/privacy', 'Privacy Policy'], ['#cookies', 'Cookie settings'], ['/license', 'License']]],
+];
+
 export function Footer() {
-  const { config } = useApp(); const { t } = useT(); const c = config.cms;
+  const { config } = useApp(); const { t } = useT(); const c = config.cms; const demo = useDemo();
+  const [narrow, setNarrow] = useState(false);
+  // Columns are open in the HTML (so every link is plain and visible to search engines) and fold into accordions on phones.
+  useEffect(() => { const m = matchMedia('(max-width: 600px)'); const f = () => setNarrow(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
   return (
-    <footer>
-      <span>{t(c.footer)}</span>
-      <nav className="foot-links"><Link href="/#features">{t('Features')}</Link><Link href="/pricing">{t('Pricing')}</Link><Link href="/developer">{t('Developer')}</Link><a href="https://github.com/connectMDALAmin/TradeLogView" target="_blank" rel="noopener noreferrer">GitHub</a><Link href="/terms">Terms &amp; Conditions</Link><Link href="/privacy">Privacy Policy</Link><button type="button" className="linkbtn" onClick={openCookieSettings}>Cookie settings</button><Link href="/license">License</Link><Link href="/app/support">Help</Link><a href="mailto:support@tradelogview.com">support@tradelogview.com</a><Link href="/login">{t('Log in')}</Link></nav>
-      <nav className="foot-seo" aria-label="Learn">
-        <b>Trading journal</b><Link href="/trading-journal">Online trading journal</Link><Link href="/forex-trading-journal">Forex trading journal</Link><Link href="/mt5-trading-journal">MT5 trading journal</Link><Link href="/ai-trading-journal">AI trading journal</Link><Link href="/prop-firm-trading-journal">Prop firm trading journal</Link><Link href="/gold-trading-journal">Gold trading journal</Link><Link href="/crypto-trading-journal">Crypto trading journal</Link><Link href="/tradezella-alternative">TradeZella alternative</Link><Link href="/trading-journal-template">Trading journal template</Link><Link href="/compare/best-trading-journal">Best trading journals</Link><Link href="/compare/tradezella-vs-tradervue">TradeZella vs Tradervue</Link><Link href="/compare/tradezella-vs-edgewonk">TradeZella vs Edgewonk</Link>
-        <b>Guides</b><Link href="/guides/how-to-keep-a-trading-journal">How to keep a trading journal</Link><Link href="/guides/profit-factor-explained">Profit factor explained</Link><Link href="/guides/r-multiple-explained">R-multiple explained</Link><Link href="/guides/export-mt5-trade-history">Export MT5 history</Link><Link href="/guides/export-exness-trade-history">Export Exness history</Link><Link href="/guides">All guides</Link>
-        <b>Free tools</b><Link href="/tools/position-size-calculator">Position size calculator</Link><Link href="/tools/pip-value-calculator">Pip value calculator</Link><Link href="/tools/risk-reward-calculator">Risk-reward calculator</Link><Link href="/tools/profit-calculator">Profit calculator</Link><Link href="/tools/prop-firm-challenge-tracker">Prop firm challenge tracker</Link><Link href="/tools/margin-calculator">Margin calculator</Link><Link href="/tools/compounding-calculator">Compounding calculator</Link><Link href="/tools/drawdown-recovery-calculator">Drawdown calculator</Link><Link href="/tools/risk-of-ruin-calculator">Risk of ruin calculator</Link><Link href="/tools/fibonacci-calculator">Fibonacci calculator</Link><Link href="/tools/pivot-point-calculator">Pivot point calculator</Link>
-      </nav>
-      <PHBadge className="foot-ph" />
-      <span>© {new Date().getFullYear()} {c.siteName}. All rights reserved. Community-built — <Link href="/developer">contribute on GitHub</Link>.{c.dev.name ? <> Built by <Link href="/developer">{c.dev.name}</Link>.</> : null}</span>
-      <p className="riskline">Risk warning: trading forex, CFDs, metals and crypto carries a high risk of losing money. {c.siteName} is a journal and analytics tool, not a broker or financial adviser, and nothing on this site is financial advice.</p>
+    <footer className="ft">
+      <section className="ftcta" aria-labelledby="ftcta-h">
+        <svg viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="ftfade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#c6ff3d" stopOpacity=".16" /><stop offset="1" stopColor="#c6ff3d" stopOpacity="0" /></linearGradient>
+            <radialGradient id="ftglow" cx="50%" cy="0%" r="70%"><stop offset="0" stopColor="#c6ff3d" stopOpacity=".10" /><stop offset="1" stopColor="#c6ff3d" stopOpacity="0" /></radialGradient></defs>
+          <rect width="1200" height="420" fill="url(#ftglow)" />
+          <g opacity=".22">{CANDLES.map(([x, y, h, up]) => <g key={x}><line x1={x} x2={x} y1={y - h * 0.9} y2={y + h * 0.9} stroke="#8a96a3" strokeWidth="1" /><rect x={x - 4} y={y - h / 2} width="8" height={h} rx="1.5" fill={up ? '#c6ff3d' : '#3a4450'} /></g>)}</g>
+          <path d={CURVE + ' L1200,420 L0,420 Z'} fill="url(#ftfade)" />
+          <path className="ftline" d={CURVE} />
+        </svg>
+        <div className="ftin">
+          <h2 id="ftcta-h">{t('Your trades already know')} <em>{t('what’s costing you.')}</em></h2>
+          <p>{t('Import your history in a minute. Your journal, reports and AI coach do the rest.')}</p>
+          <div className="ftbtns"><Link className="ftbt pri" href="/signup">{t('Start free')} →</Link><button type="button" className="ftbt sec" onClick={demo}>{t('Try the demo')}</button></div>
+          <div className="ftsmall">{t('Free forever · No card needed · Any broker CSV or MT4/MT5')}</div>
+        </div>
+      </section>
+
+      <div className="ftidx">
+        <div className="ftbrand">
+          <Logo name={c.siteName} />
+          <p>{t(c.footer) || t('The trading journal that shows you what is working, built with the trading community.')}</p>
+          <div className="ftchips"><a className="ftchip" href="https://github.com/connectMDALAmin/TradeLogView" target="_blank" rel="noopener">GitHub</a><a className="ftchip" href="mailto:support@tradelogview.com">support@tradelogview.com</a></div>
+          <PHBadge className="foot-ph" />
+        </div>
+        {FCOLS.map(([h, links]) => (
+          <details key={h} className="ftcol" open={!narrow}>
+            <summary><h2>{t(h)}</h2></summary>
+            <ul>{links.map(([href, label, kind]) => <li key={label}>{href === '#cookies'
+              ? <button type="button" className="ftlinkbtn" onClick={openCookieSettings}>{label}</button>
+              : <Link href={href} className={kind === 'more' ? 'more' : undefined}>{t(label)}{kind === 'more' ? ' →' : ''}</Link>}{kind === 'new' && <span className="ftnew">NEW</span>}</li>)}</ul>
+          </details>
+        ))}
+      </div>
+
+      <div className="ftfine">
+        <p><b>Risk warning:</b> trading forex, CFDs, metals and crypto carries a high risk of losing money. {c.siteName} is a journal and analytics tool, not a broker or financial adviser, and nothing on this site is financial advice.</p>
+        <div className="ftrow"><span>© {new Date().getFullYear()} {c.siteName}. All rights reserved. Community-built — <Link href="/developer">contribute on GitHub</Link>.{c.dev.name ? <> Built by <Link href="/developer">{c.dev.name}</Link>.</> : null}</span><LangPicker /></div>
+      </div>
     </footer>
   );
 }

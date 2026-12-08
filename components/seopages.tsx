@@ -22,10 +22,7 @@ const Related = ({ slugs }: { slugs: string[] }) => {
   if (!items.length) return null;
   return (<aside className="seorel"><h2>Keep reading</h2><ul>{items.map(([t, h]) => <li key={h}><Link href={h}>{t} →</Link></li>)}</ul></aside>);
 };
-const Cta = () => (
-  <div className="seocta"><div><h2>Start your trading journal today</h2><p>Import your history in a minute and see where your edge is. Free forever, no card needed.</p></div>
-    <div className="seoctab"><Link className="btn pri lg" href="/signup">Start free</Link><Link className="btn lg" href="/pricing">See features</Link></div></div>
-);
+// The closing call to action now lives in the footer of every public page.
 
 export function LandingPage({ l }: { l: Landing }) {
   return (<PublicShell>
@@ -40,7 +37,6 @@ export function LandingPage({ l }: { l: Landing }) {
       {l.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.p && <p>{s.p}</p>}{s.list && <ul className="seolist">{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}</section>)}
       {l.steps && <section><h2>How it works</h2><ol className="seosteps">{l.steps.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}</ol></section>}
       <section className="faq"><h2>Frequently asked questions</h2>{l.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
-      <Cta />
       <Related slugs={l.related} />
     </div></section>
   </PublicShell>);
@@ -63,7 +59,6 @@ export function GuidePage({ g }: { g: Guide }) {
       {g.sections.map((s, n) => <section key={s.h}><h2>{s.h}</h2>{s.p.filter(Boolean).map((p, i) => <p key={i}>{p}</p>)}{s.list && <ul className="seolist">{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}{s.table && <div className="cmpwrap"><table className="cmp"><thead><tr>{s.table.head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead><tbody>{s.table.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => i ? <td key={i}>{c}</td> : <th key={i} scope="row">{c}</th>)}</tr>)}</tbody></table></div>}{n === 1 && <AdSlot place="guide" n={g.slug.length} />}</section>)}
       {g.sources && <section><h2>Sources</h2><ul className="seolist">{g.sources.map(([t, u]) => <li key={u}><a href={u} target="_blank" rel="noopener nofollow">{t}</a></li>)}</ul><p className="mute small">Rules checked on {new Date(g.date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Prop firms change their rules often; your account dashboard is the final word. We are not affiliated with these firms.</p></section>}
       <p className="mute small">This guide is educational and is not financial advice. Trading carries a high risk of loss.</p>
-      <Cta />
       <Related slugs={g.related} />
     </article></section>
   </PublicShell>);
@@ -81,7 +76,6 @@ export function GuidesIndex() {
       <div className="seogrid">{LANDINGS.map((l) => <Link key={l.slug} href={'/' + l.slug} className="seocard"><b>{l.h1}</b><span>{l.desc}</span><small>Learn more →</small></Link>)}</div>
       <h2>Compare trading journals</h2>
       <div className="seogrid">{COMPARES.map((x) => <Link key={x.slug} href={'/compare/' + x.slug} className="seocard"><b>{x.h1}</b><span>{x.desc}</span><small>Compare →</small></Link>)}</div>
-      <Cta />
     </div></section>
   </PublicShell>);
 }
@@ -109,7 +103,6 @@ export function ToolPage({ t }: { t: Tool }) {
       <section><h2>How to use it</h2><ol className="seosteps">{t.steps.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}</ol></section>
       {t.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.formula && <p className="formula"><code>{s.formula}</code></p>}{s.p.map((p, i) => <p key={i}>{p}</p>)}</section>)}
       <section className="faq"><h2>Frequently asked questions</h2>{t.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
-      <Cta />
       <h2>More free tools</h2>
       <ToolLinks not={t.slug} />
       <Related slugs={t.related} />
@@ -125,7 +118,6 @@ export function ToolsIndex() {
       <h1>Free trading calculators</h1>
       <p className="seolead">Plan every trade before you take it: lot size from your risk, the value of a pip, margin, the risk-reward of a setup and the profit of a trade. Track a prop firm challenge, compound your account and see what a drawdown takes to recover. Free, no sign-up, for forex, gold, indices and crypto.</p>
       <ToolLinks />
-      <Cta />
     </div></section>
   </PublicShell>);
 }
@@ -156,7 +148,6 @@ export function ComparePage({ c }: { c: Cmp }) {
       <section className="faq"><h2>Frequently asked questions</h2>{c.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
       <section><h2>Sources</h2><ul className="seolist">{c.sources.map(([n, u]) => <li key={u}><a href={u} target="_blank" rel="noopener nofollow">{n}</a></li>)}</ul>
         <p className="mute small">We make TradeLogView, so we have tried to keep this fair: the limits of our own product are listed above. Product names are trademarks of their owners; {BRAND} is not affiliated with them. Spotted something out of date? Email support@tradelogview.com.</p></section>
-      <Cta />
       {others.length > 0 && <><h2>More comparisons</h2><div className="seogrid">{others.map((x) => <Link key={x.slug} href={'/compare/' + x.slug} className="seocard"><b>{x.h1}</b><span>{x.desc}</span><small>Compare →</small></Link>)}</div></>}
       <Related slugs={c.related} />
     </article></section>
@@ -171,7 +162,6 @@ export function CompareIndex() {
       <h1>Trading journal comparisons</h1>
       <p className="seolead">Honest, side-by-side comparisons of popular trading journals: TradeZella, Tradervue, Edgewonk, TraderSync and TradeLogView. Prices come from each company&apos;s own pricing page.</p>
       <div className="seogrid">{COMPARES.map((x) => <Link key={x.slug} href={'/compare/' + x.slug} className="seocard"><b>{x.h1}</b><span>{x.desc}</span><small>Compare →</small></Link>)}</div>
-      <Cta />
     </div></section>
   </PublicShell>);
 }
