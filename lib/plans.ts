@@ -163,7 +163,7 @@ export function planLines(p: Plan) {
   L.push(`${(+p.ai).toLocaleString()} AI credits / month (Ask AI, daily plans, reviews)`);
   (p.extra || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => L.push(s)); // AI agents and automated journaling are live now
   L.push((p.strategies < 0 ? 'Test unlimited strategies' : `Test ${p.strategies} strategies`) + SOON);
-  L.push((p.sessions < 0 ? 'Unlimited backtesting sessions' : `${p.sessions} backtesting sessions`) + SOON);
+  L.push(p.sessions < 0 ? 'Unlimited backtesting accounts with chart replay' : `${p.sessions} backtesting accounts with chart replay`);
   if (p.runs) L.push((p.runs < 0 ? 'Unlimited automated backtesting runs' : `${p.runs} automated backtesting runs / month`) + SOON);
   if (p.seconds) L.push('Seconds-speed backtesting' + SOON);
   if (p.replay) L.push('Trade replay' + SOON);
