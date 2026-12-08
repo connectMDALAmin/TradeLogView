@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tToL, lToT, hit, moveHandle, positionTool, positionInfo, cleanDrawings, movingAvg, segDist, regression, handles, channelOffset } from '../lib/btdraw';
+import { tToL, lToT, hit, moveHandle, positionTool, positionInfo, cleanDrawings, movingAvg, segDist, regression, handles, channelOffset, linePrice } from '../lib/btdraw';
 
 const bars = Array.from({ length: 10 }, (_, i) => ({ t: 1000 + i * 300, o: 1, h: 2, l: 0.5, c: 1 + i * 0.1 }));
 
@@ -48,4 +48,12 @@ test('regression and channels', () => {
   const d = { id: 'c', kind: 'channel' as const, color: '#000', pts: [{ t: 0, p: 0 }, { t: 1, p: 1 }, { t: 2, p: 2 }] };
   assert.equal(hit(d, [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 50, y: 40 }], 50, 20, 500), 'body');
   assert.equal(cleanDrawings([{ id: 'p', kind: 'long', lots: 0.5, pts: [{ t: 1, p: 1 }, { t: 2, p: 0.9 }, { t: 2, p: 1.2 }] }])[0].lots, 0.5);
+});
+
+test('line prices for replay alerts', () => {
+  const tr = { id: 't', kind: 'trend' as const, color: '#000', pts: [{ t: 0, p: 1 }, { t: 100, p: 2 }] };
+  assert.equal(linePrice(tr, 50), 1.5); assert.equal(linePrice(tr, 150), null);
+  assert.equal(linePrice({ ...tr, kind: 'ray' }, 150), 2.5);
+  assert.equal(linePrice({ ...tr, kind: 'hray' }, -5), null);
+  assert.equal(linePrice({ ...tr, kind: 'hline' }, 999), 1);
 });

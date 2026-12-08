@@ -13,7 +13,7 @@ import {
   pendingOrder, resample, snapshot, stepBar,
 } from '@/lib/backtest';
 import { DataMeta, dataKey, listData, loadAccounts, loadData, removeAccount, sampleBars, saveAccount, saveData } from '@/lib/btdata';
-import { CURSORS, Cursor, DEFAULT_COLOR, Drawing, INDICATORS, Tool, TOOL_NAMES } from '@/lib/btdraw';
+import { CURSORS, Cursor, DEFAULT_COLOR, Drawing, INDICATORS, Tool, TOOL_NAMES, linePrice } from '@/lib/btdraw';
 
 const SPEEDS = [1, 3, 10, 30];
 const fmtT = (t: number) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
@@ -172,8 +172,15 @@ export default function BacktestPage() {
   // Replay.
   const step = useCallback((n = 1) => {
     if (!a || !base) return;
-    let i = idxAt(base, a.cursor); const ev: string[] = [];
-    for (let k = 0; k < n && i < base.length - 1; k++) { i++; ev.push(...stepBar(a, base[i])); }
+    let i = idxAt(base, a.cursor); const ev: string[] = []; let hitAlert = false;
+    for (let k = 0; k < n && i < base.length - 1 && !hitAlert; k++) {
+      i++; ev.push(...stepBar(a, base[i]));
+      // Price alerts on lines: pause the replay when a candle touches one.
+      for (const d of a.draw || []) {
+        if (!d.alert) continue; const p = linePrice(d, base[i].t);
+        if (p !== null && base[i].l <= p && p <= base[i].h) { d.alert = false; hitAlert = true; setPlay(false); ev.push(`Alert: price touched your ${TOOL_NAMES[d.kind].toLowerCase()} at ${p.toFixed(a.spec.digits)}`); }
+      }
+    }
     if (i >= base.length - 1) { setPlay(false); toast('End of your data.'); }
     [...new Set(ev)].forEach((e) => toast(e));
     commit(a);

@@ -6,7 +6,28 @@ export type DrawKind =
   | 'trend' | 'ray' | 'info' | 'ext' | 'angle' | 'arrow' | 'hline' | 'hray' | 'vline' | 'xline'
   | 'channel' | 'regr' | 'fib' | 'fibext' | 'fibtime' | 'rect' | 'ellipse' | 'brush'
   | 'long' | 'short' | 'prange' | 'drange' | 'dprange' | 'text';
-export type Drawing = { id: string; kind: DrawKind; pts: Pt[]; color: string; text?: string; lots?: number };
+export type LineStyle = 'solid' | 'dash' | 'dot';
+export type Drawing = {
+  id: string; kind: DrawKind; pts: Pt[]; color: string; text?: string; lots?: number;
+  width?: number; style?: LineStyle; fill?: string; locked?: boolean; alert?: boolean;
+};
+export const DASH: Record<LineStyle, string | undefined> = { solid: undefined, dash: '7 5', dot: '2 4' };
+/** Drawings whose background colour can be changed. */
+export const HAS_FILL: DrawKind[] = ['rect', 'ellipse', 'channel', 'regr', 'prange', 'drange', 'dprange'];
+/** Drawings that can raise a price alert during replay. */
+export const CAN_ALERT: DrawKind[] = ['hline', 'hray', 'trend', 'ray', 'ext', 'info', 'arrow'];
+
+/** Price of a line drawing at time t (null when the line does not exist at t). */
+export function linePrice(d: Drawing, t: number): number | null {
+  const [a, b] = d.pts;
+  if (d.kind === 'hline') return a.p;
+  if (d.kind === 'hray') return t >= a.t ? a.p : null;
+  if (!b || b.t === a.t) return null;
+  const k = (t - a.t) / (b.t - a.t);
+  if ((d.kind === 'trend' || d.kind === 'info' || d.kind === 'arrow') && (k < 0 || k > 1)) return null;
+  if (d.kind === 'ray' && k < 0) return null;
+  return a.p + (b.p - a.p) * k;
+}
 export type Cursor = 'cross' | 'dot' | 'arrowc' | 'eraser';
 export type Tool = Cursor | DrawKind | 'measure';
 export const CURSORS: Cursor[] = ['cross', 'dot', 'arrowc'];
@@ -154,7 +175,9 @@ export function cleanDrawings(x: unknown): Drawing[] {
   const kinds = Object.keys(DEFAULT_COLOR);
   return x.filter((d: any) => d && typeof d.id === 'string' && kinds.includes(d.kind) && Array.isArray(d.pts) && d.pts.length && d.pts.every((p: any) => Number.isFinite(p?.t) && Number.isFinite(p?.p)))
     .slice(-200).map((d: any) => ({ id: d.id, kind: d.kind, color: typeof d.color === 'string' ? d.color.slice(0, 20) : DEFAULT_COLOR[d.kind as DrawKind], pts: d.pts.slice(0, d.kind === 'brush' ? 400 : 3).map((p: any) => ({ t: +p.t, p: +p.p })),
-      ...(typeof d.text === 'string' ? { text: d.text.slice(0, 200) } : {}), ...(Number.isFinite(d.lots) && d.lots > 0 ? { lots: +d.lots } : {}) }));
+      ...(typeof d.text === 'string' ? { text: d.text.slice(0, 200) } : {}), ...(Number.isFinite(d.lots) && d.lots > 0 ? { lots: +d.lots } : {}),
+      ...(Number.isFinite(d.width) && d.width >= 1 && d.width <= 4 ? { width: +d.width } : {}), ...(['solid', 'dash', 'dot'].includes(d.style) ? { style: d.style } : {}),
+      ...(typeof d.fill === 'string' ? { fill: d.fill.slice(0, 20) } : {}), ...(d.locked === true ? { locked: true } : {}), ...(d.alert === true ? { alert: true } : {}) }));
 }
 
 /** Moving averages for the indicator menu. */

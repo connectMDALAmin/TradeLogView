@@ -4,8 +4,9 @@
 // position tools, text, brush and a measure tool. Stop, target and order lines can be dragged.
 import { MutableRefObject, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Bar } from '@/lib/backtest';
+import { DrawToolbar } from '@/components/btdtb';
 import {
-  COLORS, CURSORS, Cursor, DEFAULT_COLOR, Drawing, FIB, FIB_COLORS, FIB_EXT, FIB_TIME, INDICATORS, NPTS, Pt, Tool, XY, channelOffset, handles, hit, lToT, moveAll, moveHandle, movingAvg, positionInfo, positionTool, regression, tToL,
+  CURSORS, Cursor, DASH, DEFAULT_COLOR, Drawing, FIB, FIB_COLORS, FIB_EXT, FIB_TIME, INDICATORS, NPTS, Pt, Tool, XY, channelOffset, handles, hit, lToT, moveAll, moveHandle, movingAvg, positionInfo, positionTool, regression, tToL,
 } from '@/lib/btdraw';
 
 const SRC = 'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js';
@@ -149,7 +150,7 @@ export function BtChart(P: Props) {
         return;
       }
       if (T === 'eraser') {
-        stop(); const sh = shapeAt(q); if (sh && !S.current.locked) commit(S.current.drawings.filter((x) => x.id !== sh.d.id));
+        stop(); const sh = shapeAt(q); if (sh && !S.current.locked && !sh.d.locked) commit(S.current.drawings.filter((x) => x.id !== sh.d.id));
         return;
       }
       if (!isCursor(T)) {
@@ -167,7 +168,7 @@ export function BtChart(P: Props) {
       const sh = shapeAt(q);
       if (sh) {
         setSel(sh.d.id);
-        if (S.current.locked) return;
+        if (S.current.locked || sh.d.locked) return;
         stop(); const L = api.current!.chart.timeScale().coordinateToLogical(q.x), p = api.current!.series.coordinateToPrice(q.y);
         drag = { kind: 'shape', d: sh.d, h: sh.h, at: { L, p } }; return;
       }
@@ -185,7 +186,7 @@ export function BtChart(P: Props) {
         if (T === 'eraser') { cursor(shapeAt(q) ? 'erase' : 'erase0'); return; }
         if (!isCursor(T)) { cursor('cross'); return; }
         if (lineNear(q.y)) { cursor('ns'); return; }
-        const sh = shapeAt(q); cursor(sh ? (sh.h === 'body' ? (S.current.locked ? 'pointer' : 'move') : 'grab') : T); return;
+        const sh = shapeAt(q); cursor(sh ? (S.current.locked || sh.d.locked ? 'pointer' : sh.h === 'body' ? 'move' : 'grab') : T); return;
       }
       if (drag.kind === 'line') { const pl = api.current?.lines.get(drag.id), p = api.current?.series.coordinateToPrice(q.y); if (pl && p) pl.applyOptions({ price: +p.toFixed(S.current.digits) }); return; }
       if (drag.kind === 'place') {
@@ -269,8 +270,14 @@ export function BtChart(P: Props) {
   const shape = (d: Drawing) => {
     const s = scr(d), [a, b, c3] = s, c = d.color, on = d.id === sel, W = pn.w, H = pn.h;
     const dots = on ? handles(d, s).map((q, i) => <circle key={'h' + i} cx={q.x} cy={q.y} r={5} fill="#fff" stroke={c} strokeWidth={1.5} />) : null;
-    const g = (body: ReactNode, extra?: ReactNode) => <g key={d.id}>{body}{extra}{dots}</g>;
-    const line = (x1: number, y1: number, x2: number, y2: number, o: Record<string, any> = {}) => <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeWidth={2} {...o} />;
+    const fc = d.fill || c, sw = d.width || 2, da = DASH[d.style || 'solid'];
+    // Optional text on line drawings, placed above the middle of the line.
+    const tx = d.text && d.kind !== 'text' && d.kind !== 'long' && d.kind !== 'short' ? (() => {
+      const m = d.kind === 'hline' ? { x: W / 2, y: a.y } : d.kind === 'vline' ? { x: a.x, y: H / 2 } : b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a;
+      return <text x={m.x} y={m.y - 8} textAnchor="middle" fill={c} fontSize="13" fontWeight="600">{d.text}</text>; })() : null;
+    const bell = d.alert ? <text x={(a?.x ?? 0) + 4} y={(a?.y ?? 0) - 6} fontSize="12">🔔</text> : null;
+    const g = (body: ReactNode, extra?: ReactNode) => <g key={d.id}>{body}{extra}{tx}{bell}{dots}</g>;
+    const line = (x1: number, y1: number, x2: number, y2: number, o: Record<string, any> = {}) => <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeWidth={sw} strokeDasharray={da} {...o} />;
     const pr = (p1: number, p2: number) => `${p2 - p1 >= 0 ? '' : '−'}${fmt(Math.abs(p2 - p1))} (${(((p2 - p1) / p1) * 100).toFixed(2)}%) ${((p2 - p1) / P.pip).toFixed(1)} pips`;
     const tl = (t1: number, t2: number) => `${Math.round(tToL(bars, t2, sec) - tToL(bars, t1, sec))} bars, ${span(Math.abs(t2 - t1) / 60)}`;
     switch (d.kind) {
@@ -282,24 +289,24 @@ export function BtChart(P: Props) {
         return g(line(a.x, a.y, b.x, b.y), label(b.x + 10, b.y, [pr(d.pts[0].p, d.pts[1].p), tl(d.pts[0].t, d.pts[1].t), `Angle ${deg.toFixed(1)}°`], c, 'start', 'mid')); }
       case 'angle': { const deg = (Math.atan2(a.y - b.y, b.x - a.x) * 180) / Math.PI, r = 46, ex = a.x + r * Math.cos((deg * Math.PI) / 180), ey = a.y - r * Math.sin((deg * Math.PI) / 180);
         return g(<>{line(a.x, a.y, b.x, b.y)}{line(a.x, a.y, a.x + 70, a.y, { strokeWidth: 1, strokeDasharray: '4 3' })}<path d={`M${a.x + r},${a.y} A${r},${r} 0 0 ${deg > 0 ? 0 : 1} ${ex},${ey}`} fill="none" stroke={c} strokeWidth={1} /></>, <text x={a.x + r + 8} y={a.y + (deg > 0 ? -6 : 14)} fill={c} fontSize="12" fontWeight="600">{deg.toFixed(1)}°</text>); }
-      case 'hline': return g(<>{line(0, a.y, W, a.y, { strokeWidth: on ? 2 : 1.5 })}<text x={W - 6} y={a.y - 5} textAnchor="end" fill={c} fontSize="11" fontWeight="600">{fmt(d.pts[0].p)}</text></>);
-      case 'hray': return g(<>{line(a.x, a.y, W, a.y, { strokeWidth: 1.5 })}<text x={W - 6} y={a.y - 5} textAnchor="end" fill={c} fontSize="11" fontWeight="600">{fmt(d.pts[0].p)}</text></>);
-      case 'vline': return g(line(a.x, 0, a.x, H, { strokeWidth: on ? 2 : 1.5 }));
-      case 'xline': return g(<>{line(0, a.y, W, a.y, { strokeWidth: 1.5 })}{line(a.x, 0, a.x, H, { strokeWidth: 1.5 })}</>);
+      case 'hline': return g(<>{line(0, a.y, W, a.y, { strokeWidth: d.width || 1.5 })}<text x={W - 6} y={a.y - 5} textAnchor="end" fill={c} fontSize="11" fontWeight="600">{fmt(d.pts[0].p)}</text></>);
+      case 'hray': return g(<>{line(a.x, a.y, W, a.y)}<text x={W - 6} y={a.y - 5} textAnchor="end" fill={c} fontSize="11" fontWeight="600">{fmt(d.pts[0].p)}</text></>);
+      case 'vline': return g(line(a.x, 0, a.x, H, { strokeWidth: d.width || 1.5 }));
+      case 'xline': return g(<>{line(0, a.y, W, a.y)}{line(a.x, 0, a.x, H)}</>);
       case 'channel': {
         if (!c3) return g(line(a.x, a.y, b.x, b.y));
         const dy = channelOffset(a, b, c3);
-        return g(<><path d={`M${a.x},${a.y} L${b.x},${b.y} L${b.x},${b.y + dy} L${a.x},${a.y + dy} Z`} fill={c} fillOpacity={0.12} />{line(a.x, a.y, b.x, b.y)}{line(a.x, a.y + dy, b.x, b.y + dy)}{line(a.x, a.y + dy / 2, b.x, b.y + dy / 2, { strokeWidth: 1, strokeDasharray: '5 4' })}</>);
+        return g(<><path d={`M${a.x},${a.y} L${b.x},${b.y} L${b.x},${b.y + dy} L${a.x},${a.y + dy} Z`} fill={fc} fillOpacity={0.14} />{line(a.x, a.y, b.x, b.y)}{line(a.x, a.y + dy, b.x, b.y + dy)}{line(a.x, a.y + dy / 2, b.x, b.y + dy / 2, { strokeWidth: 1, strokeDasharray: '5 4' })}</>);
       }
       case 'regr': {
         const r = regression(bars, tToL(bars, d.pts[0].t, sec), tToL(bars, d.pts[1].t, sec)); if (!r) return g(line(a.x, a.y, b.x, b.y, { strokeDasharray: '4 4' }));
         const ts = api.current!.chart.timeScale(), x1 = ts.logicalToCoordinate(r.i1), x2 = ts.logicalToCoordinate(r.i2), k = 2 * r.sd;
         const y = (p: number) => Y(p);
-        return g(<><path d={`M${x1},${y(r.start + k)} L${x2},${y(r.end + k)} L${x2},${y(r.end - k)} L${x1},${y(r.start - k)} Z`} fill={c} fillOpacity={0.1} />
+        return g(<><path d={`M${x1},${y(r.start + k)} L${x2},${y(r.end + k)} L${x2},${y(r.end - k)} L${x1},${y(r.start - k)} Z`} fill={fc} fillOpacity={0.12} />
           {line(x1, y(r.start), x2, y(r.end))}{line(x1, y(r.start + k), x2, y(r.end + k), { strokeWidth: 1.2 })}{line(x1, y(r.start - k), x2, y(r.end - k), { strokeWidth: 1.2 })}</>);
       }
-      case 'rect': return g(<rect x={Math.min(a.x, b.x)} y={Math.min(a.y, b.y)} width={Math.abs(b.x - a.x)} height={Math.abs(b.y - a.y)} fill={c} fillOpacity={0.14} stroke={c} strokeWidth={1.5} />);
-      case 'ellipse': return g(<ellipse cx={(a.x + b.x) / 2} cy={(a.y + b.y) / 2} rx={Math.abs(b.x - a.x) / 2} ry={Math.abs(b.y - a.y) / 2} fill={c} fillOpacity={0.14} stroke={c} strokeWidth={1.5} />);
+      case 'rect': return g(<rect x={Math.min(a.x, b.x)} y={Math.min(a.y, b.y)} width={Math.abs(b.x - a.x)} height={Math.abs(b.y - a.y)} fill={fc} fillOpacity={0.16} stroke={c} strokeWidth={sw} strokeDasharray={da} />);
+      case 'ellipse': return g(<ellipse cx={(a.x + b.x) / 2} cy={(a.y + b.y) / 2} rx={Math.abs(b.x - a.x) / 2} ry={Math.abs(b.y - a.y) / 2} fill={fc} fillOpacity={0.16} stroke={c} strokeWidth={sw} strokeDasharray={da} />);
       case 'fib': {
         const x1 = Math.min(a.x, b.x), x2 = Math.max(a.x, b.x), [p1, p2] = [d.pts[0].p, d.pts[1].p];
         return g(<>{line(a.x, a.y, b.x, b.y, { strokeWidth: 1, strokeDasharray: '4 4' })}
@@ -323,7 +330,7 @@ export function BtChart(P: Props) {
         const vArrow = <><line x1={mx} y1={a.y} x2={mx} y2={b.y} stroke={c} strokeWidth={1.5} /><path d={`M${mx - 5},${b.y + (up ? 7 : -7)} L${mx},${b.y} L${mx + 5},${b.y + (up ? 7 : -7)}`} fill="none" stroke={c} strokeWidth={1.5} /></>;
         const hArrow = <><line x1={a.x} y1={my} x2={b.x} y2={my} stroke={c} strokeWidth={1.5} /><path d={`M${b.x + (right ? -7 : 7)},${my - 5} L${b.x},${my} L${b.x + (right ? -7 : 7)},${my + 5}`} fill="none" stroke={c} strokeWidth={1.5} /></>;
         const lines: string[] = d.kind === 'prange' ? [pr(d.pts[0].p, d.pts[1].p)] : d.kind === 'drange' ? [tl(d.pts[0].t, d.pts[1].t)] : [pr(d.pts[0].p, d.pts[1].p), tl(d.pts[0].t, d.pts[1].t)];
-        return g(<><rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} fill={c} fillOpacity={0.12} />
+        return g(<><rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} fill={fc} fillOpacity={0.14} />
           {d.kind !== 'drange' && <>{line(x1, a.y, x2, a.y, { strokeWidth: 1 })}{line(x1, b.y, x2, b.y, { strokeWidth: 1 })}{vArrow}</>}
           {d.kind !== 'prange' && <>{line(a.x, y1, a.x, y2, { strokeWidth: 1 })}{line(b.x, y1, b.x, y2, { strokeWidth: 1 })}{hArrow}</>}</>,
           label(mx, up || d.kind === 'drange' ? y1 - 6 : y2 + 6, lines, c, 'middle', up || d.kind === 'drange' ? 'bottom' : 'top'));
@@ -374,7 +381,7 @@ export function BtChart(P: Props) {
 
   // Floating toolbar for the selected drawing.
   // Floating toolbar sits at the top centre of the chart, so it never covers the drawing or its labels.
-  const tb = selD && !draft && !edit ? { right: (wrap.current?.clientWidth || pn.w) - pn.w + 10, top: 8 } : null;
+  const tb = !!(selD && !draft && !edit);
 
   void view;
   return (<div className="btcw" ref={wrap}>
@@ -389,13 +396,12 @@ export function BtChart(P: Props) {
       {inds.length > 0 && <div className="btlginds">{INDICATORS.filter((x) => inds.includes(x.id)).map((x) => <span key={x.id} style={{ color: x.color }}>{x.name}</span>)}</div>}
       {P.children}
     </div>
-    {tb && selD && <div className="btdtb" style={tb}>
-      {COLORS.map((c) => <button key={c} title="Colour" aria-label="Colour" className={'sw' + (selD.color === c ? ' on' : '')} style={{ background: c }} onClick={() => P.onDrawings(P.drawings.map((d) => (d.id === selD.id ? { ...d, color: c } : d)))} />)}
-      {selD.kind === 'text' && <button title="Edit text" onClick={() => setEdit(selD.id)}>Aa</button>}
-      {(selD.kind === 'long' || selD.kind === 'short') && <><label className="btlots" title="Quantity in lots">Qty<input key={selD.id} type="number" step="0.01" min="0.01" defaultValue={selD.lots || P.posLots} onBlur={(e) => { const v = Math.round(+e.target.value * 100) / 100; if (v > 0 && v !== selD.lots) P.onDrawings(P.drawings.map((d) => (d.id === selD.id ? { ...d, lots: v } : d))); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></label>
-        <button className="pri" title="Place this trade" onClick={() => P.onTradeTool(selD)}>Place order</button></>}
-      <button title="Delete (Del)" aria-label="Delete drawing" onClick={() => { P.onDrawings(P.drawings.filter((d) => d.id !== selD.id)); setSel(null); }}>🗑</button>
-    </div>}
+    {tb && selD && <DrawToolbar d={selD} box={{ w: wrap.current?.clientWidth || pn.w, h: pn.h }} digits={digits} posLots={P.posLots}
+      update={(patch) => P.onDrawings(P.drawings.map((d) => (d.id === selD.id ? { ...d, ...patch } : d)))}
+      remove={() => { P.onDrawings(P.drawings.filter((d) => d.id !== selD.id)); setSel(null); }}
+      clone={() => { const n = { ...selD, id: rid(), pts: selD.pts.map((q) => ({ t: q.t + 5 * sec, p: q.p })), locked: undefined, alert: undefined }; P.onDrawings([...P.drawings, n]); setSel(n.id); }}
+      order={(w) => { const o = P.drawings.filter((d) => d.id !== selD.id), me = P.drawings.find((d) => d.id === selD.id)!; P.onDrawings(w === 'front' ? [...o, me] : [me, ...o]); }}
+      trade={() => P.onTradeTool(selD)} editText={() => setEdit(selD.id)} />}
     {edit && (() => { const d = P.drawings.find((x) => x.id === edit); if (!d) return null; const s = scr(d)[0];
       return <input className="btdtext" autoFocus defaultValue={d.text || ''} placeholder="Type, then Enter" style={{ left: s.x - 4, top: s.y - 22, color: d.color }}
         onBlur={(e) => { const v = e.target.value.trim(); S.current.onDrawings(v ? S.current.drawings.map((x) => (x.id === edit ? { ...x, text: v.slice(0, 200) } : x)) : S.current.drawings.filter((x) => x.id !== edit)); setEdit(null); }}
