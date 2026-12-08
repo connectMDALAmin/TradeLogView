@@ -16,7 +16,7 @@ import {
 import { DataMeta, dataKey, listData, loadAccounts, loadData, readCandleFiles, removeAccount, sampleBars, saveAccount, saveData } from '@/lib/btdata';
 import { CURSORS, Cursor, DEFAULT_COLOR, Drawing, INDICATORS, Tool, TOOL_NAMES, linePrice } from '@/lib/btdraw';
 
-const SPEEDS = [1, 3, 10, 30];
+const SPEEDS = [0.5, 1, 2, 3, 5, 10];
 const fmtT = (t: number) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
 const usd = (v: number) => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sgn = (v: number) => (v >= 0 ? '+' : '−') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -77,6 +77,9 @@ const P: Record<string, ReactNode> = {
   home: <><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" /></>,
   chev: <><path d="M6 9l6 6 6-6" /></>,
   play: <><path d="M7 4l13 8-13 8z" fill="currentColor" /></>,
+  selbar: <><path d="M5 4v16" /><path d="M9 12h11M14 8l-5 4 5 4" /></>,
+  toend: <><path d="M5 4l9 8-9 8zM13 4l7 8-7 8" /><path d="M21 4v16" /></>,
+  close: <><path d="M6 6l12 12M18 6L6 18" /></>,
   pause: <><path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor" /></>,
   next: <><path d="M5 4l10 8-10 8zM17 4h2v16h-2z" fill="currentColor" /></>,
 };
@@ -113,7 +116,7 @@ export default function BacktestPage() {
   const { user, demo, profile, config } = useApp(); const toast = useToast(); const profileMenu = useContext(ProfileSlot);
   const [accts, setAccts] = useState<BtAccount[] | null>(null), [aid, setAid] = useState('');
   const [base, setBase] = useState<Bar[] | null>(null), [missing, setMissing] = useState(false);
-  const [tf, setTf] = useState(5), [play, setPlay] = useState(false), [speed, setSpeed] = useState(1);
+  const [tf, setTf] = useState(5), [play, setPlay] = useState(false), [speed, setSpeed] = useState(1), [stepTf, setStepTf] = useState(0), [selecting, setSelecting] = useState(false);
   const [rev, setRev] = useState(0), [jump, setJump] = useState(0), [creating, setCreating] = useState(false);
   const [panel, setPanel] = useState<'' | 'pos' | 'ord' | 'hist' | 'stats'>(''), [side, setSide] = useState(true), [modal, setModal] = useState<'' | 'settings' | 'keys' | 'rename' | 'chart' | 'tree'>('');
   const [menu, setMenu] = useState(''), [mpos, setMpos] = useState<CSSProperties>({}); const closeMenu = useCallback(() => setMenu(''), []); useOutside(!!menu, closeMenu);
@@ -121,7 +124,7 @@ export default function BacktestPage() {
   const toggle = (id: string, e: RMouse, where: 'below' | 'belowRight' | 'side' = 'below') => {
     if (menu === id) { setMenu(''); return; }
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    setMpos(where === 'side' ? { left: r.right + 6, top: Math.min(r.top, window.innerHeight - 280) } : where === 'belowRight' ? { right: Math.max(8, window.innerWidth - r.right), top: r.bottom + 6 } : { left: Math.min(r.left, window.innerWidth - 260), top: r.bottom + 6 });
+    setMpos((where as string) === 'above' ? { left: Math.min(r.left, window.innerWidth - 280), bottom: window.innerHeight - r.top + 6 } : where === 'side' ? { left: r.right + 6, top: Math.min(r.top, window.innerHeight - 280) } : where === 'belowRight' ? { right: Math.max(8, window.innerWidth - r.right), top: r.bottom + 6 } : { left: Math.min(r.left, window.innerWidth - 260), top: r.bottom + 6 });
     setMenu(id);
   };
   // Drawing state
@@ -176,6 +179,12 @@ export default function BacktestPage() {
     const from = idxAt(base, tfAll[k].t - 1) + 1, part = resample(base.slice(from, ci + 1), tf)[0];
     return [...tfAll.slice(0, k), part];
   }, [base, tfAll, ci, tf, bTf, a?.id]); // eslint-disable-line
+  // While selecting the start bar, the future is shown faded (as in TradingView).
+  const shown = useMemo(() => {
+    if (!selecting || !base || !a) return { bars: visible, fade: -1 };
+    const k = Math.max(0, idxAt(tfAll, base[ci].t));
+    return { bars: tfAll.slice(0, Math.min(tfAll.length, k + 3000)), fade: k + 1 };
+  }, [selecting, visible, tfAll, ci, base, a?.id]); // eslint-disable-line
 
   // Replay.
   const step = useCallback((n = 1) => {
@@ -193,19 +202,25 @@ export default function BacktestPage() {
     [...new Set(ev)].forEach((e) => toast(e));
     commit(a);
   }, [a, base, commit, toast]);
-  const nextCandle = () => {
-    if (!a || !base) return; setPlay(false);
-    const s = tf * 60, b0 = Math.floor(base[ci].t / s); let n = 0;
-    while (ci + n + 1 < base.length && Math.floor(base[ci + n + 1].t / s) === b0) n++;
+  // Replay update interval (like TradingView): each step reveals one bar of this size; 0 = the chart timeframe.
+  const upd = stepTf || tf;
+  const stepBucket = useCallback(() => {
+    if (!a || !base) return; const i0 = idxAt(base, a.cursor);
+    const s = upd * 60, b0 = Math.floor(base[i0].t / s); let n = 0;
+    while (i0 + n + 1 < base.length && Math.floor(base[i0 + n + 1].t / s) === b0) n++;
     step(n + 1);
+  }, [a, base, upd, step]);
+  const nextCandle = () => { setPlay(false); stepBucket(); };
+  useEffect(() => { if (!play) return; const h = setInterval(stepBucket, Math.round(1000 / speed)); return () => clearInterval(h); }, [play, speed, stepBucket]);
+  // Select bar: pick where the replay starts (earlier or later). Trades already closed stay in the history.
+  const startAt = (t: number, label = '') => {
+    if (!a || !base) return;
+    if (a.positions.length || a.orders.length) { toast('Close open trades and orders before moving the replay.'); return; }
+    const i = Math.max(0, Math.min(base.length - 1, idxAt(base, t)));
+    a.cursor = base[i].t; setPlay(false); setSelecting(false); setJump((j) => j + 1); commit(a);
+    toast(`${label || 'Replay starts at'} ${fmtTime(base[i].t, cfg)}`);
   };
-  useEffect(() => { if (!play) return; const h = setInterval(() => step(Math.max(1, Math.round((speed * tf) / bTf / 3))), 350); return () => clearInterval(h); }, [play, speed, step, tf, bTf]);
-  const jumpTo = (v: string) => {
-    const t = Date.parse(v + 'Z') / 1000; if (!Number.isFinite(t) || !a || !base) return;
-    if (a.positions.length || a.orders.length) { toast('Close open trades and orders before jumping.'); return; }
-    if (t < a.cursor) { toast('You can only jump forward, so the past stays unseen.'); return; }
-    a.cursor = base[Math.max(0, idxAt(base, t))].t; setJump((j) => j + 1); commit(a);
-  };
+  useEffect(() => { if (!selecting) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelecting(false); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [selecting]);
 
   // Ticket.
   const [kind, setKind] = useState<'market' | 'limit' | 'stop'>('market'), [sizing, setSizing] = useState<'lots' | 'risk'>('lots');
@@ -298,6 +313,7 @@ export default function BacktestPage() {
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
       if (e.altKey && !e.shiftKey && HOTKEYS[e.key.toLowerCase()]) { e.preventDefault(); setTool(HOTKEYS[e.key.toLowerCase()]); return; }
       if (mod || e.altKey || !a || !base) return;
+      if (selecting) return;
       if (e.code === 'Space') { e.preventDefault(); setPlay((p) => !p); } else if (e.key === 'ArrowRight' && e.shiftKey) { e.preventDefault(); nextCandle(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); nextCandle(); }
       else if (e.key === 'b' || e.key === 'B') trade('buy'); else if (e.key === 's' || e.key === 'S') trade('sell');
@@ -340,11 +356,7 @@ export default function BacktestPage() {
       </div>
       <span className="btdiv" />
       <div className="btwrap">
-        <button className="btib btpopbtn wide" title="Replay: jump to a date" disabled={!ready} onClick={(e) => toggle('jump', e)}><I k="replay" /><span>Replay</span></button>
-        {menu === 'jump' && a && base && <div className="btpop" style={{ ...mpos, padding: 12, width: 250 }}>
-          <label className="f">Jump forward to<input type="datetime-local" defaultValue={new Date(a.cursor * 1000).toISOString().slice(0, 16)} min={new Date(a.cursor * 1000).toISOString().slice(0, 16)} max={new Date(base[base.length - 1].t * 1000).toISOString().slice(0, 16)} onChange={(e) => jumpTo(e.target.value)} /></label>
-          <p className="mute small" style={{ margin: '8px 0 0' }}>Data: {fmtT(base[0].t)} → {fmtT(base[base.length - 1].t)} UTC</p>
-        </div>}
+        <button className={'btib wide btreplay' + (selecting ? ' on' : '')} title="Replay: choose the bar to start from" disabled={!ready} onClick={() => { setPlay(false); setSelecting(!selecting); }}><I k="replay" /><span>Replay</span></button>
       </div>
       <button className="btib" title="Undo (Ctrl+Z)" onClick={undo} disabled={!hist.current.past.length}><I k="undo" /></button>
       <button className="btib" title="Redo (Ctrl+Y)" onClick={redo} disabled={!hist.current.future.length}><I k="redo" /></button>
@@ -395,7 +407,7 @@ export default function BacktestPage() {
             : !a ? <Empty onNew={() => setCreating(true)} />
             : missing ? <Missing a={a} onLoaded={(b) => { setBase(b); setMissing(false); }} />
             : !base ? <div className="btcmsg">Loading candles…</div>
-            : <BtChart bars={visible} reset={`${a.id}|${tf}|${jump}`} sec={tf * 60} lines={lines} markers={markers} digits={a.spec.digits} pip={pip} title={`${a.spec.symbol} · ${tfName} · Backtest`}
+            : <BtChart bars={shown.bars} fade={shown.fade} selecting={selecting} onSelectBar={(t) => startAt(t + tf * 60 - 1)} reset={`${a.id}|${tf}|${jump}`} keepView={selecting ? 'sel' : 'run'} sec={tf * 60} lines={lines} markers={markers} digits={a.spec.digits} pip={pip} title={`${a.spec.symbol} · ${tfName} · Backtest`}
                 ctype={ctype} inds={inds} tool={tool} cursorTool={cursorTool} setTool={setTool} contract={a.spec.contract} posLots={posLots} magnet={magnet} locked={locked} hidden={hidden} drawings={drawings} onDrawings={(d) => setDrawings(d)} onDrag={onDrag} onTradeTool={tradeTool} apiRef={chartApi} cfg={cfg} symbol={a.spec.symbol} wm={`${a.spec.symbol}, ${tfName} · Replay`} bid={bid} ask={bid + a.spread} onContext={onContext}>
                 <div className="btquick">
                   <button className="s" onClick={() => trade('sell')}><b>{bid.toFixed(a.spec.digits)}</b><span>SELL</span></button>
@@ -451,9 +463,22 @@ export default function BacktestPage() {
     {/* ===== Bottom bar: replay + panels ===== */}
     <footer className="btbb">
       <div className="btplay">
-        <button title="Play / pause (Space)" disabled={!ready} onClick={() => setPlay(!play)}><I k={play ? 'pause' : 'play'} s={16} /></button>
-        <button title="Next candle (→)" disabled={!ready} onClick={nextCandle}><I k="next" s={16} /></button>
-        <select value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Replay speed">{SPEEDS.map((s) => <option key={s} value={s}>{s}×</option>)}</select>
+        <div className="btwrap">
+          <button className={'btselbar btpopbtn' + (selecting ? ' on' : '')} disabled={!ready} title="Choose where the replay starts" onClick={(e) => { if (selecting) { setSelecting(false); return; } toggle('sel', e, 'above' as any); }}><I k="selbar" s={16} /><span>{selecting ? 'Click a bar…' : 'Select bar'}</span><I k="chev" s={12} /></button>
+          {menu === 'sel' && a && base && <div className="btpop" style={mpos} role="menu">
+            <button onClick={() => { setMenu(''); setPlay(false); setSelecting(true); }}><I k="selbar" s={16} />Select bar<kbd>Click on the chart</kbd></button>
+            <div className="btpsel"><span>Select date</span><input type="datetime-local" min={new Date(base[0].t * 1000).toISOString().slice(0, 16)} max={new Date(base[base.length - 1].t * 1000).toISOString().slice(0, 16)} defaultValue={new Date(a.cursor * 1000).toISOString().slice(0, 16)} onChange={(e) => { const t = Date.parse(e.target.value + 'Z') / 1000; if (Number.isFinite(t)) { setMenu(''); startAt(t); } }} /></div>
+            <button onClick={() => { setMenu(''); startAt(base[Math.min(base.length - 1, 300)].t, 'Replay starts at the first date:'); }}>First available date</button>
+            <button onClick={() => { setMenu(''); const lo = Math.min(300, base.length - 1), hi = Math.max(lo, base.length - 500); startAt(base[lo + Math.floor(Math.random() * (hi - lo + 1))].t, 'Random bar:'); }}>Random bar</button>
+          </div>}
+        </div>
+        <button title="Play / pause (Space)" disabled={!ready || selecting} onClick={() => setPlay(!play)}><I k={play ? 'pause' : 'play'} s={16} /></button>
+        <button title="Forward one step (→)" disabled={!ready || selecting} onClick={nextCandle}><I k="next" s={16} /></button>
+        <select value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Replay speed" title="Replay speed: steps per second">{SPEEDS.map((s) => <option key={s} value={s}>{s}x</option>)}</select>
+        <select value={stepTf} onChange={(e) => setStepTf(+e.target.value)} aria-label="Update interval" title="Update interval: how much each step reveals">
+          <option value={0}>{TFS.find(([, m]) => m === tf)?.[0] || tf + 'm'} (chart)</option>{TFS.filter(([, m]) => m >= bTf && m !== tf).map(([l, m]) => <option key={l} value={m}>{l}</option>)}</select>
+        <button title="Jump to the end of your data" disabled={!ready || selecting} onClick={() => { if (a && base && confirm('Jump to the last bar of your data? Everything until then is revealed.')) startAt(base[base.length - 1].t, 'Jumped to'); }}><I k="toend" s={16} /></button>
+        {selecting && <button title="Cancel (Esc)" onClick={() => setSelecting(false)}><I k="close" s={16} /></button>}
       </div>
       <span className="btdiv" />
       <div className="btptabs">{([['pos', `Positions${a?.positions.length ? ' ' + a.positions.length : ''}`], ['ord', `Orders${a?.orders.length ? ' ' + a.orders.length : ''}`], ['hist', 'History'], ['stats', 'Stats']] as const).map(([k, l]) => <button key={k} className={panel === k ? 'on' : ''} disabled={!ready} onClick={() => setPanel(panel === k ? '' : k)}>{l}</button>)}</div>

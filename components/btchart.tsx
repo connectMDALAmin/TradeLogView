@@ -32,6 +32,7 @@ type Props = {
   tool: Tool; cursorTool: Cursor; setTool: (t: Tool) => void; contract: number; posLots: number; magnet: boolean; locked: boolean; hidden: boolean;
   drawings: Drawing[]; onDrawings: (d: Drawing[]) => void; onDrag: (id: string, price: number) => void; onTradeTool: (d: Drawing) => void;
   apiRef: MutableRefObject<ChartApi | null>; children?: ReactNode;
+  fade?: number; selecting?: boolean; onSelectBar?: (t: number) => void; keepView?: string;
   cfg: ChartCfg; symbol: string; wm: string; bid: number; ask: number; onContext: (a: CtxAction, price: number) => void;
 };
 
@@ -40,7 +41,8 @@ export function BtChart(P: Props) {
   const wrap = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const api = useRef<{ chart: any; series: any; lines: Map<string, any>; ind: Map<string, { s: any; n: number }> } | null>(null);
   const [err, setErr] = useState(''), [tick, setTick] = useState(0), [view, setView] = useState(0);
-  const last = useRef({ reset: '', n: 0, pc: false });
+  const last = useRef({ reset: '', n: 0, pc: false, fade: -1, kv: '' });
+  const [selX, setSelX] = useState<number | null>(null);
   const cssRef = useRef<(v: string) => string>(() => '#888'), applyRef = useRef<() => void>(() => {});
   const [ctx, setCtx] = useState<{ x: number; y: number; p: number; t: number } | null>(null), mouse = useRef<{ p: number; t: number } | null>(null);
   const [legend, setLegend] = useState<Bar | null>(null);
@@ -65,7 +67,7 @@ export function BtChart(P: Props) {
         : ctype === 'line' ? chart.addLineSeries({ color: '#2962ff', lineWidth: 2, priceFormat: pf })
         : ctype === 'area' ? chart.addAreaSeries({ lineColor: '#2962ff', topColor: 'rgba(41,98,255,.28)', bottomColor: 'rgba(41,98,255,0)', lineWidth: 2, priceFormat: pf })
         : chart.addCandlestickSeries({ upColor: ctype === 'hollow' ? 'rgba(0,0,0,0)' : UP, downColor: DOWN, borderVisible: ctype === 'hollow', borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, priceFormat: pf });
-      api.current = { chart, series, lines: new Map(), ind: new Map() }; last.current = { reset: '', n: 0, pc: false }; setErr('');
+      api.current = { chart, series, lines: new Map(), ind: new Map() }; last.current = { reset: '', n: 0, pc: false, fade: -1, kv: '' }; setErr('');
       const bump = () => setView((v) => v + 1);
       chart.timeScale().subscribeVisibleLogicalRangeChange(bump);
       chart.subscribeCrosshairMove((p: any) => { if (!p?.time) { setLegend(null); return; } const b = S.current.bars, i = Math.round(tToL(b, p.time, S.current.sec)); setLegend(b[i] || null); });
@@ -99,19 +101,27 @@ export function BtChart(P: Props) {
     setView((v) => v + 1);
   };
   useEffect(() => { applyRef.current(); }, [cfg, tick, P.wm]); // eslint-disable-line
+  const fade = P.fade ?? -1, fc = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c + '4d' : c);
   const toData = (b: Bar, i = -1, arr: Bar[] = bars) => {
-    if (ctype === 'line' || ctype === 'area') return { time: b.t, value: b.c };
+    const faded = fade >= 0 && i >= fade;
+    if (ctype === 'line' || ctype === 'area') return faded ? { time: b.t, value: b.c, color: 'rgba(41,98,255,0.3)' } : { time: b.t, value: b.c };
     const o: any = { time: b.t, open: b.o, high: b.h, low: b.l, close: b.c };
+    if (faded) { const up = b.c >= b.o; o.color = fc(up ? cfg.up : cfg.down); o.borderColor = fc(up ? cfg.borderUp : cfg.borderDown); o.wickColor = fc(up ? cfg.wickUp : cfg.wickDown); return o; }
     if (cfg.prevClose && i > 0) { const up = b.c >= arr[i - 1].c, col = up ? cfg.up : cfg.down; if (ctype === 'bars') o.color = col; else { o.color = ctype === 'hollow' && up ? 'rgba(0,0,0,0)' : col; o.borderColor = up ? cfg.borderUp : cfg.borderDown; o.wickColor = up ? cfg.wickUp : cfg.wickDown; } }
     return o;
   };
   useEffect(() => {
     const a = api.current; if (!a || !bars.length) return;
-    const same = last.current.reset === reset && last.current.pc === cfg.prevClose;
-    if (!same) { a.series.setData(bars.map((b, i) => toData(b, i))); a.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 130), to: bars.length + 12 }); }
+    const same = last.current.reset === reset && last.current.pc === cfg.prevClose && last.current.fade === fade && last.current.kv === (P.keepView || '');
+    if (!same) {
+      // Same account/timeframe/position (only the select mode or colours changed): keep the view where it is.
+      const keep = last.current.reset === reset ? a.chart.timeScale().getVisibleLogicalRange() : null;
+      a.series.setData(bars.map((b, i) => toData(b, i)));
+      if (keep) a.chart.timeScale().setVisibleLogicalRange(keep); else a.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 130), to: bars.length + 12 });
+    }
     else if (bars.length >= last.current.n - 1) { for (let i = Math.max(0, last.current.n - 1); i < bars.length; i++) a.series.update(toData(bars[i], i)); }
     else a.series.setData(bars.map((b, i) => toData(b, i)));
-    last.current = { reset, n: bars.length, pc: cfg.prevClose };
+    last.current = { reset, n: bars.length, pc: cfg.prevClose, fade, kv: P.keepView || '' };
     // Moving averages.
     const want = new Set(inds);
     a.ind.forEach((v, id) => { if (!want.has(id)) { a.chart.removeSeries(v.s); a.ind.delete(id); } });
@@ -123,7 +133,7 @@ export function BtChart(P: Props) {
       e.n = d.length;
     }
     setView((v) => v + 1);
-  }, [bars, reset, tick, inds.join(), cfg.prevClose]); // eslint-disable-line
+  }, [bars, reset, tick, inds.join(), cfg.prevClose, fade, P.keepView]); // eslint-disable-line
 
   useEffect(() => {
     const a = api.current; if (!a) return;
@@ -178,6 +188,11 @@ export function BtChart(P: Props) {
       const q = pos(e); if (!inPane(q)) return;
       const T = S.current.tool, s = st.current;
       const stop = () => { handled = true; e.stopPropagation(); e.preventDefault(); lock(true); };
+      if (S.current.selecting) {
+        stop(); const L = api.current?.chart.timeScale().coordinateToLogical(q.x); const b = S.current.bars;
+        if (L != null && b.length) { const i = Math.max(0, Math.min(b.length - 1, Math.round(L))); S.current.onSelectBar?.(b[i].t); }
+        return;
+      }
       if (T === 'measure') {
         stop(); const p = toPt(q.x, q.y, false, true); if (!p) return;
         if (!s.measure || s.measure.done) { setMeasure({ a: p, b: p, done: false }); drag = { kind: 'place', down: q }; } else setMeasure({ ...s.measure, b: p, done: true });
@@ -212,6 +227,7 @@ export function BtChart(P: Props) {
     const move = (e: PointerEvent) => {
       const q = pos(e), s = st.current;
       if (e.buttons && !drag) requestAnimationFrame(() => setView((v) => v + 1));
+      if (S.current.selecting) { if (inPane(q)) { cursor('cut'); setSelX(q.x); } else { cursor(''); setSelX(null); } return; }
       if (!drag) {
         const T = S.current.tool;
         if (T === 'measure' && s.measure && !s.measure.done) { const p = toPt(q.x, q.y, false, true); if (p) setMeasure({ ...s.measure, b: p }); }
@@ -457,8 +473,13 @@ export function BtChart(P: Props) {
     {err && <div className="btchart-err">The chart could not load. Check your connection and reload.</div>}
     <svg ref={svg} className="btsvg" width={pn.w} height={Math.max(0, pn.h)} xmlns="http://www.w3.org/2000/svg" fontFamily="Inter, system-ui, sans-serif" style={{ width: pn.w, height: Math.max(0, pn.h), display: P.hidden && !draft ? 'none' : undefined }}>
       {sessions}{all.map(shape)}{ms?.box}
+      {P.selecting && selX !== null && (() => { const ts = api.current?.chart.timeScale(); const L = ts?.coordinateToLogical(selX); if (L == null) return null; const i = Math.max(0, Math.min(bars.length - 1, Math.round(L))); const x = (ts.logicalToCoordinate(i) ?? selX) + 3;
+        return <g><line x1={x} x2={x} y1={0} y2={pn.h} stroke="#2962ff" strokeWidth={1.5} /><text x={x - 8} y={pn.h / 2} fontSize="18" fill="currentColor">✂</text></g>; })()}
     </svg>
     {ms?.label}
+    {P.selecting && <div className="btselhint">Click a bar to start the replay there · Esc to cancel</div>}
+    {P.selecting && selX !== null && (() => { const L = api.current?.chart.timeScale().coordinateToLogical(selX); if (L == null) return null; const b = bars[Math.max(0, Math.min(bars.length - 1, Math.round(L)))]; if (!b) return null;
+      return <div className="btsellab" style={{ left: selX, top: pn.h + 2 }}>Replay: {fmtTime(b.t, cfg)}</div>; })()}
     <div className="btlegend">
       <div className="btlg1">{cfg.slTitle && <b>{P.title}</b>}{lg && (cfg.slValues || cfg.slChange) && <span className="btohlc">{cfg.slValues && <><i>O</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.o)}</span><i>H</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.h)}</span><i>L</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.l)}</span><i>C</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.c)}</span></>}{cfg.slChange && <span className={chg >= 0 ? 'pos' : 'neg'}>{chg >= 0 ? '+' : ''}{fmt(chg)} ({prev ? ((chg / prev.c) * 100).toFixed(2) : '0.00'}%)</span>}</span>}</div>
       {cfg.slInds && inds.length > 0 && <div className="btlginds">{INDICATORS.filter((x) => inds.includes(x.id)).map((x) => <span key={x.id} style={{ color: x.color }}>{x.name}</span>)}</div>}
