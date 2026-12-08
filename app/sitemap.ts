@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...LANDINGS.map((l) => page('/' + l.slug, 0.9)),
     page('/pricing', 0.9),
     page('/tools', 0.8),
+    page('/resources', 0.8),
     ...TOOLS.map((t) => page('/tools/' + t.slug, 0.8)),
     page('/compare', 0.8),
     ...COMPARES.map((c) => page('/compare/' + c.slug, 0.8)),

@@ -1396,3 +1396,10 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
   .ftcol ul{padding-bottom:16px}}
 @media (prefers-reduced-motion:reduce){.ftline{animation:none;stroke-dashoffset:0}}
 @media(max-width:600px){.ftrow .lplist{right:auto;left:0}}
+.resnav{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.resnav a{padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:14px;text-decoration:none;color:var(--ink)}
+.resnav a:hover{border-color:var(--brand2)}
+.reschk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.reschk>div{padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.reschk h3{margin:0 0 8px}.reschk ul{margin:0;padding-left:18px}
+@media(max-width:700px){.reschk{grid-template-columns:1fr}}

@@ -165,3 +165,70 @@ export function CompareIndex() {
     </div></section>
   </PublicShell>);
 }
+
+/* ---------- Trader's toolkit (/resources): every free tool, template, checklist and guide in one place ---------- */
+const RES_FAQ = [
+  { q: 'Is everything in the toolkit free?', a: 'Yes. The calculators, templates, checklists and guides are free and need no sign-up. The TradeLogView journal itself is also free on the Starter plan.' },
+  { q: 'Can I use the trading journal template in Notion?', a: 'Yes. Download the CSV template, then in Notion choose Import → CSV. Notion turns it into a database; set the date, number and select property types once and it works like a journal.' },
+  { q: 'Which template should I start with?', a: 'Use the Excel or Google Sheets template if you want formulas and a summary without setup. Use the Notion import if you already plan your trading in Notion. When you pass about 100 trades, import the same file into TradeLogView for charts and reports.' },
+];
+const PRE = ['Checked the economic calendar for high-impact news', 'Marked key levels on my charts', 'Wrote my bias and the setups I will trade', 'Set my max loss and max trades for the day', 'Only A+ setups from my playbook', 'Slept well and feel focused'];
+const POST = ['What went well?', 'What went wrong, and what did it cost?', 'Did I follow my rules and my plan?', 'Which trade would I take again, and which not?', 'One thing to improve tomorrow'];
+const RULES_STARTER = ['A stop loss on every trade, set before entry', 'Risk the same small percent on every trade (for example 0.5–1%)', 'A daily loss limit: when it is hit, stop for the day', 'A maximum number of trades per day', 'Stop after two losses in a row', 'Wait 15 minutes after any loss before the next trade'];
+
+export function ResourcesPage() {
+  const exportGuides = GUIDES.filter((g) => g.slug.startsWith('export-'));
+  const otherGuides = GUIDES.filter((g) => !g.slug.startsWith('export-'));
+  return (<PublicShell>
+    <script type="application/ld+json" dangerouslySetInnerHTML={ld([faqLd(RES_FAQ), crumbsLd([['Home', '/'], ["Trader's toolkit", '/resources']])])} />
+    <section className="band"><div className="wrap seo">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <span>Trader&apos;s toolkit</span></nav>
+      <span className="kick">Free resources</span>
+      <h1>Trader&apos;s toolkit: free calculators, templates and checklists</h1>
+      <p className="seolead">Everything you need to plan, record and review your trading, free and without sign-up: {TOOLS.length} calculators, a trading journal template for Excel, Google Sheets and Notion, daily checklists, a starter set of trading rules and step-by-step guides.</p>
+      <nav className="resnav" aria-label="On this page"><a href="#calculators">Calculators</a><a href="#templates">Templates</a><a href="#checklists">Checklists</a><a href="#rules">Trading rules</a><a href="#guides">Guides</a><a href="#export">Export your history</a></nav>
+
+      <h2 id="calculators">Free trading calculators</h2>
+      <p>Size every position from your risk, check margin and pip value, and see what a setup or a drawdown really means before you trade.</p>
+      <ToolLinks />
+
+      <h2 id="templates">Trading journal templates</h2>
+      <p>Start with a spreadsheet if you like. Each template has the same columns, so you can import it into TradeLogView later without retyping.</p>
+      <div className="seogrid">
+        <a className="seocard" href="/templates/trading-journal-template.xlsx"><b>Excel template (.xlsx)</b><span>Trades, Summary and Lists sheets with formulas: net P&amp;L, R multiple, win rate, profit factor and results by setup and mistake.</span><small>Download →</small></a>
+        <a className="seocard" href="/templates/trading-journal-template.xlsx"><b>Google Sheets</b><span>Upload the .xlsx to Google Drive and open it with Google Sheets. The formulas, dropdowns and summary keep working.</span><small>Download →</small></a>
+        <a className="seocard" href="/templates/trading-journal-template.csv" id="notion"><b>Notion template (CSV import)</b><span>Download the CSV, then in Notion choose Import → CSV. Notion creates a trading journal database from it.</span><small>Download CSV →</small></a>
+      </div>
+      <h3>Set up the Notion journal in 2 minutes</h3>
+      <ol>
+        <li>Download the CSV template above.</li>
+        <li>In Notion, open the page where you want the journal and choose <b>Import → CSV</b>.</li>
+        <li>Change the property types once: Open Time and Close Time to <b>Date</b>; Lots, prices, Commission, Swap and Profit to <b>Number</b>; Side and Setup to <b>Select</b>; Mistakes to <b>Multi-select</b>.</li>
+        <li>Delete the example rows and add a row after every trade. Group by Setup or filter by Mistakes to review your week.</li>
+      </ol>
+      <p>Prefer the full guide? See the <Link href="/trading-journal-template">free trading journal template</Link> page.</p>
+
+      <h2 id="checklists">Daily checklists</h2>
+      <div className="reschk">
+        <div><h3>Pre-market checklist</h3><ul>{PRE.map((x) => <li key={x}>{x}</li>)}</ul></div>
+        <div><h3>Post-session review</h3><ul>{POST.map((x) => <li key={x}>{x}</li>)}</ul></div>
+      </div>
+      <p>In TradeLogView the daily journal has both built in, next to the numbers the day produced.</p>
+
+      <h2 id="rules">A starter set of trading rules</h2>
+      <p>Most losses come from broken rules, not a bad strategy. Start with these, then adjust the numbers to your own history.</p>
+      <ul>{RULES_STARTER.map((x) => <li key={x}>{x}</li>)}</ul>
+      <p>TradeLogView&apos;s Progress tracker checks rules like these on every trade and shows what breaking them costs. Read <Link href="/guides/how-to-stop-revenge-trading">how to stop revenge trading</Link> for the reasoning behind the last three.</p>
+
+      <h2 id="guides">Guides</h2>
+      <div className="seogrid">{otherGuides.map((g) => <Link key={g.slug} href={'/guides/' + g.slug} className="seocard"><b>{g.h1}</b><span>{g.desc}</span><small>{g.minutes} min read →</small></Link>)}</div>
+
+      <h2 id="export">Export your trade history</h2>
+      <p>Step-by-step guides to get a CSV out of your platform, ready for a spreadsheet or for TradeLogView.</p>
+      <ul>{exportGuides.map((g) => <li key={g.slug}><Link href={'/guides/' + g.slug}>{g.h1}</Link></li>)}</ul>
+
+      <h2>Frequently asked questions</h2>
+      <div className="faq">{RES_FAQ.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+    </div></section>
+  </PublicShell>);
+}
