@@ -14,6 +14,7 @@ import {
   pendingOrder, resample, snapshot, stepBar,
 } from '@/lib/backtest';
 import { DataMeta, dataKey, listData, loadAccounts, loadData, readCandleFiles, removeAccount, sampleBars, saveAccount, saveData } from '@/lib/btdata';
+import { FREE_DATA } from '@/lib/freedata';
 import { CURSORS, Cursor, DEFAULT_COLOR, Drawing, INDICATORS, Tool, TOOL_NAMES, linePrice } from '@/lib/btdraw';
 
 const SPEEDS = [0.5, 1, 2, 3, 5, 10];
@@ -566,7 +567,7 @@ function NewBacktest({ onCreate }: { onCreate: (a: BtAccount) => void }) {
     {src === 'file' && <div className="btup"><input type="file" accept=".csv,.txt,.zip" multiple onChange={async (e) => { const fs = (Array.from(e.target.files || []) as File[]); if (!fs.length) return; let r; try { r = await readCandleFiles(fs); } catch { toast('Could not open that file.'); return; } if (r.bars.length < 50) { toast('Could not read candles. Use an MT5 export, a HistData.com file or a CSV with time, open, high, low, close.'); return; } use(r.bars, r.name); }} />
       <small className="mute">CSV, TXT or ZIP. You can pick several files at once (for example a few months), they are joined in date order.</small>
       <details className="small mute"><summary>How do I export candles from MT5?</summary><ol><li>In MT5, press Ctrl+U (View → Symbols) and open the <b>Bars</b> tab.</li><li>Pick the symbol, the timeframe (M1 or M5 is best) and the date range, then press <b>Request</b>.</li><li>Press <b>Export Bars</b> and save the CSV file.</li></ol></details>
-      <details className="small mute"><summary>Free 1-minute data (HistData.com)</summary><p style={{ margin: '6px 0 0' }}>On HistData.com choose <b>Generic ASCII → M1 (1 Minute Bar)</b>, your symbol and a month or year, and download the .zip. Upload the .zip files here as they are; times are converted to UTC.</p></details></div>}
+      <FreeData /></div>}
     {bars && spec && <>
       <p className="small" style={{ margin: 0 }}>✓ {bars.length.toLocaleString()} candles, {baseTf(bars)}-minute, {fmtT(bars[0].t)} → {fmtT(bars[bars.length - 1].t)}</p>
       <div className="btgrid">
@@ -584,6 +585,18 @@ function NewBacktest({ onCreate }: { onCreate: (a: BtAccount) => void }) {
       <button className="btn pri" onClick={create}>Open practice account</button>
     </>}
   </div>);
+}
+
+function FreeData() {
+  return (<details className="btfree" open>
+    <summary><b>Free data</b> <span className="mute">· download, then upload the .zip files here</span></summary>
+    {FREE_DATA.map((f) => <div key={f.symbol} className="btfreeset">
+      <div className="btfreeh"><b>{f.symbol}</b><span className="mute small">{f.tf} · from <a href={f.site} target="_blank" rel="noopener noreferrer">{f.source}</a></span></div>
+      <div className="btfreelinks">{f.links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow">{l.label}</a>)}</div>
+      <ol className="small mute"><li>Open a month or year above. It opens on {f.source}.</li><li>Click the <b>.zip</b> download link on that page.</li><li>Upload the .zip files here, several at once if you like. Times ({f.tz}) and the symbol are set for you.</li></ol>
+    </div>)}
+    <p className="small mute btfreenote">These links go to a third-party site that is not part of or affiliated with TradeLogView. The data comes as is, with no guarantee of accuracy; check the source’s terms and use it for your own testing. Files stay in your browser; we do not store them.</p>
+  </details>);
 }
 
 function Positions({ a, bid, t, onChange }: { a: BtAccount; bid: number; t: number; onChange: () => void }) {
