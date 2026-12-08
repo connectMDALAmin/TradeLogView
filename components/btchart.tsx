@@ -5,7 +5,7 @@
 import { MutableRefObject, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Bar } from '@/lib/backtest';
 import { DrawToolbar } from '@/components/btdtb';
-import { ChartCfg, fmtTime, tickLabel } from '@/components/btsettings';
+import { ChartCfg, fmtTime, lum, tickLabel } from '@/components/btsettings';
 import {
   CURSORS, Cursor, DASH, DEFAULT_COLOR, Drawing, FIB, FIB_COLORS, FIB_EXT, FIB_TIME, INDICATORS, NPTS, Pt, Tool, XY, channelOffset, handles, hit, lToT, moveAll, moveHandle, movingAvg, positionInfo, positionTool, regression, tToL,
 } from '@/lib/btdraw';
@@ -82,14 +82,17 @@ export function BtChart(P: Props) {
   const cfg = P.cfg;
   applyRef.current = () => {
     const a = api.current; if (!a) return; const css = cssRef.current;
-    const ls = { dash: 3, solid: 0, dot: 1 }[cfg.crossStyle], cross = { color: cfg.crossColor || css('--mute'), style: ls, width: 1 };
+    // With a custom background, automatic text/grid/cursor colours follow its lightness instead of the app theme.
+    const dark = cfg.bg ? lum(cfg.bg) < 0.35 : null;
+    const auto = { text: dark === null ? css('--mute') : dark ? '#b2b5be' : '#5d606b', grid: dark === null ? css('--line') : dark ? 'rgba(255,255,255,0.07)' : 'rgba(19,23,34,0.07)', cross: dark === null ? css('--mute') : dark ? '#9598a1' : '#787b86', border: dark === null ? css('--line') : dark ? 'rgba(255,255,255,0.12)' : 'rgba(19,23,34,0.12)' };
+    const ls = { dash: 3, solid: 0, dot: 1 }[cfg.crossStyle], cross = { color: cfg.crossColor || auto.cross, style: ls, width: 1 };
     const tz = (t: number, type: number) => tickLabel(t, type, cfg);
     a.chart.applyOptions({
-      layout: { background: { type: 'solid', color: cfg.bg || 'transparent' }, textColor: cfg.textColor || css('--mute'), fontSize: cfg.fontSize },
-      grid: { vertLines: { visible: cfg.vgrid, color: cfg.gridColor || css('--line') }, horzLines: { visible: cfg.hgrid, color: cfg.gridColor || css('--line') } },
+      layout: { background: { type: 'solid', color: cfg.bg || 'transparent' }, textColor: cfg.textColor || auto.text, fontSize: cfg.fontSize },
+      grid: { vertLines: { visible: cfg.vgrid, color: cfg.gridColor || auto.grid }, horzLines: { visible: cfg.hgrid, color: cfg.gridColor || auto.grid } },
       crosshair: { vertLine: cross, horzLine: cross },
-      rightPriceScale: { borderColor: css('--line'), scaleMargins: { top: cfg.mTop / 100, bottom: cfg.mBottom / 100 } },
-      timeScale: { borderColor: css('--line'), rightOffset: cfg.right, tickMarkFormatter: tz },
+      rightPriceScale: { borderColor: auto.border, scaleMargins: { top: cfg.mTop / 100, bottom: cfg.mBottom / 100 } },
+      timeScale: { borderColor: auto.border, rightOffset: cfg.right, tickMarkFormatter: tz },
       localization: { timeFormatter: (t: number) => fmtTime(t, cfg) },
       watermark: { visible: cfg.watermark, text: P.wm, color: cfg.wmColor || 'rgba(120,123,134,0.13)', fontSize: 52, horzAlign: 'center', vertAlign: 'center' },
     });
@@ -468,7 +471,8 @@ export function BtChart(P: Props) {
   const tb = !!(selD && !draft && !edit);
 
   void view;
-  return (<div className="btcw" ref={wrap}>
+  const bgDark = cfg.bg ? lum(cfg.bg) < 0.35 : null;
+  return (<div className={'btcw' + (bgDark === null ? '' : bgDark ? ' bgdark' : ' bglight')} ref={wrap} style={cfg.bg ? { background: cfg.bg } : undefined}>
     <div className="btchart" ref={box} />
     {err && <div className="btchart-err">The chart could not load. Check your connection and reload.</div>}
     <svg ref={svg} className="btsvg" width={pn.w} height={Math.max(0, pn.h)} xmlns="http://www.w3.org/2000/svg" fontFamily="Inter, system-ui, sans-serif" style={{ width: pn.w, height: Math.max(0, pn.h), display: P.hidden && !draft ? 'none' : undefined }}>

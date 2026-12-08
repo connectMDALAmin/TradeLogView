@@ -55,6 +55,34 @@ export function tickLabel(t: number, type: number, cfg: ChartCfg) {
   try { return new Intl.DateTimeFormat('en-GB', o).format(new Date(t * 1000)); } catch { return new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'UTC' }).format(new Date(t * 1000)); }
 }
 
+/** Relative luminance of a #rrggbb colour (0 dark … 1 light). */
+export function lum(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return 1;
+  const n = parseInt(m[1], 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+
+const PALETTE = [
+  '#ffffff', '#f0f3fa', '#d1d4dc', '#b2b5be', '#9598a1', '#787b86', '#5d606b', '#434651', '#2a2e39', '#131722', '#0b0e14', '#000000',
+  '#f23645', '#ff9800', '#ffeb3b', '#4caf50', '#089981', '#00bcd4', '#2962ff', '#673ab7', '#9c27b0', '#e91e63', '#1e293b', '#0f172a',
+  '#fccbcd', '#ffe0b2', '#fff9c4', '#c8e6c9', '#ace5dc', '#b2ebf2', '#bbd9fb', '#d1c4e9', '#e1bee7', '#f8bbd0', '#e4eee7', '#fdf6e3',
+];
+/** Colour picker with a palette and a hex field (the browser's own picker does not open in every browser). */
+function ColorPick({ value, auto, onChange }: { value: string; auto?: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false), [hex, setHex] = useState(value);
+  useEffect(() => { setHex(value); }, [value]);
+  const shown = value || auto || '#888888';
+  return (<span className="bts-col">
+    <button type="button" className="bts-sw" title={value || 'Automatic (follows the theme)'} style={{ background: shown }} onClick={() => setOpen(!open)}>{!value && auto !== undefined && <i>A</i>}</button>
+    {open && <div className="bts-pick" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="bts-pal">{PALETTE.map((c) => <button type="button" key={c} aria-label={c} className={c === value ? 'on' : ''} style={{ background: c }} onClick={() => { onChange(c); setOpen(false); }} />)}</div>
+      <div className="bts-hex"><span style={{ background: /^#[0-9a-f]{6}$/i.test(hex) ? hex : shown }} /><input value={hex} maxLength={7} placeholder="#rrggbb" onChange={(e) => { const v = e.target.value.trim(); setHex(v); if (/^#[0-9a-f]{6}$/i.test(v)) onChange(v.toLowerCase()); }} />
+        {auto !== undefined && <button type="button" className="linkbtn small" onClick={() => { onChange(''); setOpen(false); }}>Auto</button>}
+        <button type="button" className="linkbtn small" onClick={() => setOpen(false)}>Done</button></div>
+    </div>}
+  </span>);
+}
+
 const TZS = ['UTC', 'local', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Chicago', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Dhaka', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney'];
 const TABS: [string, string, ReactNode][] = [
   ['symbol', 'Symbol', <><path d="M8 3v18M16 3v18" /><rect x="5.5" y="7" width="5" height="8" /><rect x="13.5" y="9" width="5" height="7" /></>],
@@ -73,7 +101,7 @@ export function ChartSettings({ open, cfg, onClose, onSave }: { open: boolean; c
   if (!open) return null;
   const set = <K extends keyof ChartCfg>(k: K, v: ChartCfg[K]) => setC((x) => ({ ...x, [k]: v }));
   const chk = (k: keyof ChartCfg, label: string, extra?: ReactNode, hint?: string) => <div className="bts-row"><label className="bts-chk"><input type="checkbox" checked={!!c[k]} onChange={(e) => set(k, e.target.checked as any)} /><span>{label}</span></label>{extra}{hint && <small className="mute bts-hint">{hint}</small>}</div>;
-  const col = (k: keyof ChartCfg, auto?: string) => <span className="bts-col" title={c[k] ? String(c[k]) : 'Automatic (follows the theme)'}><input type="color" value={(c[k] as string) || auto || '#888888'} onChange={(e) => set(k, e.target.value as any)} />{auto !== undefined && c[k] && <button className="linkbtn small" onClick={() => set(k, '' as any)}>Auto</button>}</span>;
+  const col = (k: keyof ChartCfg, auto?: string) => <ColorPick value={c[k] as string} auto={auto} onChange={(v) => set(k, v as any)} />;
   const sel = (k: keyof ChartCfg, opts: [string | number, string][], num = false) => <select value={String(c[k])} onChange={(e) => set(k, (num ? +e.target.value : e.target.value) as any)}>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>;
   const field = (label: string, ctl: ReactNode) => <div className="bts-field"><span>{label}</span><div>{ctl}</div></div>;
   const num = (k: keyof ChartCfg, min: number, max: number, unit: string) => <span className="bts-num"><input type="number" min={min} max={max} value={c[k] as number} onChange={(e) => set(k, Math.max(min, Math.min(max, +e.target.value || 0)) as any)} />{unit}</span>;
