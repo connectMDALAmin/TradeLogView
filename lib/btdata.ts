@@ -3,7 +3,7 @@
 // Firestore (users/{uid}/backtest/{id}) so they follow the trader. Deleting is a soft delete (rules keep deletes admin-only).
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
-import { Bar, BtAccount, cleanAccount } from './backtest';
+import { Bar, BtAccount, cleanAccount, parseBars } from './backtest';
 
 const DB = 'tlv-backtest', STORE = 'data';
 function idb(): Promise<IDBDatabase> {
@@ -49,4 +49,37 @@ export function sampleBars(): Bar[] {
     p = c; t += 300;
   }
   return out;
+}
+
+/** Reads the text files inside a .zip (stored or deflated entries) using the browser's DecompressionStream. */
+export async function unzipTexts(buf: ArrayBuffer): Promise<{ name: string; text: string }[]> {
+  const v = new DataView(buf), u8 = new Uint8Array(buf), out: { name: string; text: string }[] = [];
+  let eocd = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('Not a zip file');
+  const n = v.getUint16(eocd + 10, true); let p = v.getUint32(eocd + 16, true);
+  for (let k = 0; k < n && v.getUint32(p, true) === 0x02014b50; k++) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), el = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl)); p += 46 + nl + el + cl;
+    if (!/\.(csv|txt)$/i.test(name) || name.endsWith('/')) continue;
+    const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), data = u8.subarray(start, start + size);
+    let bytes: Uint8Array;
+    if (method === 0) bytes = data;
+    else if (method === 8) bytes = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new (globalThis as any).DecompressionStream('deflate-raw'))).arrayBuffer());
+    else continue;
+    out.push({ name, text: new TextDecoder().decode(bytes) });
+  }
+  return out;
+}
+
+/** Candles from one or more uploaded files (.csv, .txt or .zip), merged in time order. */
+export async function readCandleFiles(files: File[]): Promise<{ bars: Bar[]; name: string }> {
+  const all: Bar[] = [];
+  for (const f of files) {
+    if (/\.zip$/i.test(f.name)) { for (const x of await unzipTexts(await f.arrayBuffer())) all.push(...parseBars(x.text)); }
+    else all.push(...parseBars(await f.text()));
+  }
+  all.sort((a, b) => a.t - b.t);
+  const bars = all.filter((b, i) => i === 0 || b.t > all[i - 1].t);
+  const base = files[0]?.name.replace(/\.(zip|csv|txt)$/i, '') || 'data';
+  return { bars, name: files.length > 1 ? `${base} +${files.length - 1} more` : base };
 }

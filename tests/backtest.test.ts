@@ -51,3 +51,12 @@ test('margin check and stop out', () => {
   const ev = stepBar(a, { t: 60, o: 3700, h: 3701, l: 3660, c: 3665 });
   assert.ok(ev.some((e) => e.startsWith('Stop out'))); assert.equal(a.positions.length, 0);
 });
+
+test('HistData ASCII lines and file-name symbols', () => {
+  const b = parseBars('20261102 180000;2745.120;2746.000;2744.500;2745.800;0\n20261102 180100;2745.800;2747.000;2745.100;2746.500;0');
+  assert.equal(b.length, 2);
+  assert.equal(new Date(b[0].t * 1000).toISOString(), '2026-11-02T23:00:00.000Z'); // EST (no DST) + 5h
+  assert.equal(guessSpec('HISTDATA_COM_ASCII_XAUUSD_M1_202611', 2745).symbol, 'XAUUSD');
+  assert.equal(guessSpec('DAT_ASCII_EURUSD_M1_2025', 1.08).symbol, 'EURUSD');
+  assert.equal(guessSpec('GBPJPY_M5', 190).symbol, 'GBPJPY');
+});

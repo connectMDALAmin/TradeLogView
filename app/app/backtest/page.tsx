@@ -10,10 +10,10 @@ import { ProfileSlot } from '@/components/slot';
 import { BtChart, BtLine, BtMarker, ChartApi, ChartType, CtxAction } from '@/components/btchart';
 import { ChartCfg, ChartSettings, DEFAULT_CFG, fmtTime, loadCfg, saveCfg } from '@/components/btsettings';
 import {
-  Bar, BtAccount, Side, Spec, TFS, baseTf, btStats, cash, checkStops, closeManual, guessSpec, idxAt, lotsForRisk, marketOrder, newAccount, parseBars,
+  Bar, BtAccount, Side, Spec, TFS, baseTf, btStats, cash, checkStops, closeManual, guessSpec, idxAt, lotsForRisk, marketOrder, newAccount,
   pendingOrder, resample, snapshot, stepBar,
 } from '@/lib/backtest';
-import { DataMeta, dataKey, listData, loadAccounts, loadData, removeAccount, sampleBars, saveAccount, saveData } from '@/lib/btdata';
+import { DataMeta, dataKey, listData, loadAccounts, loadData, readCandleFiles, removeAccount, sampleBars, saveAccount, saveData } from '@/lib/btdata';
 import { CURSORS, Cursor, DEFAULT_COLOR, Drawing, INDICATORS, Tool, TOOL_NAMES, linePrice } from '@/lib/btdraw';
 
 const SPEEDS = [1, 3, 10, 30];
@@ -506,11 +506,12 @@ function Missing({ a, onLoaded }: { a: BtAccount; onLoaded: (b: Bar[]) => void }
   const toast = useToast();
   return (<div className="card btempty"><h2>Upload {a.dataset.name} again to continue</h2>
     <p className="mute">Candle files stay in the browser where you uploaded them. This backtest uses {a.dataset.bars.toLocaleString()} candles of {a.spec.symbol} from {fmtT(a.dataset.from)} to {fmtT(a.dataset.to)}.</p>
-    <input type="file" accept=".csv,.txt" onChange={async (e) => {
-      const f = e.target.files?.[0]; if (!f) return; const b = parseBars(await f.text());
+    <input type="file" accept=".csv,.txt,.zip" multiple onChange={async (e) => {
+      const fs = (Array.from(e.target.files || []) as File[]); if (!fs.length) return;
+      let r; try { r = await readCandleFiles(fs); } catch { toast('Could not open that file.'); return; } const b = r.bars;
       if (!b.length) { toast('No candles found in that file.'); return; }
-      if (dataKey(f.name, b) !== a.dataset.key && !(b[0].t <= a.cursor && b[b.length - 1].t >= a.cursor)) { toast('That file does not cover this backtest’s dates.'); return; }
-      await saveData({ key: a.dataset.key, name: f.name, bars: b.length, from: b[0].t, to: b[b.length - 1].t, tf: baseTf(b), saved: Date.now() }, b); onLoaded(b);
+      if (!(b[0].t <= a.cursor && b[b.length - 1].t >= a.cursor)) { toast('Those files do not cover this backtest’s dates.'); return; }
+      await saveData({ key: a.dataset.key, name: r.name, bars: b.length, from: b[0].t, to: b[b.length - 1].t, tf: baseTf(b), saved: Date.now() }, b); onLoaded(b);
     }} /></div>);
 }
 
@@ -537,8 +538,10 @@ function NewBacktest({ onCreate }: { onCreate: (a: BtAccount) => void }) {
   return (<div className="btnew">
     <label className="f">Candle data
       <select value={src} onChange={(e) => setSrc(e.target.value)}><option value="file">Upload a file…</option><option value="sample">Sample data: EURUSD M5 (generated)</option>{sets.map((s) => <option key={s.key} value={s.key}>{s.name} · {s.bars.toLocaleString()} candles</option>)}</select></label>
-    {src === 'file' && <div className="btup"><input type="file" accept=".csv,.txt" onChange={async (e) => { const f = e.target.files?.[0]; if (!f) return; const b = parseBars(await f.text()); if (b.length < 50) { toast('Could not read candles. Use an MT5 export or a CSV with time, open, high, low, close.'); return; } use(b, f.name); }} />
-      <details className="small mute"><summary>How do I export candles from MT5?</summary><ol><li>In MT5, press Ctrl+U (View → Symbols) and open the <b>Bars</b> tab.</li><li>Pick the symbol, the timeframe (M1 or M5 is best) and the date range, then press <b>Request</b>.</li><li>Press <b>Export Bars</b> and save the CSV file.</li></ol></details></div>}
+    {src === 'file' && <div className="btup"><input type="file" accept=".csv,.txt,.zip" multiple onChange={async (e) => { const fs = (Array.from(e.target.files || []) as File[]); if (!fs.length) return; let r; try { r = await readCandleFiles(fs); } catch { toast('Could not open that file.'); return; } if (r.bars.length < 50) { toast('Could not read candles. Use an MT5 export, a HistData.com file or a CSV with time, open, high, low, close.'); return; } use(r.bars, r.name); }} />
+      <small className="mute">CSV, TXT or ZIP. You can pick several files at once (for example a few months), they are joined in date order.</small>
+      <details className="small mute"><summary>How do I export candles from MT5?</summary><ol><li>In MT5, press Ctrl+U (View → Symbols) and open the <b>Bars</b> tab.</li><li>Pick the symbol, the timeframe (M1 or M5 is best) and the date range, then press <b>Request</b>.</li><li>Press <b>Export Bars</b> and save the CSV file.</li></ol></details>
+      <details className="small mute"><summary>Free 1-minute data (HistData.com)</summary><p style={{ margin: '6px 0 0' }}>On HistData.com choose <b>Generic ASCII → M1 (1 Minute Bar)</b>, your symbol and a month or year, and download the .zip. Upload the .zip files here as they are; times are converted to UTC.</p></details></div>}
     {bars && spec && <>
       <p className="small" style={{ margin: 0 }}>✓ {bars.length.toLocaleString()} candles, {baseTf(bars)}-minute, {fmtT(bars[0].t)} → {fmtT(bars[bars.length - 1].t)}</p>
       <div className="btgrid">

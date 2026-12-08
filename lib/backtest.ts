@@ -13,6 +13,8 @@ export function parseBars(txt: string): Bar[] {
     const c = l.split(/[\t,;]/).map((x) => x.replace(/["<>]/g, '').trim()).filter((x, i, a) => x !== '' || i < a.length - 1);
     let iso: string, k: number;
     if (/^\d{4}[.\-/]\d{2}[.\-/]\d{2}$/.test(c[0]) && /^\d{1,2}:\d{2}/.test(c[1] || '')) { iso = c[0].replace(/[./]/g, '-') + 'T' + c[1].slice(0, 8).padEnd(8, ':00').slice(0, 8) + 'Z'; k = 2; }
+    // HistData ASCII: "20261103 180000;O;H;L;C;V" in EST without daylight saving (UTC−5), so add 5 hours.
+    else if (/^\d{8} \d{6}$/.test(c[0])) { const d = c[0]; iso = new Date(Date.parse(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T${d.slice(9, 11)}:${d.slice(11, 13)}:${d.slice(13, 15)}Z`) + 5 * 3600e3).toISOString(); k = 1; }
     else if (/^\d{9,13}$/.test(c[0])) { const n = +c[0]; iso = new Date(n > 1e11 ? n : n * 1000).toISOString(); k = 1; }
     else { iso = c[0].replace(/^(\d{4})[./](\d{2})[./](\d{2})/, '$1-$2-$3').replace(' ', 'T'); if (iso.length <= 10) iso += 'T00:00:00'; if (!/Z|[+-]\d\d:?\d\d$/.test(iso)) iso += 'Z'; k = 1; }
     const t = Math.floor(Date.parse(iso) / 1000), [o, h, lo, cl] = c.slice(k, k + 4).map(Number);
@@ -50,7 +52,9 @@ export type Spec = { symbol: string; contract: number; pip: number; digits: numb
 /** Sensible defaults from the symbol name and price; the trader can change them. */
 export function guessSpec(name: string, price: number): Spec {
   const s = name.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const sym = (s.match(/XAUUSD|XAGUSD|GOLD|SILVER|BTCUSD|ETHUSD|US30|NAS100|USTEC|US500|SPX500|GER40|DE40|UK100|[A-Z]{6}/) || [s.slice(0, 8) || 'SYMBOL'])[0];
+  // Known symbols anywhere in the file name win (e.g. HISTDATA_COM_ASCII_XAUUSD_M1_202611), then a currency pair, then the start of the name.
+  const CUR = 'EUR|USD|GBP|JPY|AUD|NZD|CAD|CHF|SEK|NOK|DKK|SGD|HKD|ZAR|MXN|TRY|PLN|CNH';
+  const sym = (s.match(/XAUUSD|XAGUSD|GOLD|SILVER|BTCUSD|ETHUSD|US30|NAS100|USTEC|US500|SPX500|GER40|DE40|UK100/) || s.match(new RegExp(`(${CUR})(${CUR})`)) || s.match(/[A-Z]{6}/) || [s.slice(0, 8) || 'SYMBOL'])[0];
   const dec = price < 10 ? 5 : price < 1000 ? 3 : 2;
   if (/XAU|GOLD/.test(sym)) return { symbol: 'XAUUSD', contract: 100, pip: 0.1, digits: 2 };
   if (/XAG|SILVER/.test(sym)) return { symbol: 'XAGUSD', contract: 5000, pip: 0.01, digits: 3 };
