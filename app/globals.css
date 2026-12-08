@@ -1578,7 +1578,7 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .btsw button.on{outline:2px solid var(--ink);outline-offset:2px}
 .btdgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* Right-click menu */
-.btctx{position:absolute;z-index:30;min-width:320px;padding:6px;border-radius:12px;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:var(--sh);display:grid}
+.btctx{position:absolute;z-index:30;min-width:320px;max-height:calc(100% - 8px);overflow-y:auto;padding:6px;border-radius:12px;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:var(--sh);display:grid}
 .btctx hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
 .btctx button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:none;cursor:pointer;text-align:left;color:var(--ink);font:inherit;font-size:13.5px;white-space:nowrap}
 .btctx button:hover:not(:disabled){background:var(--panel2)}.btctx button:disabled{opacity:.4;cursor:default}

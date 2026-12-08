@@ -256,7 +256,7 @@ export function BtChart(P: Props) {
       const q = pos(e); if (!inPane(q)) return; e.preventDefault();
       const sh = shapeAt(q); if (sh) setSel(sh.d.id);
       const p = api.current?.series.coordinateToPrice(q.y), pt = toPt(q.x, q.y); if (p == null || !pt) return;
-      const box = el.getBoundingClientRect(); setCtx({ x: Math.min(q.x, box.width - 330), y: Math.min(q.y, box.height - 420), p: +p.toFixed(S.current.digits), t: pt.t });
+      const box = el.getBoundingClientRect(); setCtx({ x: Math.max(4, Math.min(q.x, box.width - 330)), y: Math.max(4, Math.min(q.y, box.height - 410)), p: +p.toFixed(S.current.digits), t: pt.t });
     };
     const track = (e: PointerEvent) => { const q = pos(e); if (!inPane(q)) return; const pt = toPt(q.x, q.y); if (pt) mouse.current = { p: +pt.p.toFixed(S.current.digits), t: pt.t }; };
     el.addEventListener('contextmenu', ctxm); el.addEventListener('pointermove', track);
