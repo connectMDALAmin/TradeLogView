@@ -181,10 +181,13 @@ export default function BacktestPage() {
     return [...tfAll.slice(0, k), part];
   }, [base, tfAll, ci, tf, bTf, a?.id]); // eslint-disable-line
   // While selecting the start bar, the future is shown faded (as in TradingView).
+  // Big files (a year of 1-minute candles is 350k+ bars): the chart gets a window of the latest ~50k bars, moved in
+  // 20k steps so it rarely jumps. Older bars are still used by the replay; scroll limits are the only difference.
   const shown = useMemo(() => {
-    if (!selecting || !base || !a) return { bars: visible, fade: -1 };
-    const k = Math.max(0, idxAt(tfAll, base[ci].t));
-    return { bars: tfAll.slice(0, Math.min(tfAll.length, k + 3000)), fade: k + 1 };
+    const win = (arr: Bar[], end: number) => (end > 60000 ? Math.floor((end - 50000) / 20000) * 20000 : 0);
+    if (!selecting || !base || !a) { const st = win(visible, visible.length); return { bars: st ? visible.slice(st) : visible, fade: -1, start: st }; }
+    const k = Math.max(0, idxAt(tfAll, base[ci].t)), st = win(tfAll, k);
+    return { bars: tfAll.slice(st, Math.min(tfAll.length, k + 3000)), fade: k + 1 - st, start: st };
   }, [selecting, visible, tfAll, ci, base, a?.id]); // eslint-disable-line
 
   // Replay.
@@ -276,15 +279,16 @@ export default function BacktestPage() {
   }, [a, rev, cfg, bid]); // eslint-disable-line
   const markers = useMemo<BtMarker[]>(() => {
     if (!a || !visible.length || !cfg.tExec) return [];
-    const s = tf * 60, b = (t: number) => Math.floor(t / s) * s, lastT = visible[visible.length - 1].t, seen = new Set(visible.map((v) => v.t));
+    const s = tf * 60, b = (t: number) => Math.floor(t / s) * s, lastT = visible[visible.length - 1].t, cb = shown.bars;
+    const has = (t: number) => { const i = idxAt(cb, t); return i >= 0 && cb[i].t === t; };
     const M: BtMarker[] = [];
     a.history.slice(-150).forEach((h) => {
       M.push({ time: b(h.t), position: h.side === 'buy' ? 'belowBar' : 'aboveBar', color: h.side === 'buy' ? '#089981' : '#f23645', shape: h.side === 'buy' ? 'arrowUp' : 'arrowDown', text: '' });
       M.push({ time: b(h.xt), position: 'aboveBar', color: h.pnl - h.comm >= 0 ? '#089981' : '#f23645', shape: 'circle', text: cfg.tExecPnl ? sgn(h.pnl - h.comm).replace('.00', '') : '' });
     });
     a.positions.forEach((p) => M.push({ time: b(p.t), position: p.side === 'buy' ? 'belowBar' : 'aboveBar', color: p.side === 'buy' ? '#089981' : '#f23645', shape: p.side === 'buy' ? 'arrowUp' : 'arrowDown', text: p.side === 'buy' ? 'Buy' : 'Sell' }));
-    return M.filter((m) => m.time <= lastT && seen.has(m.time));
-  }, [a, rev, visible, tf, cfg]); // eslint-disable-line
+    return M.filter((m) => m.time <= lastT && has(m.time));
+  }, [a, rev, visible, shown, tf, cfg]); // eslint-disable-line
   const onDrag = (id: string, price: number) => {
     if (!a) return; const [k, ref, f] = id.split(':');
     if (k === 'p') { const p = a.positions.find((x) => x.id === ref); if (!p) return; const bad = checkStops(p.side, p.side === 'buy' ? bid : bid + a.spread, f === 'sl' ? price : p.sl, f === 'tp' ? price : p.tp); if (bad) { toast(bad); setRev((r) => r + 1); return; } if (f === 'sl') p.sl = price; else p.tp = price; }
@@ -408,7 +412,7 @@ export default function BacktestPage() {
             : !a ? <Empty onNew={() => setCreating(true)} />
             : missing ? <Missing a={a} onLoaded={(b) => { setBase(b); setMissing(false); }} />
             : !base ? <div className="btcmsg">Loading candles…</div>
-            : <BtChart bars={shown.bars} fade={shown.fade} selecting={selecting} onSelectBar={(t) => startAt(t + tf * 60 - 1)} reset={`${a.id}|${tf}|${jump}`} keepView={selecting ? 'sel' : 'run'} sec={tf * 60} lines={lines} markers={markers} digits={a.spec.digits} pip={pip} title={`${a.spec.symbol} · ${tfName} · Backtest`}
+            : <BtChart bars={shown.bars} fade={shown.fade} selecting={selecting} onSelectBar={(t) => startAt(t + tf * 60 - 1)} reset={`${a.id}|${tf}|${jump}|${shown.start}`} keepView={selecting ? 'sel' : 'run'} sec={tf * 60} lines={lines} markers={markers} digits={a.spec.digits} pip={pip} title={`${a.spec.symbol} · ${tfName} · Backtest`}
                 ctype={ctype} inds={inds} tool={tool} cursorTool={cursorTool} setTool={setTool} contract={a.spec.contract} posLots={posLots} magnet={magnet} locked={locked} hidden={hidden} drawings={drawings} onDrawings={(d) => setDrawings(d)} onDrag={onDrag} onTradeTool={tradeTool} apiRef={chartApi} cfg={cfg} symbol={a.spec.symbol} wm={`${a.spec.symbol}, ${tfName} · Replay`} bid={bid} ask={bid + a.spread} onContext={onContext}>
                 <div className="btquick">
                   <button className="s" onClick={() => trade('sell')}><b>{bid.toFixed(a.spec.digits)}</b><span>SELL</span></button>

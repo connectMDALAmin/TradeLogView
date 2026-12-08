@@ -73,10 +73,12 @@ export async function unzipTexts(buf: ArrayBuffer): Promise<{ name: string; text
 
 /** Candles from one or more uploaded files (.csv, .txt or .zip), merged in time order. */
 export async function readCandleFiles(files: File[]): Promise<{ bars: Bar[]; name: string }> {
-  const all: Bar[] = [];
+  // No push(...big) here: a year of 1-minute candles (350k+) is more arguments than a browser allows in one call.
+  let all: Bar[] = [];
+  const add = (b: Bar[]) => { all = all.length ? all.concat(b) : b; };
   for (const f of files) {
-    if (/\.zip$/i.test(f.name)) { for (const x of await unzipTexts(await f.arrayBuffer())) all.push(...parseBars(x.text)); }
-    else all.push(...parseBars(await f.text()));
+    if (/\.zip$/i.test(f.name)) { for (const x of await unzipTexts(await f.arrayBuffer())) add(parseBars(x.text)); }
+    else add(parseBars(await f.text()));
   }
   all.sort((a, b) => a.t - b.t);
   const bars = all.filter((b, i) => i === 0 || b.t > all[i - 1].t);
