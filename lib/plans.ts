@@ -160,8 +160,8 @@ export function planLines(p: Plan) {
   const L: string[] = [];
   if (!p.m) L.push(p.trialDays ? `Free for ${daysText(p.trialDays)}, no card needed` : 'Free forever, no card needed');
   L.push(p.accounts < 0 ? 'Track unlimited active accounts' : p.accounts === 1 ? 'Track 1 active account' : `Track up to ${p.accounts} active accounts`);
-  L.push(`${(+p.ai).toLocaleString()} AI credits / month (AI coach reports)`);
-  (p.extra || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => L.push(/^(AI\b|Automated)/.test(s) ? s + SOON : s));
+  L.push(`${(+p.ai).toLocaleString()} AI credits / month (Ask AI, daily plans, reviews)`);
+  (p.extra || '').split('\n').map((s) => s.trim()).filter(Boolean).forEach((s) => L.push(s)); // AI agents and automated journaling are live now
   L.push((p.strategies < 0 ? 'Test unlimited strategies' : `Test ${p.strategies} strategies`) + SOON);
   L.push((p.sessions < 0 ? 'Unlimited backtesting sessions' : `${p.sessions} backtesting sessions`) + SOON);
   if (p.runs) L.push((p.runs < 0 ? 'Unlimited automated backtesting runs' : `${p.runs} automated backtesting runs / month`) + SOON);
