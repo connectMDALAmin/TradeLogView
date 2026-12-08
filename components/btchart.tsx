@@ -350,7 +350,12 @@ export function BtChart(P: Props) {
           {on && <line x1={x1} x2={x2} y1={e.y} y2={e.y} stroke="#787b86" strokeWidth={1} />}
           {label(mid, tAbove ? tp.y - 4 : tp.y + 4, [`Target: ${fmt(inf.reward)} (${inf.rewardPct.toFixed(3)}%) ${inf.rewardPips.toFixed(1)} pips, Amount: ${money(rAmt)}`], UP, 'middle', tAbove ? 'bottom' : 'top')}
           {label(mid, tAbove ? sl.y + 4 : sl.y - 4, [`Stop: ${fmt(inf.risk)} (${inf.riskPct.toFixed(3)}%) ${inf.riskPips.toFixed(1)} pips, Amount: ${money(sAmt)}`], DOWN, 'middle', tAbove ? 'top' : 'bottom')}
-          {(on || Math.abs(sl.y - e.y) > 34) && label(mid, tAbove ? e.y + 6 : e.y - 6, center, cBg, 'middle', tAbove ? 'top' : 'bottom')}
+          {(() => { // Centre label goes inside whichever box has room, else below the stop label.
+            const sH = Math.abs(sl.y - e.y), tH = Math.abs(tp.y - e.y);
+            if (sH >= 44) return label(mid, tAbove ? e.y + 4 : e.y - 4, center, cBg, 'middle', tAbove ? 'top' : 'bottom');
+            if (tH >= 44) return label(mid, tAbove ? e.y - 4 : e.y + 4, center, cBg, 'middle', tAbove ? 'bottom' : 'top');
+            return label(mid, tAbove ? sl.y + 30 : sl.y - 30, center, cBg, 'middle', tAbove ? 'top' : 'bottom');
+          })()}
           {on && <><circle cx={x1} cy={e.y} r={5} fill="#fff" stroke="#2962ff" strokeWidth={1.5} />{sq(x1, sl.y, 's')}{sq(x1, tp.y, 't')}{sq(x2, e.y, 'r')}</>}
         </g>;
       }
