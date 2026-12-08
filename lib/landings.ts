@@ -104,7 +104,7 @@ export const LANDINGS: Landing[] = [
         'Calendar, filters by date range and account, and reports by symbol, weekday and hour',
         'Ten languages, including Bangla, Hindi, Arabic and Spanish',
       ] },
-      { h: 'How TradeLogView is different', p: 'The code is public on GitHub and improvements come from traders who use it. Contributors get lifetime access. Starter is free forever, and you can earn free months of Pro by inviting friends, or get Pro free by trading through our partner broker.' },
+      { h: 'How TradeLogView is different', p: 'Improvements come from the traders who use it. Starter is free forever, and you can earn free months of Pro by inviting friends, or get Pro free by trading through our partner broker.' },
       { h: 'Is it the right choice for you?', p: 'If you want a mature product with every advanced feature today, an established paid journal may suit you better. If you want a clean journal that covers the essentials, supports forex and cent accounts well, and keeps improving with its community, try TradeLogView with your own history — the free Starter plan is enough to import and review all your trades.' },
     ],
     faq: [

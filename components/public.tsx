@@ -68,7 +68,6 @@ export function PublicNav() {
         <Link className="l" href="/pricing">{t('Pricing')}</Link>
         <Mega label={t('Tools')} href="/tools" head={t('Calculate before you trade.')} items={TOOLS.map((x) => [ '/tools/' + x.slug, x.kind === 'prop' ? x.short : x.short + ' calculator', TOOL_BLURB[x.kind], TOOL_ICON[x.kind] ] as MItem)} all={['/tools', t('All free tools') + ' →']} />
         <Mega label={t('Resources')} href="/resources" head={t('For the work around the trade.')} items={RES_ITEMS.map(([h, a, b, i]) => [h, t(a), t(b), i] as MItem)} />
-        <Link className="l" href="/developer">{t('Contribute')}</Link>
         <ThemeToggle />
         {signed ? <Link className="btn pri sm" href={profile?.role === 'admin' ? '/app/admin' : '/app'}>{t('Open app')}</Link>
           : <><Link className="btn sm" href="/login">{t('Log in')}</Link><Link className="btn pri sm" href="/signup">{t('Get started')}</Link></>}
@@ -84,7 +83,7 @@ const CURVE = 'M0,360 C90,350 120,330 180,338 S280,300 330,310 S420,268 480,280 
 
 type FLink = [string, string, string?];
 const FCOLS: [string, FLink[]][] = [
-  ['Product', [['/#features', 'Features'], ['/ai-trading-journal', 'AI coach', 'new'], ['/prop-firm-trading-journal', 'Progress tracker'], ['/#features', 'Reports and calendar'], ['/pricing', 'Pricing'], ['/developer', 'Developer']]],
+  ['Product', [['/#features', 'Features'], ['/ai-trading-journal', 'AI coach', 'new'], ['/prop-firm-trading-journal', 'Progress tracker'], ['/#features', 'Reports and calendar'], ['/pricing', 'Pricing']]],
   ['Trading journal', [['/trading-journal', 'Online trading journal'], ['/forex-trading-journal', 'Forex trading journal'], ['/gold-trading-journal', 'Gold (XAUUSD) journal'], ['/crypto-trading-journal', 'Crypto trading journal'], ['/mt5-trading-journal', 'MT4 / MT5 journal'], ['/prop-firm-trading-journal', 'Prop firm journal'], ['/trading-journal-template', 'Free journal template']]],
   ['Free tools', [['/tools/position-size-calculator', 'Position size calculator'], ['/tools/pip-value-calculator', 'Pip value calculator'], ['/tools/risk-reward-calculator', 'Risk-reward calculator'], ['/tools/prop-firm-challenge-tracker', 'Prop firm challenge tracker'], ['/tools/margin-calculator', 'Margin calculator'], ['/tools/risk-of-ruin-calculator', 'Risk of ruin calculator'], ['/tools', `All ${TOOLS.length} free tools`, 'more']]],
   ['Resources', [['/guides', 'Guides'], ['/tools', 'Free tools'], ['/resources', 'Trader’s toolkit'], ['/trading-journal-template', 'Excel journal template'], ['/resources#notion', 'Notion template'], ['/resources#checklists', 'Trading checklists'], ['/compare/best-trading-journal', 'Compare journals']]],
@@ -135,7 +134,7 @@ export function Footer() {
 
       <div className="ftfine">
         <p><b>Risk warning:</b> trading forex, CFDs, metals and crypto carries a high risk of losing money. {c.siteName} is a journal and analytics tool, not a broker or financial adviser, and nothing on this site is financial advice.</p>
-        <div className="ftrow"><span>© {new Date().getFullYear()} {c.siteName}. All rights reserved. Community-built — <Link href="/developer">contribute on GitHub</Link>.{c.dev.name ? <> Built by <Link href="/developer">{c.dev.name}</Link>.</> : null}</span><LangPicker /></div>
+        <div className="ftrow"><span>© {new Date().getFullYear()} {c.siteName}. All rights reserved.{c.dev.name ? <> Built by {c.dev.name}.</> : null}</span><LangPicker /></div>
       </div>
     </footer>
   );

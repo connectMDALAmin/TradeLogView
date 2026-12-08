@@ -14,7 +14,7 @@ export const ld = (data: unknown) => ({ __html: JSON.stringify(data).replace(/</
 export const orgLd = {
   '@context': 'https://schema.org', '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: BRAND, url: SITE_URL,
   logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
-  email: 'support@tradelogview.com', sameAs: [GITHUB, 'https://www.producthunt.com/products/tradelogview', YOUTUBE],
+  email: 'support@tradelogview.com', sameAs: ['https://www.producthunt.com/products/tradelogview', YOUTUBE],
 };
 export const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: BRAND, alternateName: 'TradeLogView trading journal', url: SITE_URL, inLanguage: 'en', publisher: { '@id': `${SITE_URL}/#org` } };
 export const appLd = {

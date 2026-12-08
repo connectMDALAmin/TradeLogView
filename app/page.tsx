@@ -20,7 +20,7 @@ const FEATURES = [
   ['cal', 'P&L calendar', 'See every trading day at a glance and jump straight into that day’s journal.'],
   ['journal', 'Daily journal', 'Write your pre-market plan and post-session review beside the numbers the day produced.'],
   ['target', 'Edge score and what-if', 'One score for your edge, plus instant what-if tests: only your best setups, no afternoon trades, stop after two losses.'],
-  ['lock', 'Private and community-built', 'Your trade data stays yours, protected by database rules. The code is public on GitHub and improved by traders and developers.'],
+  ['lock', 'Private and secure', 'Your trade data stays yours, protected by database rules. We never ask for your trading password: trades come from a file you upload.'],
 ];
 
 function HeroCal({ ts }: { ts: ReturnType<typeof sampleTrades> }) {
@@ -86,8 +86,6 @@ export default function Home() {
           <div className="card"><h3>{t('Progress tracker')}</h3><ul className="clean">{['Your own rules checked on every trade: stop loss, daily loss limit, max trades, stop after losses', 'A “stop trading for today” alert the moment a rule is hit', 'A discipline score, streaks and a calendar of the days you kept your rules', 'What breaking each rule cost you, and a 5-level path to better habits'].map((x) => <li key={x}>{t(x)}</li>)}</ul><Link className="linkbtn" href="/prop-firm-trading-journal">{t('Built for prop firm challenges')} →</Link></div>
         </div>
       </div></section>
-
-      <section className="band os"><div className="wrap"><h2>{t('Built by the trading community')}</h2><p>{t('The code is public on GitHub. Anyone can improve TradeLogView — and every developer whose work is merged gets lifetime Ultra free and their name on our website.')}</p><p style={{ marginTop: 14 }}><Link className="btn pri" href="/developer">{t('Become a contributor')} →</Link></p></div></section>
 
       <section className="band" id="pricing"><div className="wrap">
         <h2>{t('Find the plan that fits your trading')}</h2>

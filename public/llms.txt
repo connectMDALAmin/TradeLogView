@@ -28,4 +28,3 @@
 ## Elsewhere
 - [YouTube channel](https://www.youtube.com/@TradeLogview)
 - [Product Hunt](https://www.producthunt.com/products/tradelogview)
-- [GitHub](https://github.com/connectMDALAmin/TradeLogView)
