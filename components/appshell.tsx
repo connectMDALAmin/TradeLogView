@@ -70,10 +70,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button className="nclose" onClick={() => setDrawer(false)} aria-label="Close menu"><Ico k="close" /></button>
         </div>
         <button className="nadd" onClick={() => setAdd(true)} title={t('+ Add trade')}><Ico k="plus" /><span className="lbl">{t('+ Add trade').replace(/^\+\s*/, '')}</span></button>
-        <div className="sec">{t('Journal')}</div>{NAV.slice(0, 7).map(link)}
-        <div className="sec">{t('Improve')}</div>
+        <div className="sec">{t('Journal')}</div>{NAV.slice(0, 5).map(link)}
+        <div className="sec">{t('Improve')}</div>{NAV.slice(5, 9).map(link)}
         {SOON.map((x) => <span key={x[0]} className="nitem off" title={`${t(x[0])} — coming soon`}><Ico k={x[1]} /><span className="lbl">{t(x[0])}</span><i className="badge">Soon</i></span>)}
-        <div className="sec">{t('Account')}</div>{NAV.slice(7).map(link)}
+        <div className="sec">{t('Account')}</div>{NAV.slice(9).map(link)}
         {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={'nitem' + (path.startsWith('/app/admin') ? ' on' : '')} title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span>{unread > 0 && <i className="nbadge">{unread}</i>}</Link></>}
       </aside>
       <button className="nedge" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="chev" /></button>

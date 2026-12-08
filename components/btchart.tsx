@@ -28,9 +28,12 @@ export function BtChart({ bars, reset, lines, markers, digits, tool, onDrag, onP
     let dead = false, ro: ResizeObserver | null = null;
     lib().then((LC) => {
       if (dead || !box.current) return;
-      const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888';
+      // Resolve theme colours to rgb (CSS vars may use light-dark(), which the chart cannot parse).
+      const css = (v: string) => { const e = document.createElement('i'); e.style.color = `var(${v})`; box.current!.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c && c !== '' ? c : '#888'; };
       const chart = LC.createChart(box.current, { autoSize: true, layout: { background: { color: 'transparent' }, textColor: css('--mute'), fontFamily: 'Inter, system-ui, sans-serif', attributionLogo: true },
         grid: { vertLines: { color: css('--line') }, horzLines: { color: css('--line') } }, rightPriceScale: { borderColor: css('--line') }, timeScale: { borderColor: css('--line'), timeVisible: true, rightOffset: 10 }, crosshair: { mode: 0 } });
+      const theme = () => chart.applyOptions({ layout: { textColor: css('--mute') }, grid: { vertLines: { color: css('--line') }, horzLines: { color: css('--line') } }, rightPriceScale: { borderColor: css('--line') }, timeScale: { borderColor: css('--line') } });
+      const mo = new MutationObserver(() => requestAnimationFrame(theme)); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
       const series = chart.addCandlestickSeries({ upColor: '#16a34a', downColor: '#e5484d', borderVisible: false, wickUpColor: '#16a34a', wickDownColor: '#e5484d', priceFormat: { type: 'price', precision: digits, minMove: 1 / 10 ** digits } });
       api.current = { chart, series, lines: new Map() }; last.current = { reset: '', n: 0 };
       setErr('');
@@ -52,9 +55,9 @@ export function BtChart({ bars, reset, lines, markers, digits, tool, onDrag, onP
         const p = series.coordinateToPrice(yOf(e)); if (p) cb.current.onDrag(id, +p.toFixed(digits));
       };
       el.addEventListener('mousedown', down, true); window.addEventListener('mousemove', moveH); window.addEventListener('mouseup', up);
-      (api.current as any).off = () => { el.removeEventListener('mousedown', down, true); window.removeEventListener('mousemove', moveH); window.removeEventListener('mouseup', up); };
+      (api.current as any).off = () => { mo.disconnect(); el.removeEventListener('mousedown', down, true); window.removeEventListener('mousemove', moveH); window.removeEventListener('mouseup', up); };
       setTick((x) => x + 1);
-    }).catch((e) => setErr(e.message));
+    }).catch((e) => setErr(String(e?.message || e)));
     return () => { dead = true; ro?.disconnect(); (api.current as any)?.off?.(); api.current?.chart.remove(); api.current = null; };
   }, [digits]);
 
@@ -79,5 +82,5 @@ export function BtChart({ bars, reset, lines, markers, digits, tool, onDrag, onP
   }, [lines, tick]);
   useEffect(() => { api.current?.series.setMarkers([...markers].sort((x, y) => x.time - y.time)); }, [markers, tick]);
 
-  return <div className="btchart" ref={box}>{err && <div className="btchart-err">{err}. Check your connection and reload.</div>}</div>;
+  return <div className="btchart" ref={box}>{err && <div className="btchart-err">The chart could not load. Check your connection and reload.</div>}</div>;
 }
