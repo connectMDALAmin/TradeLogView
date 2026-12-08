@@ -13,7 +13,7 @@ import {
   pendingOrder, resample, snapshot, stepBar,
 } from '@/lib/backtest';
 import { DataMeta, dataKey, listData, loadAccounts, loadData, removeAccount, sampleBars, saveAccount, saveData } from '@/lib/btdata';
-import { DEFAULT_COLOR, Drawing, INDICATORS, Tool, TOOL_NAMES } from '@/lib/btdraw';
+import { CURSORS, Cursor, DEFAULT_COLOR, Drawing, INDICATORS, Tool, TOOL_NAMES } from '@/lib/btdraw';
 
 const SPEEDS = [1, 3, 10, 30];
 const fmtT = (t: number) => new Date(t * 1000).toISOString().slice(0, 16).replace('T', ' ');
@@ -24,6 +24,21 @@ const CTYPES: [ChartType, string][] = [['candles', 'Candles'], ['hollow', 'Hollo
 // ===== Icons (simple strokes, 24px grid) =====
 const P: Record<string, ReactNode> = {
   cross: <><path d="M12 3v7M12 14v7M3 12h7M14 12h7" /></>,
+  dot: <><circle cx="12" cy="12" r="2.6" fill="currentColor" /></>,
+  arrowc: <><path d="M6 3l12 9-5.5 1L15 19l-2.5 1.2-2.6-6L6 17z" /></>,
+  eraser: <><path d="M4 16l9-9 6 6-6 6H8z" /><path d="M9 11l5 5M8 19h12" /></>,
+  info: <><path d="M4 18L15 7" /><circle cx="4" cy="18" r="1.8" /><circle cx="15" cy="7" r="1.8" /><rect x="15" y="13" width="6" height="6" rx="1" /></>,
+  ext: <><path d="M2 21L22 3" /><circle cx="8" cy="15.6" r="1.8" /><circle cx="16" cy="8.4" r="1.8" /></>,
+  angle: <><path d="M4 19L18 6M4 19h16" /><path d="M10 19a6 6 0 0 0-1.6-4" /></>,
+  xline: <><path d="M12 3v18M3 12h18" /><circle cx="12" cy="12" r="1.8" /></>,
+  channel: <><path d="M3 15L15 4M9 21L21 10" /><circle cx="3" cy="15" r="1.6" /><circle cx="21" cy="10" r="1.6" /></>,
+  regr: <><path d="M3 17L21 7" /><path d="M3 13L21 3M3 21L21 11" strokeDasharray="2 2" /></>,
+  fibext: <><path d="M3 5h18M3 10h18M3 15h18" /><path d="M4 20l5-8 4 5" strokeDasharray="2 2" /></>,
+  fibtime: <><path d="M4 4v16M7 4v16M10 4v16M14 4v16M20 4v16" /></>,
+  ellipse: <><ellipse cx="12" cy="12" rx="9" ry="6" /></>,
+  prange: <><path d="M4 5h16M4 19h16M12 7v10M9 9.5L12 7l3 2.5" /></>,
+  drange: <><path d="M5 4v16M19 4v16M7 12h10M14.5 9L17 12l-2.5 3" /></>,
+  dprange: <><rect x="4" y="5" width="16" height="14" rx="1" /><path d="M12 8v8M8 12h8" /></>,
   trend: <><path d="M5 19L19 5" /><circle cx="5" cy="19" r="1.8" /><circle cx="19" cy="5" r="1.8" /></>,
   ray: <><path d="M5 19L21 3" /><circle cx="5" cy="19" r="1.8" /><circle cx="12" cy="12" r="1.8" /></>,
   arrow: <><path d="M5 19L18 6M11 6h7v7" /></>,
@@ -66,11 +81,17 @@ const P: Record<string, ReactNode> = {
 };
 const I = ({ k, s = 20 }: { k: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P[k]}</svg>;
 
-const GROUPS: { id: string; tools: Tool[] }[] = [
-  { id: 'lines', tools: ['trend', 'ray', 'arrow', 'hline', 'hray', 'vline'] }, { id: 'fib', tools: ['fib'] }, { id: 'shapes', tools: ['rect', 'brush'] },
-  { id: 'pos', tools: ['long', 'short'] }, { id: 'text', tools: ['text'] },
+type Group = { id: string; sections: { name: string; tools: Tool[] }[] };
+const GROUPS: Group[] = [
+  { id: 'cursor', sections: [{ name: 'Cursors', tools: ['cross', 'dot', 'arrowc'] }, { name: '', tools: ['eraser'] }] },
+  { id: 'lines', sections: [{ name: 'Lines', tools: ['trend', 'ray', 'info', 'ext', 'angle', 'hline', 'hray', 'vline', 'xline', 'arrow'] }, { name: 'Channels', tools: ['channel', 'regr'] }] },
+  { id: 'fib', sections: [{ name: 'Fibonacci', tools: ['fib', 'fibext', 'fibtime'] }] },
+  { id: 'pos', sections: [{ name: 'Forecasting', tools: ['long', 'short'] }, { name: 'Measurers', tools: ['prange', 'drange', 'dprange'] }] },
+  { id: 'shapes', sections: [{ name: 'Shapes', tools: ['rect', 'ellipse'] }, { name: 'Brushes', tools: ['brush'] }] },
+  { id: 'text', sections: [{ name: '', tools: ['text'] }] },
 ];
-const HOTKEYS: Record<string, Tool> = { t: 'trend', h: 'hline', v: 'vline', f: 'fib', r: 'rect', l: 'long', s: 'short' };
+const gTools = (g: Group) => g.sections.flatMap((x) => x.tools);
+const HOTKEYS: Record<string, Tool> = { t: 'trend', h: 'hline', j: 'hray', v: 'vline', c: 'xline', f: 'fib', r: 'rect', l: 'long', s: 'short' };
 
 function useOutside(open: boolean, close: () => void) {
   useEffect(() => {
@@ -99,7 +120,8 @@ export default function BacktestPage() {
   };
   // Drawing state
   const [tool, setTool] = useState<Tool>('cross'), [magnet, setMagnet] = useState(false), [locked, setLocked] = useState(false), [hidden, setHidden] = useState(false);
-  const [gsel, setGsel] = useState<Record<string, Tool>>({ lines: 'trend', fib: 'fib', shapes: 'rect', pos: 'long', text: 'text' });
+  const [gsel, setGsel] = useState<Record<string, Tool>>({ cursor: 'cross', lines: 'trend', fib: 'fib', shapes: 'rect', pos: 'long', text: 'text' });
+  const [cursorTool, setCursorTool] = useState<Cursor>('cross');
   const [ctype, setCtype] = useState<ChartType>('candles'), [inds, setInds] = useState<string[]>([]);
   const hist = useRef<{ past: Drawing[][]; future: Drawing[][] }>({ past: [], future: [] });
   const chartApi = useRef<ChartApi | null>(null), root = useRef<HTMLDivElement>(null);
@@ -108,8 +130,8 @@ export default function BacktestPage() {
   const showUpgrade = !(ac.active && ac.plan === 'ultra') || profile?.role === 'admin';
 
   // UI preferences.
-  useEffect(() => { try { const u = JSON.parse(localStorage.getItem('tlv.bt.ui') || '{}'); if (u.ctype) setCtype(u.ctype); if (Array.isArray(u.inds)) setInds(u.inds); if (typeof u.side === 'boolean' && window.innerWidth > 900) setSide(u.side); else if (window.innerWidth <= 900) setSide(false); if (u.magnet) setMagnet(true); if (u.gsel) setGsel((g) => ({ ...g, ...u.gsel })); } catch { /* ignore */ } }, []);
-  useEffect(() => { try { localStorage.setItem('tlv.bt.ui', JSON.stringify({ ctype, inds, side, magnet, gsel })); } catch { /* ignore */ } }, [ctype, inds, side, magnet, gsel]);
+  useEffect(() => { try { const u = JSON.parse(localStorage.getItem('tlv.bt.ui') || '{}'); if (u.ctype) setCtype(u.ctype); if (Array.isArray(u.inds)) setInds(u.inds); if (typeof u.side === 'boolean' && window.innerWidth > 900) setSide(u.side); else if (window.innerWidth <= 900) setSide(false); if (u.magnet) setMagnet(true); if (u.gsel) setGsel((g) => ({ ...g, ...u.gsel })); if (u.cursor && (CURSORS as string[]).includes(u.cursor)) { setCursorTool(u.cursor); setTool(u.cursor); } } catch { /* ignore */ } }, []);
+  useEffect(() => { try { localStorage.setItem('tlv.bt.ui', JSON.stringify({ ctype, inds, side, magnet, gsel, cursor: cursorTool })); } catch { /* ignore */ } }, [ctype, inds, side, magnet, gsel, cursorTool]);
 
   // Load accounts.
   useEffect(() => {
@@ -174,10 +196,10 @@ export default function BacktestPage() {
   const [kind, setKind] = useState<'market' | 'limit' | 'stop'>('market'), [sizing, setSizing] = useState<'lots' | 'risk'>('lots');
   const [lots, setLots] = useState('0.10'), [risk, setRisk] = useState('100'), [slp, setSlp] = useState('20'), [tpp, setTpp] = useState('40'), [px, setPx] = useState('');
   const sizeFor = (stopDist: number) => (sizing === 'risk' ? lotsForRisk(a!, +risk, stopDist) : +lots);
-  const place = (side: Side, k: 'market' | 'limit' | 'stop', ent: number, sl?: number, tp?: number) => {
+  const place = (side: Side, k: 'market' | 'limit' | 'stop', ent: number, sl?: number, tp?: number, fixedLots?: number) => {
     if (!a || !base) return;
-    const size = sizeFor(sl !== undefined ? Math.abs(ent - sl) : 0);
-    if (sizing === 'risk' && sl === undefined) { toast('Set a stop loss to size by risk.'); return; }
+    const size = fixedLots || sizeFor(sl !== undefined ? Math.abs(ent - sl) : 0);
+    if (!fixedLots && sizing === 'risk' && sl === undefined) { toast('Set a stop loss to size by risk.'); return; }
     if (!(size > 0)) { toast(sizing === 'risk' ? 'Risk is too small for this stop: less than 0.01 lot.' : 'Enter a lot size.'); return; }
     const r = k === 'market' ? marketOrder(a, side, size, bid, base[ci].t, sl, tp) : pendingOrder(a, k, side, size, ent, bid, base[ci].t, sl, tp);
     if ('error' in r) { toast(r.error); return; }
@@ -194,8 +216,8 @@ export default function BacktestPage() {
   const tradeTool = (dr: Drawing) => {
     if (!a) return;
     const s: Side = dr.kind === 'long' ? 'buy' : 'sell', d = a.spec.digits, [e, sl, tp] = dr.pts.map((x) => +x.p.toFixed(d)), now = s === 'buy' ? bid + a.spread : bid;
-    if (Math.abs(e - now) <= Math.max(a.spread * 2, a.spec.pip)) { place(s, 'market', now, sl, tp); return; }
-    place(s, (s === 'buy') === (e < now) ? 'limit' : 'stop', e, sl, tp);
+    if (Math.abs(e - now) <= Math.max(a.spread * 2, a.spec.pip)) { place(s, 'market', now, sl, tp, dr.lots); return; }
+    place(s, (s === 'buy') === (e < now) ? 'limit' : 'stop', e, sl, tp, dr.lots);
   };
 
   // Drawings with undo / redo.
@@ -257,7 +279,8 @@ export default function BacktestPage() {
   const snap = a && base ? snapshot(a, bid) : null;
   const pip = a?.spec.pip || 0.0001;
   const tfName = TFS.find(([, m]) => m === tf)?.[0] || `${tf}m`;
-  const pickTool = (t: Tool) => { setTool(t); const g = GROUPS.find((x) => x.tools.includes(t)); if (g) setGsel((s) => ({ ...s, [g.id]: t })); setMenu(''); };
+  const pickTool = (t: Tool) => { setTool(t); if ((CURSORS as string[]).includes(t)) setCursorTool(t as Cursor); const g = GROUPS.find((x) => gTools(x).includes(t)); if (g && t !== 'eraser') setGsel((s) => ({ ...s, [g.id]: t })); setMenu(''); };
+  const posLots = sizing === 'lots' ? +lots || 0.1 : a ? Math.max(0.01, lotsForRisk(a, +risk, +slp * (a.spec.pip || 0.0001)) || 0.01) : 0.1;
   const ready = !!(a && base && !missing);
 
   return (<div className="btapp" ref={root}>
@@ -316,15 +339,18 @@ export default function BacktestPage() {
     <div className={'btbody' + (side && ready ? ' withside' : '')}>
       {/* ===== Drawing tools ===== */}
       <nav className="btlt" aria-label="Drawing tools">
-        <button className={tool === 'cross' ? 'on' : ''} title="Cursor" onClick={() => pickTool('cross')}><I k="cross" /></button>
-        {GROUPS.map((g) => { const cur = gsel[g.id] || g.tools[0], on = g.tools.includes(tool);
+        {GROUPS.map((g, gi) => { const all = gTools(g), cur = gsel[g.id] || all[0], on = all.includes(tool), show = on ? tool : cur;
           return <div key={g.id} className="btwrap">
-            <button className={on ? 'on' : ''} title={TOOL_NAMES[on ? tool : cur]} onClick={() => pickTool(on ? tool : cur)}><I k={on ? tool : cur} /></button>
-            {g.tools.length > 1 && <button className="btmore btpopbtn" aria-label="More tools" onClick={(e) => toggle(g.id, e, 'side')}><svg width="6" height="6" viewBox="0 0 6 6"><path d="M6 0v6H0z" fill="currentColor" /></svg></button>}
-            {menu === g.id && <div className="btpop" style={mpos} role="menu">{g.tools.map((t) => <button key={t} className={tool === t ? 'on' : ''} onClick={() => pickTool(t)}><I k={t} s={18} />{TOOL_NAMES[t]}{Object.entries(HOTKEYS).find(([, v]) => v === t) && <kbd>Alt+{Object.entries(HOTKEYS).find(([, v]) => v === t)![0].toUpperCase()}</kbd>}</button>)}</div>}
+            {gi === 1 && <span className="btsepv" />}
+            <button className={on ? 'on' : ''} title={TOOL_NAMES[show]} onClick={() => pickTool(show)}><I k={show} /></button>
+            {all.length > 1 && <button className="btmore btpopbtn" aria-label="More tools" onClick={(e) => toggle(g.id, e, 'side')}><svg width="6" height="6" viewBox="0 0 6 6"><path d="M6 0v6H0z" fill="currentColor" /></svg></button>}
+            {menu === g.id && <div className="btpop btpopt" style={mpos} role="menu">{g.sections.map((sec, si) => <div key={si} className="btpsec">
+              {sec.name && <div className="btpoph">{sec.name}</div>}
+              {sec.tools.map((t) => { const hk = Object.entries(HOTKEYS).find(([, v]) => v === t)?.[0]; return <button key={t} className={tool === t ? 'on' : ''} onClick={() => pickTool(t)}><I k={t} s={18} />{TOOL_NAMES[t]}{hk && <kbd>Alt + {hk.toUpperCase()}</kbd>}</button>; })}
+            </div>)}</div>}
           </div>; })}
         <span className="btsepv" />
-        <button className={tool === 'measure' ? 'on' : ''} title="Measure" onClick={() => pickTool(tool === 'measure' ? 'cross' : 'measure')}><I k="measure" /></button>
+        <button className={tool === 'measure' ? 'on' : ''} title="Measure" onClick={() => pickTool(tool === 'measure' ? cursorTool : 'measure')}><I k="measure" /></button>
         <button title="Reset chart view" onClick={() => chartApi.current?.fit()}><I k="fit" /></button>
         <span className="btsepv" />
         <button className={magnet ? 'on' : ''} title={magnet ? 'Magnet on: snaps to open, high, low, close' : 'Magnet off'} onClick={() => setMagnet(!magnet)}><I k="magnet" /></button>
@@ -341,7 +367,7 @@ export default function BacktestPage() {
             : missing ? <Missing a={a} onLoaded={(b) => { setBase(b); setMissing(false); }} />
             : !base ? <div className="btcmsg">Loading candles…</div>
             : <BtChart bars={visible} reset={`${a.id}|${tf}|${jump}`} sec={tf * 60} lines={lines} markers={markers} digits={a.spec.digits} pip={pip} title={`${a.spec.symbol} · ${tfName} · Backtest`}
-                ctype={ctype} inds={inds} tool={tool} setTool={setTool} magnet={magnet} locked={locked} hidden={hidden} drawings={drawings} onDrawings={(d) => setDrawings(d)} onDrag={onDrag} onTradeTool={tradeTool} apiRef={chartApi}>
+                ctype={ctype} inds={inds} tool={tool} cursorTool={cursorTool} setTool={setTool} contract={a.spec.contract} posLots={posLots} magnet={magnet} locked={locked} hidden={hidden} drawings={drawings} onDrawings={(d) => setDrawings(d)} onDrag={onDrag} onTradeTool={tradeTool} apiRef={chartApi}>
                 <div className="btquick">
                   <button className="s" onClick={() => trade('sell')}><b>{bid.toFixed(a.spec.digits)}</b><span>SELL</span></button>
                   <em>{(a.spread / pip).toFixed(1)}</em>
@@ -419,7 +445,7 @@ export default function BacktestPage() {
         <input name="n" defaultValue={a.name} maxLength={60} autoFocus aria-label="Name" /><button className="btn pri">Save</button></form>}
     </Modal>
     <Modal open={modal === 'keys'} onClose={() => setModal('')} title="Keyboard shortcuts">
-      <dl className="btkeys">{[['Space', 'Play / pause replay'], ['→', 'Next candle'], ['B / S', 'Buy / sell at market'], ['Alt+T', 'Trend line'], ['Alt+H', 'Horizontal line'], ['Alt+V', 'Vertical line'], ['Alt+F', 'Fib retracement'], ['Alt+R', 'Rectangle'], ['Alt+L / Alt+S', 'Long / short position'], ['Delete', 'Delete selected drawing'], ['Esc', 'Cancel drawing'], ['Ctrl+Z / Ctrl+Y', 'Undo / redo drawings']].map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}</dl>
+      <dl className="btkeys">{[['Space', 'Play / pause replay'], ['→', 'Next candle'], ['B / S', 'Buy / sell at market'], ['Alt+T', 'Trend line'], ['Alt+H', 'Horizontal line'], ['Alt+J', 'Horizontal ray'], ['Alt+V', 'Vertical line'], ['Alt+C', 'Cross line'], ['Alt+F', 'Fib retracement'], ['Alt+R', 'Rectangle'], ['Alt+L / Alt+S', 'Long / short position'], ['Delete', 'Delete selected drawing'], ['Esc', 'Cancel drawing'], ['Ctrl+Z / Ctrl+Y', 'Undo / redo drawings']].map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}</dl>
     </Modal>
   </div>);
 }

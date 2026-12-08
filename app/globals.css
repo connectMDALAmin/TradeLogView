@@ -1554,3 +1554,14 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .btapp .btpop>button,.btapp .btpop>.btchk{width:100%;height:auto;display:flex;place-items:normal;align-items:center;gap:9px;box-shadow:none;color:var(--ink)}
 .btapp .btpop>button.on{color:var(--brand2)}
 .bttb>*,.btbb>*{flex:none}.bttb>.btgrow,.btbb>.btgrow{flex:1 1 0}
+.btpopt{min-width:250px;max-height:calc(100vh - 80px);overflow-y:auto}
+.btpsec{display:grid;gap:1px}.btpsec+.btpsec{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.btapp .btpsec>button{display:flex;align-items:center;gap:10px;width:100%;height:auto;text-align:left;padding:8px 10px;border:0;border-radius:8px;background:none;cursor:pointer;white-space:nowrap;box-shadow:none;color:var(--ink)}
+.btapp .btpsec>button:hover{background:var(--panel2)}.btapp .btpsec>button.on{background:var(--ink);color:var(--bg)}
+.btapp .btpsec>button.on kbd{color:inherit;opacity:.7}
+.btpsec kbd{margin-left:auto;padding-left:16px;font:inherit;font-size:11px;color:var(--mute)}
+.btcw[data-cur=dot] canvas{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Ccircle cx='5' cy='5' r='3' fill='%23787b86' stroke='white'/%3E%3C/svg%3E") 5 5,crosshair!important}
+.btcw[data-cur=arrowc] canvas{cursor:default!important}
+.btcw[data-cur=erase] canvas{cursor:pointer!important}.btcw[data-cur=erase0] canvas{cursor:not-allowed!important}
+.btlots{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mute);padding:0 2px}
+.btlots input{width:64px!important;height:26px;min-height:0!important;padding:0 6px!important;font-size:13px!important;border-radius:6px}
