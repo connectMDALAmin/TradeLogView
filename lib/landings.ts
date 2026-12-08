@@ -215,8 +215,10 @@ export const LANDINGS: Landing[] = [
       ] },
       { h: 'Why gold traders need a journal', p: 'Gold’s volatility rewards discipline and punishes size mistakes. A journal shows how often you widened a stop, doubled size after a loss or traded the news. TradeLogView’s Progress tracker can check rules like max risk per trade and trading hours on every gold trade automatically.' },
       { h: 'Ask the AI coach about your gold trades', p: 'Ask “How do my XAUUSD shorts do by hour?” or “What is my best gold setup?” and get an answer with a chart, calculated from your own trades.' },
+      { h: 'What to review after a week of gold trades', p: 'Open your reports filtered to XAUUSD and look at three things. First, results by hour: many gold traders find one session pays and another quietly bleeds. Second, average loss against average win: gold’s fast moves punish stops that drift wider. Third, your mistake tags: if “moved stop” or “traded the news” keeps appearing on losers, make it a Progress tracker rule for next week.' },
     ],
     faq: [
+      { q: 'How are gold pips counted?', a: 'TradeLogView’s calculators count one gold pip as a 0.10 price move, so a move from 2000.00 to 1996.50 is 35 pips. Some brokers call a 0.01 move a pip, so check how your platform counts it. In the journal, results are shown in money and R, which avoids the confusion.' },
       { q: 'Does it work with Exness gold symbols like XAUUSDm?', a: 'Yes. Suffixes and cent accounts are handled when you import, so your gold trades are grouped together in reports.' },
       { q: 'Can I journal gold and forex together?', a: 'Yes. Journal every symbol in one place and filter reports to gold whenever you want.' },
       { q: 'Is it free?', a: 'Yes. Starter is free forever, with unlimited trades and every report.' },
@@ -239,8 +241,10 @@ export const LANDINGS: Landing[] = [
         'A Progress tracker that checks rules like max trades per day and a daily loss limit automatically',
       ] },
       { h: 'Stop overtrading a 24/7 market', p: 'The most common crypto mistake is simply trading too much: late at night, after a loss, or out of boredom. TradeLogView shows what your fifth trade of the day and your trades right after a loss really earn, and the AI coach can turn that into a rule you follow.' },
+      { h: 'What to review after a week of crypto trades', p: 'Look at your results by coin, by hour and by trade number of the day. Many crypto traders find that a couple of coins and a few hours make most of their profit, while late-night trades and the fifth or sixth trade of the day lose. Tag fees-heavy scalps and FOMO entries so their total cost becomes visible.' },
     ],
     faq: [
+      { q: 'Can I journal futures with leverage?', a: 'Yes. Import the realized profit or loss of each trade as your exchange reports it, including fees. Record your stop loss to get R-multiples, which compare trades fairly whatever the leverage.' },
       { q: 'Which exchanges are supported?', a: 'Any exchange or broker that can export trade history as a CSV file. You match the columns once when importing.' },
       { q: 'Do you need my exchange API keys?', a: 'No. You upload a history file. We never ask for API keys or passwords.' },
       { q: 'Is it free?', a: 'Yes. Starter is free forever, with unlimited trades and every report.' },
