@@ -6,7 +6,6 @@ export const DEFAULT_DESC = 'TradeLogView is a community-built trading journal. 
 /** Date the public pages last changed in a meaningful way. Update it when you edit page copy, so the sitemap's lastmod stays honest. */
 export const SITE_UPDATED = '2026-12-08';
 export const YOUTUBE = 'https://www.youtube.com/@TradeLogview';
-export const GITHUB = 'https://github.com/connectMDALAmin/TradeLogView';
 
 /** JSON-LD script tag content (escaped so it cannot break out of the script). */
 export const ld = (data: unknown) => ({ __html: JSON.stringify(data).replace(/</g, '\\u003c') });

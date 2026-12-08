@@ -119,7 +119,7 @@ export function Footer() {
           <Logo name={c.siteName} />
           <p>{t(c.footer) || t('The trading journal that shows you what is working, built with the trading community.')}</p>
           <a className="ftyt" href="https://www.youtube.com/@TradeLogview" target="_blank" rel="noopener"><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><rect width="22" height="16" rx="4" fill="#ff0033" /><path d="M9 4.5v7l6-3.5z" fill="#fff" /></svg>Watch on YouTube</a>
-          <div className="ftchips"><a className="ftchip" href="https://github.com/connectMDALAmin/TradeLogView" target="_blank" rel="noopener">GitHub</a><a className="ftchip" href="mailto:support@tradelogview.com">support@tradelogview.com</a></div>
+          <div className="ftchips"><a className="ftchip" href="mailto:support@tradelogview.com">support@tradelogview.com</a></div>
           <PHBadge className="foot-ph" />
         </div>
         {FCOLS.map(([h, links]) => (
