@@ -5,6 +5,7 @@
 import { MutableRefObject, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { Bar } from '@/lib/backtest';
 import { DrawToolbar } from '@/components/btdtb';
+import { ChartCfg, fmtTime, tickLabel } from '@/components/btsettings';
 import {
   CURSORS, Cursor, DASH, DEFAULT_COLOR, Drawing, FIB, FIB_COLORS, FIB_EXT, FIB_TIME, INDICATORS, NPTS, Pt, Tool, XY, channelOffset, handles, hit, lToT, moveAll, moveHandle, movingAvg, positionInfo, positionTool, regression, tToL,
 } from '@/lib/btdraw';
@@ -21,6 +22,8 @@ export type BtLine = { id: string; price: number; color: string; title: string; 
 export type BtMarker = { time: number; position: 'aboveBar' | 'belowBar'; color: string; shape: 'arrowUp' | 'arrowDown' | 'circle'; text: string };
 export type ChartType = 'candles' | 'hollow' | 'bars' | 'line' | 'area';
 export type ChartApi = { shot: (name: string) => void; fit: () => void };
+export type CtxAction = 'alert' | 'buy' | 'sell' | 'order' | 'tree' | 'removeAll' | 'settings';
+let clip: Drawing | null = null; // copied drawing (Ctrl+C / Ctrl+V)
 const UP = '#089981', DOWN = '#f23645';
 const rid = () => Math.random().toString(36).slice(2, 10);
 
@@ -29,6 +32,7 @@ type Props = {
   tool: Tool; cursorTool: Cursor; setTool: (t: Tool) => void; contract: number; posLots: number; magnet: boolean; locked: boolean; hidden: boolean;
   drawings: Drawing[]; onDrawings: (d: Drawing[]) => void; onDrag: (id: string, price: number) => void; onTradeTool: (d: Drawing) => void;
   apiRef: MutableRefObject<ChartApi | null>; children?: ReactNode;
+  cfg: ChartCfg; symbol: string; wm: string; bid: number; ask: number; onContext: (a: CtxAction, price: number) => void;
 };
 
 export function BtChart(P: Props) {
@@ -36,7 +40,9 @@ export function BtChart(P: Props) {
   const wrap = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), svg = useRef<SVGSVGElement>(null);
   const api = useRef<{ chart: any; series: any; lines: Map<string, any>; ind: Map<string, { s: any; n: number }> } | null>(null);
   const [err, setErr] = useState(''), [tick, setTick] = useState(0), [view, setView] = useState(0);
-  const last = useRef({ reset: '', n: 0 });
+  const last = useRef({ reset: '', n: 0, pc: false });
+  const cssRef = useRef<(v: string) => string>(() => '#888'), applyRef = useRef<() => void>(() => {});
+  const [ctx, setCtx] = useState<{ x: number; y: number; p: number; t: number } | null>(null), mouse = useRef<{ p: number; t: number } | null>(null);
   const [legend, setLegend] = useState<Bar | null>(null);
   const [sel, setSel] = useState<string | null>(null), [live, setLive] = useState<Drawing | null>(null), [draft, setDraft] = useState<Drawing | null>(null);
   const [measure, setMeasure] = useState<{ a: Pt; b: Pt; done: boolean } | null>(null), [edit, setEdit] = useState<string | null>(null);
@@ -52,14 +58,14 @@ export function BtChart(P: Props) {
       const chart = LC.createChart(box.current, { autoSize: true, layout: { background: { color: 'transparent' }, textColor: css('--mute'), fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, attributionLogo: true },
         grid: { vertLines: { color: css('--line') }, horzLines: { color: css('--line') } }, rightPriceScale: { borderColor: css('--line'), scaleMargins: { top: 0.12, bottom: 0.08 } },
         timeScale: { borderColor: css('--line'), timeVisible: true, rightOffset: 12, barSpacing: 8 }, crosshair: { mode: 0 } });
-      const theme = () => chart.applyOptions({ layout: { textColor: css('--mute') }, grid: { vertLines: { color: css('--line') }, horzLines: { color: css('--line') } }, rightPriceScale: { borderColor: css('--line') }, timeScale: { borderColor: css('--line') } });
-      const mo = new MutationObserver(() => requestAnimationFrame(theme)); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+      cssRef.current = css;
+      const mo = new MutationObserver(() => requestAnimationFrame(() => applyRef.current())); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
       const pf = { type: 'price', precision: digits, minMove: 1 / 10 ** digits };
       const series = ctype === 'bars' ? chart.addBarSeries({ upColor: UP, downColor: DOWN, priceFormat: pf })
         : ctype === 'line' ? chart.addLineSeries({ color: '#2962ff', lineWidth: 2, priceFormat: pf })
         : ctype === 'area' ? chart.addAreaSeries({ lineColor: '#2962ff', topColor: 'rgba(41,98,255,.28)', bottomColor: 'rgba(41,98,255,0)', lineWidth: 2, priceFormat: pf })
         : chart.addCandlestickSeries({ upColor: ctype === 'hollow' ? 'rgba(0,0,0,0)' : UP, downColor: DOWN, borderVisible: ctype === 'hollow', borderUpColor: UP, borderDownColor: DOWN, wickUpColor: UP, wickDownColor: DOWN, priceFormat: pf });
-      api.current = { chart, series, lines: new Map(), ind: new Map() }; last.current = { reset: '', n: 0 }; setErr('');
+      api.current = { chart, series, lines: new Map(), ind: new Map() }; last.current = { reset: '', n: 0, pc: false }; setErr('');
       const bump = () => setView((v) => v + 1);
       chart.timeScale().subscribeVisibleLogicalRangeChange(bump);
       chart.subscribeCrosshairMove((p: any) => { if (!p?.time) { setLegend(null); return; } const b = S.current.bars, i = Math.round(tToL(b, p.time, S.current.sec)); setLegend(b[i] || null); });
@@ -70,14 +76,42 @@ export function BtChart(P: Props) {
     return () => { dead = true; (api.current as any)?.off?.(); api.current?.chart.remove(); api.current = null; };
   }, [digits, ctype]);
 
-  const toData = (b: Bar) => (ctype === 'line' || ctype === 'area' ? { time: b.t, value: b.c } : { time: b.t, open: b.o, high: b.h, low: b.l, close: b.c });
+  // Chart settings → chart options (empty colours follow the light/dark theme).
+  const cfg = P.cfg;
+  applyRef.current = () => {
+    const a = api.current; if (!a) return; const css = cssRef.current;
+    const ls = { dash: 3, solid: 0, dot: 1 }[cfg.crossStyle], cross = { color: cfg.crossColor || css('--mute'), style: ls, width: 1 };
+    const tz = (t: number, type: number) => tickLabel(t, type, cfg);
+    a.chart.applyOptions({
+      layout: { background: { type: 'solid', color: cfg.bg || 'transparent' }, textColor: cfg.textColor || css('--mute'), fontSize: cfg.fontSize },
+      grid: { vertLines: { visible: cfg.vgrid, color: cfg.gridColor || css('--line') }, horzLines: { visible: cfg.hgrid, color: cfg.gridColor || css('--line') } },
+      crosshair: { vertLine: cross, horzLine: cross },
+      rightPriceScale: { borderColor: css('--line'), scaleMargins: { top: cfg.mTop / 100, bottom: cfg.mBottom / 100 } },
+      timeScale: { borderColor: css('--line'), rightOffset: cfg.right, tickMarkFormatter: tz },
+      localization: { timeFormatter: (t: number) => fmtTime(t, cfg) },
+      watermark: { visible: cfg.watermark, text: P.wm, color: cfg.wmColor || 'rgba(120,123,134,0.13)', fontSize: 52, horzAlign: 'center', vertAlign: 'center' },
+    });
+    const prec = cfg.precision >= 0 ? cfg.precision : digits, pf = { type: 'price', precision: prec, minMove: 1 / 10 ** prec }, base = { lastValueVisible: cfg.lastLabel, priceLineVisible: cfg.lastLine, priceFormat: pf };
+    const hollow = ctype === 'hollow', T = 'rgba(0,0,0,0)';
+    if (ctype === 'candles' || hollow) a.series.applyOptions({ ...base, upColor: hollow || !cfg.body ? T : cfg.up, downColor: cfg.body ? cfg.down : T, borderVisible: cfg.borders || hollow, borderUpColor: cfg.borderUp, borderDownColor: cfg.borderDown, wickVisible: cfg.wick, wickUpColor: cfg.wickUp, wickDownColor: cfg.wickDown });
+    else if (ctype === 'bars') a.series.applyOptions({ ...base, upColor: cfg.up, downColor: cfg.down });
+    else a.series.applyOptions(base);
+    setView((v) => v + 1);
+  };
+  useEffect(() => { applyRef.current(); }, [cfg, tick, P.wm]); // eslint-disable-line
+  const toData = (b: Bar, i = -1, arr: Bar[] = bars) => {
+    if (ctype === 'line' || ctype === 'area') return { time: b.t, value: b.c };
+    const o: any = { time: b.t, open: b.o, high: b.h, low: b.l, close: b.c };
+    if (cfg.prevClose && i > 0) { const up = b.c >= arr[i - 1].c, col = up ? cfg.up : cfg.down; if (ctype === 'bars') o.color = col; else { o.color = ctype === 'hollow' && up ? 'rgba(0,0,0,0)' : col; o.borderColor = up ? cfg.borderUp : cfg.borderDown; o.wickColor = up ? cfg.wickUp : cfg.wickDown; } }
+    return o;
+  };
   useEffect(() => {
     const a = api.current; if (!a || !bars.length) return;
-    const same = last.current.reset === reset;
-    if (!same) { a.series.setData(bars.map(toData)); a.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 130), to: bars.length + 12 }); }
-    else if (bars.length >= last.current.n - 1) { for (let i = Math.max(0, last.current.n - 1); i < bars.length; i++) a.series.update(toData(bars[i])); }
-    else a.series.setData(bars.map(toData));
-    last.current = { reset, n: bars.length };
+    const same = last.current.reset === reset && last.current.pc === cfg.prevClose;
+    if (!same) { a.series.setData(bars.map((b, i) => toData(b, i))); a.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - 130), to: bars.length + 12 }); }
+    else if (bars.length >= last.current.n - 1) { for (let i = Math.max(0, last.current.n - 1); i < bars.length; i++) a.series.update(toData(bars[i], i)); }
+    else a.series.setData(bars.map((b, i) => toData(b, i)));
+    last.current = { reset, n: bars.length, pc: cfg.prevClose };
     // Moving averages.
     const want = new Set(inds);
     a.ind.forEach((v, id) => { if (!want.has(id)) { a.chart.removeSeries(v.s); a.ind.delete(id); } });
@@ -89,7 +123,7 @@ export function BtChart(P: Props) {
       e.n = d.length;
     }
     setView((v) => v + 1);
-  }, [bars, reset, tick, inds.join()]); // eslint-disable-line
+  }, [bars, reset, tick, inds.join(), cfg.prevClose]); // eslint-disable-line
 
   useEffect(() => {
     const a = api.current; if (!a) return;
@@ -134,7 +168,7 @@ export function BtChart(P: Props) {
     const shapeAt = (q: XY) => {
       if (S.current.hidden) return null;
       const w = pane().w, list = S.current.drawings;
-      for (let i = list.length - 1; i >= 0; i--) { const h = hit(list[i], scr(list[i]), q.x, q.y, w); if (h !== null) return { d: list[i], h }; }
+      for (let i = list.length - 1; i >= 0; i--) { if (list[i].hidden) continue; const h = hit(list[i], scr(list[i]), q.x, q.y, w); if (h !== null) return { d: list[i], h }; }
       return null;
     };
 
@@ -218,15 +252,31 @@ export function BtChart(P: Props) {
     const dbl = (e: MouseEvent) => { const sh = shapeAt(pos(e)); if (sh?.d.kind === 'text' && !S.current.locked) { setEdit(sh.d.id); e.stopPropagation(); } };
     const wheel = () => requestAnimationFrame(() => setView((v) => v + 1));
     el.addEventListener('pointerdown', down, true); el.addEventListener('mousedown', swallow, true); el.addEventListener('touchstart', swallow, { capture: true, passive: false } as any);
+    const ctxm = (e: MouseEvent) => {
+      const q = pos(e); if (!inPane(q)) return; e.preventDefault();
+      const sh = shapeAt(q); if (sh) setSel(sh.d.id);
+      const p = api.current?.series.coordinateToPrice(q.y), pt = toPt(q.x, q.y); if (p == null || !pt) return;
+      const box = el.getBoundingClientRect(); setCtx({ x: Math.min(q.x, box.width - 330), y: Math.min(q.y, box.height - 420), p: +p.toFixed(S.current.digits), t: pt.t });
+    };
+    const track = (e: PointerEvent) => { const q = pos(e); if (!inPane(q)) return; const pt = toPt(q.x, q.y); if (pt) mouse.current = { p: +pt.p.toFixed(S.current.digits), t: pt.t }; };
+    el.addEventListener('contextmenu', ctxm); el.addEventListener('pointermove', track);
     el.addEventListener('dblclick', dbl); el.addEventListener('wheel', wheel, { passive: true });
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-    return () => { el.removeEventListener('pointerdown', down, true); el.removeEventListener('mousedown', swallow, true); el.removeEventListener('touchstart', swallow, true); el.removeEventListener('dblclick', dbl); el.removeEventListener('wheel', wheel); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    return () => { el.removeEventListener('pointerdown', down, true); el.removeEventListener('mousedown', swallow, true); el.removeEventListener('touchstart', swallow, true); el.removeEventListener('dblclick', dbl); el.removeEventListener('contextmenu', ctxm); el.removeEventListener('pointermove', track); el.removeEventListener('wheel', wheel); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
   }, [tick]); // eslint-disable-line
 
   // Keys: Delete removes the selected drawing, Escape cancels.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest('input,select,textarea,[contenteditable]')) return;
+      const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase(), at = mouse.current || { p: P.bid, t: bars[bars.length - 1]?.t || 0 };
+      if (mod && key === 'c' && sel) { clip = P.drawings.find((d) => d.id === sel) || null; return; }
+      if (mod && key === 'v' && clip) { e.preventDefault(); paste(clip, null); return; }
+      if (e.altKey && !e.shiftKey && key === 'r') { e.preventDefault(); P.apiRef.current?.fit(); return; }
+      if (e.altKey && !e.shiftKey && key === 'a') { e.preventDefault(); P.onContext('alert', at.p); return; }
+      if (e.altKey && e.shiftKey && key === 's') { e.preventDefault(); P.onContext('sell', at.p); return; }
+      if (e.altKey && e.shiftKey && key === 'b') { e.preventDefault(); P.onContext('buy', at.p); return; }
+      if (e.shiftKey && !e.altKey && !mod && key === 't') { e.preventDefault(); P.onContext('order', at.p); return; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !P.locked) { e.preventDefault(); P.onDrawings(P.drawings.filter((d) => d.id !== sel)); setSel(null); }
       if (e.key === 'Escape') { setDraft(null); setMeasure(null); setSel(null); P.setTool(P.cursorTool); }
     };
@@ -255,7 +305,23 @@ export function BtChart(P: Props) {
 
   // ===== Render =====
   const pn = pane();
-  const all = useMemo(() => { const l = P.drawings.map((d) => (live && d.id === live.id ? live : d)); return draft ? [...l, draft] : l; }, [P.drawings, live, draft]);
+  const paste = (d: Drawing, at: { p: number; t: number } | null) => {
+    const dt = at ? at.t - d.pts[0].t : 5 * sec, dp = at ? at.p - d.pts[0].p : 0;
+    const n = { ...d, id: rid(), locked: undefined, alert: undefined, hidden: undefined, pts: d.pts.map((q) => ({ t: q.t + dt, p: q.p + dp })) };
+    P.onDrawings([...P.drawings, n]); setSel(n.id);
+  };
+  useEffect(() => { if (!ctx) return; const c = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.btctx')) setCtx(null); }; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setCtx(null); };
+    document.addEventListener('mousedown', c); document.addEventListener('keydown', k); return () => { document.removeEventListener('mousedown', c); document.removeEventListener('keydown', k); }; }, [ctx]);
+  // Session breaks: a line where the day changes (in the chosen time zone).
+  const sessions = (() => {
+    if (!cfg.sessions || !api.current || bars.length < 2) return null;
+    const r = api.current.chart.timeScale().getVisibleLogicalRange(); if (!r) return null;
+    const off = (() => { if (cfg.tz === 'UTC') return 0; try { const t = new Date(bars[bars.length - 1].t * 1000), u = new Date(t.toLocaleString('en-US', { timeZone: 'UTC' })), z = new Date(t.toLocaleString('en-US', cfg.tz === 'local' ? {} : { timeZone: cfg.tz })); return (z.getTime() - u.getTime()) / 1000; } catch { return 0; } })();
+    const day = (t: number) => Math.floor((t + off) / 86400), out: ReactNode[] = [];
+    for (let i = Math.max(1, Math.floor(r.from)); i <= Math.min(bars.length - 1, Math.ceil(r.to)) && out.length < 400; i++) if (day(bars[i].t) !== day(bars[i - 1].t)) { const x = api.current.chart.timeScale().logicalToCoordinate(i - 0.5); out.push(<line key={i} x1={x} x2={x} y1={0} y2={pane().h} stroke={cfg.sessColor} strokeWidth={1} strokeDasharray="4 4" opacity={0.7} />); }
+    return out;
+  })();
+  const all = useMemo(() => { const l = P.drawings.filter((d) => !d.hidden).map((d) => (live && d.id === live.id ? live : d)); return draft ? [...l, draft] : l; }, [P.drawings, live, draft]);
   const fmt = (p: number) => p.toFixed(digits);
   const selD = all.find((d) => d.id === sel);
   const lg = legend || bars[bars.length - 1], prev = lg ? bars[Math.round(tToL(bars, lg.t, sec)) - 1] : undefined, chg = lg && prev ? lg.c - prev.c : 0;
@@ -275,7 +341,7 @@ export function BtChart(P: Props) {
     const tx = d.text && d.kind !== 'text' && d.kind !== 'long' && d.kind !== 'short' ? (() => {
       const m = d.kind === 'hline' ? { x: W / 2, y: a.y } : d.kind === 'vline' ? { x: a.x, y: H / 2 } : b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a;
       return <text x={m.x} y={m.y - 8} textAnchor="middle" fill={c} fontSize="13" fontWeight="600">{d.text}</text>; })() : null;
-    const bell = d.alert ? <text x={(a?.x ?? 0) + 4} y={(a?.y ?? 0) - 6} fontSize="12">🔔</text> : null;
+    const bell = d.alert && cfg.aLines ? <text x={(a?.x ?? 0) + 4} y={(a?.y ?? 0) - 6} fontSize="12">🔔</text> : null;
     const g = (body: ReactNode, extra?: ReactNode) => <g key={d.id}>{body}{extra}{tx}{bell}{dots}</g>;
     const line = (x1: number, y1: number, x2: number, y2: number, o: Record<string, any> = {}) => <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeWidth={sw} strokeDasharray={da} {...o} />;
     const pr = (p1: number, p2: number) => `${p2 - p1 >= 0 ? '' : '−'}${fmt(Math.abs(p2 - p1))} (${(((p2 - p1) / p1) * 100).toFixed(2)}%) ${((p2 - p1) / P.pip).toFixed(1)} pips`;
@@ -364,7 +430,7 @@ export function BtChart(P: Props) {
             return label(mid, tAbove ? sl.y + 30 : sl.y - 30, center, cBg, 'middle', tAbove ? 'top' : 'bottom');
           })()}
           {d.text && <text x={x1 + 4} y={(tAbove ? tp.y : sl.y) + (tAbove ? 16 : -6)} fill={TG} fontSize="12" fontWeight="700">{d.text}</text>}
-          {d.alert && <text x={x2 - 16} y={e.y - 5} fontSize="12">🔔</text>}
+          {d.alert && cfg.aLines && <text x={x2 - 16} y={e.y - 5} fontSize="12">🔔</text>}
           {on && <><circle cx={x1} cy={e.y} r={5} fill="#fff" stroke="#2962ff" strokeWidth={1.5} />{sq(x1, sl.y, 's')}{sq(x1, tp.y, 't')}{sq(x2, e.y, 'r')}</>}
         </g>;
       }
@@ -390,13 +456,13 @@ export function BtChart(P: Props) {
     <div className="btchart" ref={box} />
     {err && <div className="btchart-err">The chart could not load. Check your connection and reload.</div>}
     <svg ref={svg} className="btsvg" width={pn.w} height={Math.max(0, pn.h)} xmlns="http://www.w3.org/2000/svg" fontFamily="Inter, system-ui, sans-serif" style={{ width: pn.w, height: Math.max(0, pn.h), display: P.hidden && !draft ? 'none' : undefined }}>
-      {all.map(shape)}{ms?.box}
+      {sessions}{all.map(shape)}{ms?.box}
     </svg>
     {ms?.label}
     <div className="btlegend">
-      <div className="btlg1"><b>{P.title}</b>{lg && <span className="btohlc"><i>O</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.o)}</span><i>H</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.h)}</span><i>L</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.l)}</span><i>C</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.c)}</span><span className={chg >= 0 ? 'pos' : 'neg'}>{chg >= 0 ? '+' : ''}{fmt(chg)} ({prev ? ((chg / prev.c) * 100).toFixed(2) : '0.00'}%)</span></span>}</div>
-      {inds.length > 0 && <div className="btlginds">{INDICATORS.filter((x) => inds.includes(x.id)).map((x) => <span key={x.id} style={{ color: x.color }}>{x.name}</span>)}</div>}
-      {P.children}
+      <div className="btlg1">{cfg.slTitle && <b>{P.title}</b>}{lg && (cfg.slValues || cfg.slChange) && <span className="btohlc">{cfg.slValues && <><i>O</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.o)}</span><i>H</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.h)}</span><i>L</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.l)}</span><i>C</i><span className={chg >= 0 ? 'pos' : 'neg'}>{fmt(lg.c)}</span></>}{cfg.slChange && <span className={chg >= 0 ? 'pos' : 'neg'}>{chg >= 0 ? '+' : ''}{fmt(chg)} ({prev ? ((chg / prev.c) * 100).toFixed(2) : '0.00'}%)</span>}</span>}</div>
+      {cfg.slInds && inds.length > 0 && <div className="btlginds">{INDICATORS.filter((x) => inds.includes(x.id)).map((x) => <span key={x.id} style={{ color: x.color }}>{x.name}</span>)}</div>}
+      {cfg.slButtons && P.children}
     </div>
     {tb && selD && <DrawToolbar d={selD} box={{ w: wrap.current?.clientWidth || pn.w, h: pn.h }} digits={digits} posLots={P.posLots}
       update={(patch) => P.onDrawings(P.drawings.map((d) => (d.id === selD.id ? { ...d, ...patch } : d)))}
@@ -408,5 +474,25 @@ export function BtChart(P: Props) {
       return <input className="btdtext" autoFocus defaultValue={d.text || ''} placeholder="Type, then Enter" style={{ left: s.x - 4, top: s.y - 22, color: d.color }}
         onBlur={(e) => { const v = e.target.value.trim(); S.current.onDrawings(v ? S.current.drawings.map((x) => (x.id === edit ? { ...x, text: v.slice(0, 200) } : x)) : S.current.drawings.filter((x) => x.id !== edit)); setEdit(null); }}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur(); }} />; })()}
+    {ctx && (() => {
+      const lots = P.posLots, sym = P.symbol, px = fmt(ctx.p), sellK = ctx.p > P.bid ? 'limit' : 'stop', buyK = ctx.p > P.ask ? 'stop' : 'limit', n = P.drawings.length;
+      const it = (icon: string, label: ReactNode, key: string, run: () => void, dis = false) => <button disabled={dis} onClick={() => { setCtx(null); run(); }}><span className="ci">{icon}</span><span className="cl">{label}</span>{key && <kbd>{key}</kbd>}</button>;
+      return <div className="btctx" style={{ left: ctx.x, top: ctx.y }} role="menu" onContextMenu={(e) => e.preventDefault()}>
+        {it('↺', 'Reset chart view', 'Alt + R', () => P.apiRef.current?.fit())}
+        <hr />
+        {it('', `Copy price ${px}`, '', () => { try { navigator.clipboard?.writeText(px); } catch { /* ignore */ } })}
+        {it('', 'Paste', 'Ctrl + V', () => clip && paste(clip, { p: ctx.p, t: ctx.t }), !clip)}
+        <hr />
+        {it('⏰', `Add alert on ${sym} at ${px}`, 'Alt + A', () => P.onContext('alert', ctx.p))}
+        {it('⌄', `Sell ${lots} ${sym} @ ${px} ${sellK}`, 'Alt + Shift + S', () => P.onContext('sell', ctx.p))}
+        {it('⌃', `Buy ${lots} ${sym} @ ${px} ${buyK}`, 'Alt + Shift + B', () => P.onContext('buy', ctx.p))}
+        {it('📈', `Add order on ${sym} at ${px}…`, 'Shift + T', () => P.onContext('order', ctx.p))}
+        <hr />
+        {it('', 'Object tree', '', () => P.onContext('tree', ctx.p))}
+        <hr />
+        {it('', n ? `Remove ${n} drawing${n === 1 ? '' : 's'}` : 'Remove drawings', '', () => P.onContext('removeAll', ctx.p), !n)}
+        <hr />
+        {it('⬡', 'Settings…', '', () => P.onContext('settings', ctx.p))}
+      </div>; })()}
   </div>);
 }

@@ -7,7 +7,8 @@ import { access } from '@/lib/plans';
 import { Modal, useToast } from '@/components/ui';
 import { ThemeToggle } from '@/components/theme';
 import { ProfileSlot } from '@/components/slot';
-import { BtChart, BtLine, BtMarker, ChartApi, ChartType } from '@/components/btchart';
+import { BtChart, BtLine, BtMarker, ChartApi, ChartType, CtxAction } from '@/components/btchart';
+import { ChartCfg, ChartSettings, DEFAULT_CFG, fmtTime, loadCfg, saveCfg } from '@/components/btsettings';
 import {
   Bar, BtAccount, Side, Spec, TFS, baseTf, btStats, cash, checkStops, closeManual, guessSpec, idxAt, lotsForRisk, marketOrder, newAccount, parseBars,
   pendingOrder, resample, snapshot, stepBar,
@@ -91,7 +92,12 @@ const GROUPS: Group[] = [
   { id: 'text', sections: [{ name: '', tools: ['text'] }] },
 ];
 const gTools = (g: Group) => g.sections.flatMap((x) => x.tools);
-const HOTKEYS: Record<string, Tool> = { t: 'trend', h: 'hline', j: 'hray', v: 'vline', c: 'xline', f: 'fib', r: 'rect', l: 'long', s: 'short' };
+const HOTKEYS: Record<string, Tool> = { t: 'trend', h: 'hline', j: 'hray', v: 'vline', c: 'xline', f: 'fib', l: 'long', s: 'short' };
+
+/** Short alert sound (Web Audio, no file needed). */
+function beep() {
+  try { const C = (window as any).AudioContext || (window as any).webkitAudioContext; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.15, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.5); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.5); } catch { /* ignore */ }
+}
 
 function useOutside(open: boolean, close: () => void) {
   useEffect(() => {
@@ -109,7 +115,7 @@ export default function BacktestPage() {
   const [base, setBase] = useState<Bar[] | null>(null), [missing, setMissing] = useState(false);
   const [tf, setTf] = useState(5), [play, setPlay] = useState(false), [speed, setSpeed] = useState(1);
   const [rev, setRev] = useState(0), [jump, setJump] = useState(0), [creating, setCreating] = useState(false);
-  const [panel, setPanel] = useState<'' | 'pos' | 'ord' | 'hist' | 'stats'>(''), [side, setSide] = useState(true), [modal, setModal] = useState<'' | 'settings' | 'keys' | 'rename'>('');
+  const [panel, setPanel] = useState<'' | 'pos' | 'ord' | 'hist' | 'stats'>(''), [side, setSide] = useState(true), [modal, setModal] = useState<'' | 'settings' | 'keys' | 'rename' | 'chart' | 'tree'>('');
   const [menu, setMenu] = useState(''), [mpos, setMpos] = useState<CSSProperties>({}); const closeMenu = useCallback(() => setMenu(''), []); useOutside(!!menu, closeMenu);
   // Menus are fixed-position so toolbars can scroll without clipping them.
   const toggle = (id: string, e: RMouse, where: 'below' | 'belowRight' | 'side' = 'below') => {
@@ -123,6 +129,8 @@ export default function BacktestPage() {
   const [gsel, setGsel] = useState<Record<string, Tool>>({ cursor: 'cross', lines: 'trend', fib: 'fib', shapes: 'rect', pos: 'long', text: 'text' });
   const [cursorTool, setCursorTool] = useState<Cursor>('cross');
   const [ctype, setCtype] = useState<ChartType>('candles'), [inds, setInds] = useState<string[]>([]);
+  const [cfg, setCfg] = useState<ChartCfg>(DEFAULT_CFG); useEffect(() => { setCfg(loadCfg()); }, []);
+  const cfgRef = useRef(cfg); cfgRef.current = cfg;
   const hist = useRef<{ past: Drawing[][]; future: Drawing[][] }>({ past: [], future: [] });
   const chartApi = useRef<ChartApi | null>(null), root = useRef<HTMLDivElement>(null);
   const a = accts?.find((x) => x.id === aid) || null;
@@ -178,7 +186,7 @@ export default function BacktestPage() {
       // Price alerts on lines: pause the replay when a candle touches one.
       for (const d of a.draw || []) {
         if (!d.alert) continue; const p = linePrice(d, base[i].t);
-        if (p !== null && base[i].l <= p && p <= base[i].h) { d.alert = false; hitAlert = true; setPlay(false); ev.push(`Alert: price touched your ${TOOL_NAMES[d.kind].toLowerCase()} at ${p.toFixed(a.spec.digits)}`); }
+        if (p !== null && base[i].l <= p && p <= base[i].h) { d.alert = false; if (cfgRef.current.aPause) { hitAlert = true; setPlay(false); } if (cfgRef.current.aSound) beep(); ev.push(`Alert: price touched your ${TOOL_NAMES[d.kind].toLowerCase()} at ${p.toFixed(a.spec.digits)}`); }
       }
     }
     if (i >= base.length - 1) { setPlay(false); toast('End of your data.'); }
@@ -237,34 +245,48 @@ export default function BacktestPage() {
   const lines = useMemo<BtLine[]>(() => {
     if (!a) return [];
     const L: BtLine[] = [];
-    a.positions.forEach((p) => {
+    if (cfg.askLine && base) L.push({ id: 'ask', price: +(bid + a.spread).toFixed(a.spec.digits), color: cfg.askColor, title: 'Ask', dashed: true });
+    if (cfg.tPositions) a.positions.forEach((p) => {
       L.push({ id: `p:${p.id}:e`, price: p.entry, color: '#787b86', title: `${p.side === 'buy' ? 'Buy' : 'Sell'} ${p.lots}`, dashed: true });
       if (p.sl !== undefined) L.push({ id: `p:${p.id}:sl`, price: p.sl, color: '#f23645', title: 'SL', drag: true });
       if (p.tp !== undefined) L.push({ id: `p:${p.id}:tp`, price: p.tp, color: '#089981', title: 'TP', drag: true });
     });
-    a.orders.forEach((o) => {
+    if (cfg.tOrders) a.orders.forEach((o) => {
       L.push({ id: `o:${o.id}:px`, price: o.price, color: '#2962ff', title: `${o.side} ${o.kind} ${o.lots}`, drag: true });
       if (o.sl !== undefined) L.push({ id: `o:${o.id}:sl`, price: o.sl, color: '#f23645', title: 'SL', drag: true, dashed: true });
       if (o.tp !== undefined) L.push({ id: `o:${o.id}:tp`, price: o.tp, color: '#089981', title: 'TP', drag: true, dashed: true });
     });
     return L;
-  }, [a, rev]); // eslint-disable-line
+  }, [a, rev, cfg, bid]); // eslint-disable-line
   const markers = useMemo<BtMarker[]>(() => {
-    if (!a || !visible.length) return [];
+    if (!a || !visible.length || !cfg.tExec) return [];
     const s = tf * 60, b = (t: number) => Math.floor(t / s) * s, lastT = visible[visible.length - 1].t, seen = new Set(visible.map((v) => v.t));
     const M: BtMarker[] = [];
     a.history.slice(-150).forEach((h) => {
       M.push({ time: b(h.t), position: h.side === 'buy' ? 'belowBar' : 'aboveBar', color: h.side === 'buy' ? '#089981' : '#f23645', shape: h.side === 'buy' ? 'arrowUp' : 'arrowDown', text: '' });
-      M.push({ time: b(h.xt), position: 'aboveBar', color: h.pnl - h.comm >= 0 ? '#089981' : '#f23645', shape: 'circle', text: sgn(h.pnl - h.comm).replace('.00', '') });
+      M.push({ time: b(h.xt), position: 'aboveBar', color: h.pnl - h.comm >= 0 ? '#089981' : '#f23645', shape: 'circle', text: cfg.tExecPnl ? sgn(h.pnl - h.comm).replace('.00', '') : '' });
     });
     a.positions.forEach((p) => M.push({ time: b(p.t), position: p.side === 'buy' ? 'belowBar' : 'aboveBar', color: p.side === 'buy' ? '#089981' : '#f23645', shape: p.side === 'buy' ? 'arrowUp' : 'arrowDown', text: p.side === 'buy' ? 'Buy' : 'Sell' }));
     return M.filter((m) => m.time <= lastT && seen.has(m.time));
-  }, [a, rev, visible, tf]); // eslint-disable-line
+  }, [a, rev, visible, tf, cfg]); // eslint-disable-line
   const onDrag = (id: string, price: number) => {
     if (!a) return; const [k, ref, f] = id.split(':');
     if (k === 'p') { const p = a.positions.find((x) => x.id === ref); if (!p) return; const bad = checkStops(p.side, p.side === 'buy' ? bid : bid + a.spread, f === 'sl' ? price : p.sl, f === 'tp' ? price : p.tp); if (bad) { toast(bad); setRev((r) => r + 1); return; } if (f === 'sl') p.sl = price; else p.tp = price; }
     if (k === 'o') { const o = a.orders.find((x) => x.id === ref); if (!o) return; const nx = { ...o, [f === 'px' ? 'price' : f]: price }; const bad = checkStops(o.side, nx.price, nx.sl, nx.tp); if (bad) { toast(bad); setRev((r) => r + 1); return; } Object.assign(o, nx); }
     commit(a);
+  };
+
+  // Right-click menu actions.
+  const onContext = (act: CtxAction, price: number) => {
+    if (!a || !base) return;
+    const d = a.spec.digits, p = +price.toFixed(d), ask = bid + a.spread;
+    if (act === 'alert') { setDrawings([...drawings, { id: Math.random().toString(36).slice(2, 10), kind: 'hline', color: '#f59e0b', pts: [{ t: base[ci].t, p }], alert: true }]); toast(`Alert added at ${p.toFixed(d)}`); return; }
+    if (act === 'sell') { place('sell', p > bid ? 'limit' : 'stop', p, undefined, undefined, posLots); return; }
+    if (act === 'buy') { place('buy', p > ask ? 'stop' : 'limit', p, undefined, undefined, posLots); return; }
+    if (act === 'order') { setSide(true); setKind(p > ask ? 'stop' : p < bid ? 'limit' : 'market'); setPx(p.toFixed(d)); return; }
+    if (act === 'tree') { setModal('tree'); return; }
+    if (act === 'settings') { setModal('chart'); return; }
+    if (act === 'removeAll' && drawings.length && confirm(`Remove all ${drawings.length} drawings?`)) setDrawings([]);
   };
 
   // Keyboard.
@@ -274,7 +296,7 @@ export default function BacktestPage() {
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
-      if (e.altKey && HOTKEYS[e.key.toLowerCase()]) { e.preventDefault(); setTool(HOTKEYS[e.key.toLowerCase()]); return; }
+      if (e.altKey && !e.shiftKey && HOTKEYS[e.key.toLowerCase()]) { e.preventDefault(); setTool(HOTKEYS[e.key.toLowerCase()]); return; }
       if (mod || e.altKey || !a || !base) return;
       if (e.code === 'Space') { e.preventDefault(); setPlay((p) => !p); } else if (e.key === 'ArrowRight' && e.shiftKey) { e.preventDefault(); nextCandle(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); nextCandle(); }
@@ -335,7 +357,7 @@ export default function BacktestPage() {
           <button onClick={() => { setMenu(''); setCreating(true); }}>New backtest…</button>
         </div>}
       </div>}
-      <button className="btib" title="Account and costs" disabled={!a} onClick={() => setModal('settings')}><I k="gear" /></button>
+      <button className="btib" title="Chart settings" onClick={() => setModal('chart')}><I k="gear" /></button>
       <button className="btib hidem" title="Full screen" onClick={() => { const d = document as any; if (d.fullscreenElement) d.exitFullscreen?.(); else root.current?.requestFullscreen?.(); }}><I k="full" /></button>
       <button className="btib" title="Save chart image" disabled={!ready} onClick={() => chartApi.current?.shot(`${a?.spec.symbol || 'chart'}-${tfName}-${fmtT(a?.cursor || 0).replace(/[: ]/g, '-')}.png`)}><I k="camera" /></button>
       <button className={'bttrade' + (side ? ' on' : '')} onClick={() => setSide(!side)}>Trade</button>
@@ -374,7 +396,7 @@ export default function BacktestPage() {
             : missing ? <Missing a={a} onLoaded={(b) => { setBase(b); setMissing(false); }} />
             : !base ? <div className="btcmsg">Loading candles…</div>
             : <BtChart bars={visible} reset={`${a.id}|${tf}|${jump}`} sec={tf * 60} lines={lines} markers={markers} digits={a.spec.digits} pip={pip} title={`${a.spec.symbol} · ${tfName} · Backtest`}
-                ctype={ctype} inds={inds} tool={tool} cursorTool={cursorTool} setTool={setTool} contract={a.spec.contract} posLots={posLots} magnet={magnet} locked={locked} hidden={hidden} drawings={drawings} onDrawings={(d) => setDrawings(d)} onDrag={onDrag} onTradeTool={tradeTool} apiRef={chartApi}>
+                ctype={ctype} inds={inds} tool={tool} cursorTool={cursorTool} setTool={setTool} contract={a.spec.contract} posLots={posLots} magnet={magnet} locked={locked} hidden={hidden} drawings={drawings} onDrawings={(d) => setDrawings(d)} onDrag={onDrag} onTradeTool={tradeTool} apiRef={chartApi} cfg={cfg} symbol={a.spec.symbol} wm={`${a.spec.symbol}, ${tfName} · Replay`} bid={bid} ask={bid + a.spread} onContext={onContext}>
                 <div className="btquick">
                   <button className="s" onClick={() => trade('sell')}><b>{bid.toFixed(a.spec.digits)}</b><span>SELL</span></button>
                   <em>{(a.spread / pip).toFixed(1)}</em>
@@ -437,7 +459,7 @@ export default function BacktestPage() {
       <div className="btptabs">{([['pos', `Positions${a?.positions.length ? ' ' + a.positions.length : ''}`], ['ord', `Orders${a?.orders.length ? ' ' + a.orders.length : ''}`], ['hist', 'History'], ['stats', 'Stats']] as const).map(([k, l]) => <button key={k} className={panel === k ? 'on' : ''} disabled={!ready} onClick={() => setPanel(panel === k ? '' : k)}>{l}</button>)}</div>
       <span className="btgrow" />
       {snap && <span className={'btpl ' + (snap.floating >= 0 ? 'pos' : 'neg')} title="Floating P/L">{sgn(snap.floating)}</span>}
-      {a && base && <span className="btclock" title="Replay time"><span className="btprog"><i style={{ width: `${Math.round((ci / Math.max(1, base.length - 1)) * 100)}%` }} /></span>{fmtT(base[ci].t)} UTC</span>}
+      {a && base && <span className="btclock" title="Replay time"><span className="btprog"><i style={{ width: `${Math.round((ci / Math.max(1, base.length - 1)) * 100)}%` }} /></span>{fmtTime(base[ci].t, cfg)} {cfg.tz === 'local' ? '' : cfg.tz}</span>}
     </footer>
 
     <Modal open={creating} onClose={() => setCreating(false)} title="New backtest">
@@ -451,8 +473,17 @@ export default function BacktestPage() {
       {a && <form onSubmit={(e) => { e.preventDefault(); const v = String(new FormData(e.currentTarget).get('n') || '').trim(); if (v) { a.name = v.slice(0, 60); commit(a); } setModal(''); }} style={{ display: 'grid', gap: 12 }}>
         <input name="n" defaultValue={a.name} maxLength={60} autoFocus aria-label="Name" /><button className="btn pri">Save</button></form>}
     </Modal>
+    <ChartSettings open={modal === 'chart'} cfg={cfg} onClose={() => setModal('')} onSave={(c) => { setCfg(c); saveCfg(c); }} />
+    <Modal open={modal === 'tree'} onClose={() => setModal('')} title={`Object tree (${drawings.length})`}>
+      {drawings.length ? <ul className="bttree">{[...drawings].reverse().map((d) => <li key={d.id} className={d.hidden ? 'off' : ''}>
+        <i style={{ background: d.color }} /><span>{TOOL_NAMES[d.kind]}{d.text ? ` · ${d.text}` : ''}{d.alert ? ' 🔔' : ''}</span>
+        <button className="linkbtn small" onClick={() => setDrawings(drawings.map((x) => (x.id === d.id ? { ...x, hidden: !x.hidden } : x)))}>{d.hidden ? 'Show' : 'Hide'}</button>
+        <button className="linkbtn small" onClick={() => setDrawings(drawings.map((x) => (x.id === d.id ? { ...x, locked: !x.locked } : x)))}>{d.locked ? 'Unlock' : 'Lock'}</button>
+        <button className="linkbtn small dngtext" onClick={() => setDrawings(drawings.filter((x) => x.id !== d.id))}>Delete</button></li>)}</ul>
+        : <p className="mute">No drawings on this chart yet.</p>}
+    </Modal>
     <Modal open={modal === 'keys'} onClose={() => setModal('')} title="Keyboard shortcuts">
-      <dl className="btkeys">{[['Space', 'Play / pause replay'], ['→', 'Next candle'], ['B / S', 'Buy / sell at market'], ['Alt+T', 'Trend line'], ['Alt+H', 'Horizontal line'], ['Alt+J', 'Horizontal ray'], ['Alt+V', 'Vertical line'], ['Alt+C', 'Cross line'], ['Alt+F', 'Fib retracement'], ['Alt+R', 'Rectangle'], ['Alt+L / Alt+S', 'Long / short position'], ['Delete', 'Delete selected drawing'], ['Esc', 'Cancel drawing'], ['Ctrl+Z / Ctrl+Y', 'Undo / redo drawings']].map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}</dl>
+      <dl className="btkeys">{[['Space', 'Play / pause replay'], ['→', 'Next candle'], ['B / S', 'Buy / sell at market'], ['Alt+T', 'Trend line'], ['Alt+H', 'Horizontal line'], ['Alt+J', 'Horizontal ray'], ['Alt+V', 'Vertical line'], ['Alt+C', 'Cross line'], ['Alt+F', 'Fib retracement'], ['Alt+L / Alt+S', 'Long / short position'], ['Alt+R', 'Reset chart view'], ['Alt+A', 'Add alert at the cursor price'], ['Alt+Shift+B / S', 'Buy / sell order at the cursor price'], ['Shift+T', 'Order panel at the cursor price'], ['Ctrl+C / Ctrl+V', 'Copy / paste a drawing'], ['Delete', 'Delete selected drawing'], ['Esc', 'Cancel drawing'], ['Ctrl+Z / Ctrl+Y', 'Undo / redo drawings']].map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}</dl>
     </Modal>
   </div>);
 }

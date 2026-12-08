@@ -9,7 +9,7 @@ export type DrawKind =
 export type LineStyle = 'solid' | 'dash' | 'dot';
 export type Drawing = {
   id: string; kind: DrawKind; pts: Pt[]; color: string; text?: string; lots?: number;
-  width?: number; style?: LineStyle; fill?: string; fill2?: string; locked?: boolean; alert?: boolean; // long/short: fill = target, fill2 = stop
+  width?: number; style?: LineStyle; fill?: string; fill2?: string; locked?: boolean; alert?: boolean; hidden?: boolean; // long/short: fill = target, fill2 = stop
 };
 export const DASH: Record<LineStyle, string | undefined> = { solid: undefined, dash: '7 5', dot: '2 4' };
 /** Drawings whose background colour can be changed. */
@@ -178,7 +178,7 @@ export function cleanDrawings(x: unknown): Drawing[] {
     .slice(-200).map((d: any) => ({ id: d.id, kind: d.kind, color: typeof d.color === 'string' ? d.color.slice(0, 20) : DEFAULT_COLOR[d.kind as DrawKind], pts: d.pts.slice(0, d.kind === 'brush' ? 400 : 3).map((p: any) => ({ t: +p.t, p: +p.p })),
       ...(typeof d.text === 'string' ? { text: d.text.slice(0, 200) } : {}), ...(Number.isFinite(d.lots) && d.lots > 0 ? { lots: +d.lots } : {}),
       ...(Number.isFinite(d.width) && d.width >= 1 && d.width <= 4 ? { width: +d.width } : {}), ...(['solid', 'dash', 'dot'].includes(d.style) ? { style: d.style } : {}),
-      ...(typeof d.fill === 'string' ? { fill: d.fill.slice(0, 20) } : {}), ...(typeof d.fill2 === 'string' ? { fill2: d.fill2.slice(0, 20) } : {}), ...(d.locked === true ? { locked: true } : {}), ...(d.alert === true ? { alert: true } : {}) }));
+      ...(typeof d.fill === 'string' ? { fill: d.fill.slice(0, 20) } : {}), ...(typeof d.fill2 === 'string' ? { fill2: d.fill2.slice(0, 20) } : {}), ...(d.locked === true ? { locked: true } : {}), ...(d.alert === true ? { alert: true } : {}), ...(d.hidden === true ? { hidden: true } : {}) }));
 }
 
 /** Moving averages for the indicator menu. */
