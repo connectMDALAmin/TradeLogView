@@ -616,17 +616,44 @@ function Positions({ a, bid, t, onChange }: { a: BtAccount; bid: number; t: numb
 function AccountTab({ a, bid, t, onChange, onDelete }: { a: BtAccount; bid: number; t: number; onChange: () => void; onDelete: () => void }) {
   const toast = useToast(); const [amt, setAmt] = useState('1000');
   const set = (k: 'spread' | 'commission' | 'leverage', v: number) => { if (Number.isFinite(v) && v >= 0) { (a as any)[k] = k === 'spread' ? v * a.spec.pip : k === 'leverage' ? Math.max(1, v) : v; onChange(); } };
-  return (<div className="btacctab">
-    <div><h4>Deposit or withdraw</h4><div className="btrow2"><input type="number" min="1" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="Amount" />
-      <button className="btn sm" onClick={() => { const r = cash(a, 'deposit', +amt, t, bid); if (r) toast(r.error); else { toast('Deposited'); onChange(); } }}>Deposit</button>
-      <button className="btn sm" onClick={() => { const r = cash(a, 'withdraw', +amt, t, bid); if (r) toast(r.error); else { toast('Withdrawn'); onChange(); } }}>Withdraw</button></div>
-      <ul className="btledger">{[...a.ledger].reverse().slice(0, 20).map((l, i) => <li key={i}><span>{fmtT(l.t)}</span><span>{l.note || l.kind}</span><b className={l.kind === 'deposit' ? 'pos' : 'neg'}>{l.kind === 'deposit' ? '+' : '−'}{usd(l.amount)}</b></li>)}</ul></div>
-    <div><h4>Trading costs</h4><div className="btgrid">
-      <label className="f">Spread (pips)<input type="number" step="any" min="0" defaultValue={+(a.spread / a.spec.pip).toFixed(2)} onBlur={(e) => set('spread', +e.target.value)} /></label>
-      <label className="f">Commission ($/lot)<input type="number" step="any" min="0" defaultValue={a.commission} onBlur={(e) => set('commission', +e.target.value)} /></label>
-      <label className="f">Leverage 1:<input type="number" min="1" defaultValue={a.leverage} onBlur={(e) => set('leverage', +e.target.value)} /></label></div>
-      <p className="mute small">{a.spec.symbol}: contract {a.spec.contract.toLocaleString()}, pip {a.spec.pip}. Data: {a.dataset.name}.</p>
-      <button className="linkbtn small dngtext" onClick={onDelete}>Delete this backtest</button></div>
+  const snap = snapshot(a, bid);
+  const move = (kind: 'deposit' | 'withdraw') => { const r = cash(a, kind, +amt, t, bid); if (r) toast(r.error); else { toast(kind === 'deposit' ? `Deposited ${usd(+amt)}` : `Withdrew ${usd(+amt)}`); onChange(); } };
+  return (<div className="btacct2">
+    <div className="btacsum">
+      <div><span>Balance</span><b>{usd(snap.balance)}</b></div>
+      <div><span>Equity</span><b>{usd(snap.equity)}</b></div>
+      <div><span>Free margin</span><b>{usd(snap.free)}</b></div>
+    </div>
+
+    <section>
+      <h4>Deposit or withdraw</h4>
+      <div className="btcash">
+        <div className="btamt"><span>$</span><input type="number" min="1" step="any" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="Amount" /></div>
+        <button className="btn sm pri" onClick={() => move('deposit')}>Deposit</button>
+        <button className="btn sm" onClick={() => move('withdraw')}>Withdraw</button>
+      </div>
+      <div className="btchips">{[100, 500, 1000, 5000].map((v) => <button key={v} className={+amt === v ? 'on' : ''} onClick={() => setAmt(String(v))}>${v.toLocaleString()}</button>)}</div>
+      {a.ledger.length > 0 && <div className="btledger2">
+        <div className="hd"><span>Date (UTC)</span><span>Type</span><span>Amount</span></div>
+        {[...a.ledger].reverse().slice(0, 30).map((l, i) => <div key={i} className="rw">
+          <span className="mute">{fmtT(l.t)}</span>
+          <span><i className={'btbadge ' + l.kind}>{l.note || (l.kind === 'deposit' ? 'Deposit' : 'Withdrawal')}</i></span>
+          <b className={l.kind === 'deposit' ? 'pos' : 'neg'}>{l.kind === 'deposit' ? '+' : '−'}{usd(l.amount).replace('−', '')}</b>
+        </div>)}
+      </div>}
+    </section>
+
+    <section>
+      <h4>Trading costs</h4>
+      <div className="btcosts">
+        <label>Spread<span className="btunit"><input type="number" step="any" min="0" defaultValue={+(a.spread / a.spec.pip).toFixed(2)} onBlur={(e) => set('spread', +e.target.value)} /><em>pips</em></span></label>
+        <label>Commission<span className="btunit"><input type="number" step="any" min="0" defaultValue={a.commission} onBlur={(e) => set('commission', +e.target.value)} /><em>$ / lot</em></span></label>
+        <label>Leverage<span className="btunit pre"><em>1 :</em><input type="number" min="1" defaultValue={a.leverage} onBlur={(e) => set('leverage', +e.target.value)} /></span></label>
+      </div>
+      <p className="mute small" style={{ margin: '8px 0 0' }}>{a.spec.symbol} · contract {a.spec.contract.toLocaleString()} · pip {a.spec.pip} · data: {a.dataset.name}</p>
+    </section>
+
+    <div className="btacfoot"><button className="linkbtn small dngtext" onClick={onDelete}>Delete this backtest</button></div>
   </div>);
 }
 
