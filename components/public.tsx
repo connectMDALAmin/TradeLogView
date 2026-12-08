@@ -108,7 +108,7 @@ export function Footer() {
           <path className="ftline" d={CURVE} />
         </svg>
         <div className="ftin">
-          <h2 id="ftcta-h">{t('Your trades already know')} <em>{t('what’s costing you.')}</em></h2>
+          <h2 id="ftcta-h">{t('Every trade leaves a clue.')} <em>{t('Start reading yours.')}</em></h2>
           <p>{t('Import your history in a minute. Your journal, reports and AI coach do the rest.')}</p>
           <div className="ftbtns"><Link className="ftbt pri" href="/signup">{t('Start free')} →</Link><button type="button" className="ftbt sec" onClick={demo}>{t('Try the demo')}</button></div>
           <div className="ftsmall">{t('Free forever · No card needed · Any broker CSV or MT4/MT5')}</div>
