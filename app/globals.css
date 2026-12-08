@@ -1403,3 +1403,4 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .reschk>div{padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
 .reschk h3{margin:0 0 8px}.reschk ul{margin:0;padding-left:18px}
 @media(max-width:700px){.reschk{grid-template-columns:1fr}}
+.ftyt{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;text-decoration:none;color:#e8edf2}.ftyt:hover{color:#c6ff3d}
