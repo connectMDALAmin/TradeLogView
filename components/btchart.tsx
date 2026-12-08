@@ -348,21 +348,23 @@ export function BtChart(P: Props) {
             if (isL ? k.h >= inf.target : k.l <= inf.target) { pnl = rAmt; closed = 'target'; break; } }
           if (!closed) { const px = bars[Math.min(iEnd, bars.length - 1)].c; pnl = (isL ? px - inf.entry : inf.entry - px) * lots * P.contract; }
         }
-        const tAbove = tp.y < e.y, cBg = pnl === null ? '#787b86' : pnl >= 0 ? UP : DOWN;
+        const TG = d.fill || UP, SL = d.fill2 || DOWN, tAbove = tp.y < e.y, cBg = pnl === null ? '#787b86' : pnl >= 0 ? TG : SL;
         const center = [`${closed ? 'Closed' : 'Open'} P&L: ${pnl === null ? '—' : (pnl >= 0 ? '' : '−') + money(Math.abs(pnl))}, Qty: ${lots}`, `Risk/reward ratio: ${inf.rr.toFixed(2)}`];
         const sq = (x: number, y: number, k: string) => <rect key={k} x={x - 4.5} y={y - 4.5} width={9} height={9} rx={1.5} fill="#fff" stroke="#2962ff" strokeWidth={1.5} />;
         return <g key={d.id}>
-          <rect x={x1} width={w} y={Math.min(e.y, tp.y)} height={Math.abs(tp.y - e.y)} fill={UP} fillOpacity={0.2} />
-          <rect x={x1} width={w} y={Math.min(e.y, sl.y)} height={Math.abs(sl.y - e.y)} fill={DOWN} fillOpacity={0.2} />
+          <rect x={x1} width={w} y={Math.min(e.y, tp.y)} height={Math.abs(tp.y - e.y)} fill={TG} fillOpacity={0.2} />
+          <rect x={x1} width={w} y={Math.min(e.y, sl.y)} height={Math.abs(sl.y - e.y)} fill={SL} fillOpacity={0.2} />
           {on && <line x1={x1} x2={x2} y1={e.y} y2={e.y} stroke="#787b86" strokeWidth={1} />}
-          {label(mid, tAbove ? tp.y - 4 : tp.y + 4, [`Target: ${fmt(inf.reward)} (${inf.rewardPct.toFixed(3)}%) ${inf.rewardPips.toFixed(1)} pips, Amount: ${money(rAmt)}`], UP, 'middle', tAbove ? 'bottom' : 'top')}
-          {label(mid, tAbove ? sl.y + 4 : sl.y - 4, [`Stop: ${fmt(inf.risk)} (${inf.riskPct.toFixed(3)}%) ${inf.riskPips.toFixed(1)} pips, Amount: ${money(sAmt)}`], DOWN, 'middle', tAbove ? 'top' : 'bottom')}
+          {label(mid, tAbove ? tp.y - 4 : tp.y + 4, [`Target: ${fmt(inf.reward)} (${inf.rewardPct.toFixed(3)}%) ${inf.rewardPips.toFixed(1)} pips, Amount: ${money(rAmt)}`], TG, 'middle', tAbove ? 'bottom' : 'top')}
+          {label(mid, tAbove ? sl.y + 4 : sl.y - 4, [`Stop: ${fmt(inf.risk)} (${inf.riskPct.toFixed(3)}%) ${inf.riskPips.toFixed(1)} pips, Amount: ${money(sAmt)}`], SL, 'middle', tAbove ? 'top' : 'bottom')}
           {(() => { // Centre label goes inside whichever box has room, else below the stop label.
             const sH = Math.abs(sl.y - e.y), tH = Math.abs(tp.y - e.y);
             if (sH >= 44) return label(mid, tAbove ? e.y + 4 : e.y - 4, center, cBg, 'middle', tAbove ? 'top' : 'bottom');
             if (tH >= 44) return label(mid, tAbove ? e.y - 4 : e.y + 4, center, cBg, 'middle', tAbove ? 'bottom' : 'top');
             return label(mid, tAbove ? sl.y + 30 : sl.y - 30, center, cBg, 'middle', tAbove ? 'top' : 'bottom');
           })()}
+          {d.text && <text x={x1 + 4} y={(tAbove ? tp.y : sl.y) + (tAbove ? 16 : -6)} fill={TG} fontSize="12" fontWeight="700">{d.text}</text>}
+          {d.alert && <text x={x2 - 16} y={e.y - 5} fontSize="12">🔔</text>}
           {on && <><circle cx={x1} cy={e.y} r={5} fill="#fff" stroke="#2962ff" strokeWidth={1.5} />{sq(x1, sl.y, 's')}{sq(x1, tp.y, 't')}{sq(x2, e.y, 'r')}</>}
         </g>;
       }

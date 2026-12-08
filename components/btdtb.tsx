@@ -16,7 +16,7 @@ const ic: Record<string, ReactNode> = {
   unlock: <><rect x="5" y="11" width="14" height="9" rx="1.5" /><path d="M8 11V8a4 4 0 0 1 7.5-2" /></>,
   trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></>,
   more: <><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></>,
-  trade: <><path d="M4 17l5-5 4 3 7-8" /><path d="M15 7h5v5" /></>,
+  trade: <><rect x="3" y="5" width="15" height="14" rx="2" /><path d="M6 15l3-3 3 2 3-4" /><path d="M19 3v6M16 6h6" /></>,
 };
 const I = ({ k }: { k: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ic[k]}</svg>;
 
@@ -27,7 +27,7 @@ type Props = {
 };
 
 export function DrawToolbar({ d, box, digits, posLots, update, remove, clone, order, trade, editText }: Props) {
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null), [menu, setMenu] = useState<'' | 'line' | 'fill' | 'text' | 'more' | 'set'>('');
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null), [menu, setMenu] = useState<'' | 'line' | 'fill' | 'fill2' | 'text' | 'more' | 'set'>('');
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { try { const p = JSON.parse(localStorage.getItem('tlv.bt.tb') || 'null'); if (p && Number.isFinite(p.x)) setPos(p); } catch { /* ignore */ } }, []);
   useEffect(() => { setMenu(''); }, [d.id]);
@@ -56,22 +56,26 @@ export function DrawToolbar({ d, box, digits, posLots, update, remove, clone, or
   return (<div className="btdtb" ref={ref} style={{ left: at.x, top: at.y }} onPointerDown={(e) => e.stopPropagation()}>
     <span className="btgrip" title="Drag to move" onPointerDown={grip}><I k="grip" /></span>
     <button title="Clone" onClick={clone}><I k="clone" /></button>
-    {!isPos && <button title={d.kind === 'text' ? 'Edit text' : 'Text'} className={menu === 'text' ? 'on' : ''} onClick={() => (d.kind === 'text' ? editText() : tog('text'))}><I k="text" /><i className="bar" style={{ background: d.text ? d.color : 'transparent' }} /></button>}
+    {<button title={d.kind === 'text' ? 'Edit text' : 'Text'} className={menu === 'text' ? 'on' : ''} onClick={() => (d.kind === 'text' ? editText() : tog('text'))}><I k="text" /><i className="bar" style={{ background: d.text ? d.color : 'transparent' }} /></button>}
     {!isPos && <button title="Line colour" className={menu === 'line' ? 'on' : ''} onClick={() => tog('line')}><I k="pen" /><i className="bar" style={{ background: d.color }} /></button>}
     {fill && <button title="Background colour" className={menu === 'fill' ? 'on' : ''} onClick={() => tog('fill')}><I k="bucket" /><i className="bar" style={{ background: d.fill || d.color }} /></button>}
-    {isPos && <><label className="btlots" title="Quantity in lots">Qty<input key={d.id} type="number" step="0.01" min="0.01" defaultValue={d.lots || posLots} onBlur={(e) => { const v = Math.round(+e.target.value * 100) / 100; if (v > 0 && v !== d.lots) update({ lots: v }); }} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} /></label>
-      <button className="pri" title="Place this trade" onClick={trade}><I k="trade" /><span>Place order</span></button></>}
+    {isPos && <>
+      <button title="Target colour" className={menu === 'fill' ? 'on' : ''} onClick={() => tog('fill')}><I k="bucket" /><i className="bar" style={{ background: d.fill || '#089981' }} /></button>
+      <button title="Stop colour" className={menu === 'fill2' ? 'on' : ''} onClick={() => tog('fill2')}><I k="bucket" /><i className="bar" style={{ background: d.fill2 || '#f23645' }} /></button>
+      <button title={`Place this trade (${d.lots || posLots} lot)`} onClick={trade}><I k="trade" /></button></>}
     <button title="Settings" className={menu === 'set' ? 'on' : ''} onClick={() => tog('set')}><I k="gear" /></button>
-    {alert && <button title={d.alert ? 'Alert on: replay pauses when price touches this line' : 'Add alert: pause replay when price touches this line'} className={d.alert ? 'on' : ''} onClick={() => update({ alert: !d.alert })}><I k="bell" /></button>}
+    {alert && <button title={isPos ? (d.alert ? 'Alert on: replay pauses when price returns to the entry' : 'Add alert: pause replay when price reaches the entry') : d.alert ? 'Alert on: replay pauses when price touches this line' : 'Add alert: pause replay when price touches this line'} className={d.alert ? 'on' : ''} onClick={() => update({ alert: !d.alert })}><I k="bell" /></button>}
     <button title={d.locked ? 'Unlock' : 'Lock'} className={d.locked ? 'on' : ''} onClick={() => update({ locked: !d.locked })}><I k={d.locked ? 'lock' : 'unlock'} /></button>
     <button title="Delete (Del)" onClick={remove}><I k="trash" /></button>
     <button title="More" className={menu === 'more' ? 'on' : ''} onClick={() => tog('more')}><I k="more" /></button>
 
     {menu === 'line' && <div className="btdpop" style={popStyle}><div className="btdpl">Line colour</div>{swatches(d.color, (c) => update({ color: c }))}{lineOpts}</div>}
-    {menu === 'fill' && <div className="btdpop" style={popStyle}><div className="btdpl">Background</div>{swatches(d.fill || d.color, (c) => update({ fill: c }))}</div>}
-    {menu === 'text' && <div className="btdpop" style={popStyle}><div className="btdpl">Text on the line</div>
+    {menu === 'fill' && <div className="btdpop" style={popStyle}><div className="btdpl">{isPos ? 'Target colour' : 'Background'}</div>{swatches(d.fill || (isPos ? '#089981' : d.color), (c) => update({ fill: c }))}</div>}
+    {menu === 'fill2' && <div className="btdpop" style={popStyle}><div className="btdpl">Stop colour</div>{swatches(d.fill2 || '#f23645', (c) => update({ fill2: c }))}</div>}
+    {menu === 'text' && <div className="btdpop" style={popStyle}><div className="btdpl">{isPos ? 'Text on the position' : 'Text on the line'}</div>
       <input autoFocus defaultValue={d.text || ''} maxLength={200} placeholder="e.g. Support" onKeyDown={(e) => { if (e.key === 'Enter') { update({ text: (e.target as HTMLInputElement).value.trim() || undefined }); setMenu(''); } }} onBlur={(e) => update({ text: e.target.value.trim() || undefined })} /></div>}
     {menu === 'more' && <div className="btdpop list" style={popStyle}>
+      {isPos && <button onClick={() => { trade(); setMenu(''); }}>Place this trade</button>}
       <button onClick={() => { clone(); setMenu(''); }}>Clone</button>
       <button onClick={() => { order('front'); setMenu(''); }}>Bring to front</button>
       <button onClick={() => { order('back'); setMenu(''); }}>Send to back</button>
@@ -86,6 +90,10 @@ export function DrawToolbar({ d, box, digits, posLots, update, remove, clone, or
           if (i === 0) { const dp = v - pts[0].p; pts.forEach((p) => (p.p += dp)); } else if (i === 1) pts[1].p = L ? Math.min(v, pts[0].p) : Math.max(v, pts[0].p); else pts[2].p = L ? Math.max(v, pts[0].p) : Math.min(v, pts[0].p);
           update({ pts }); }} /></label>)}
         <label className="f">Qty (lots)<input type="number" step="0.01" min="0.01" defaultValue={d.lots || posLots} onBlur={(e) => { const v = Math.round(+e.target.value * 100) / 100; if (v > 0) update({ lots: v }); }} /></label>
+        <div style={{ gridColumn: '1/-1' }}><div className="btdpl">Target colour</div>{swatches(d.fill || '#089981', (c) => update({ fill: c }))}</div>
+        <div style={{ gridColumn: '1/-1' }}><div className="btdpl">Stop colour</div>{swatches(d.fill2 || '#f23645', (c) => update({ fill2: c }))}</div>
+        <label className="f" style={{ gridColumn: '1/-1' }}>Text<input defaultValue={d.text || ''} maxLength={200} onBlur={(e) => update({ text: e.target.value.trim() || undefined })} /></label>
+        <button className="btn pri" style={{ gridColumn: '1/-1' }} onClick={trade}>Place this trade</button>
       </div> : <>
         <div className="btdpl">Line colour</div>{swatches(d.color, (c) => update({ color: c }))}
         {lineOpts}
