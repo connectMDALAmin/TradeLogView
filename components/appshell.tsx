@@ -10,6 +10,7 @@ import { fdate, initials } from '@/lib/format';
 import { Ico, LogoMark, Wordmark, Modal } from '@/components/ui';
 import { NewTradeModal } from '@/components/trades';
 import { ThemeToggle } from '@/components/theme';
+import { ProfileSlot } from '@/components/slot';
 import { useTickets } from '@/lib/tickets';
 import { LoadingTip, Tour, startTour, useG } from '@/components/guide';
 import { needsVerify } from '@/lib/verify';
@@ -61,6 +62,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return null;
   })();
   const title = TITLES[path] || (path.startsWith('/app/admin') ? 'Admin' : path.startsWith('/app/trades/') ? 'Trade view' : '');
+
+  // Backtesting is a full-screen workspace with its own toolbars.
+  if (path === '/app/backtest') return (<div className="app bare"><ProfileSlot.Provider value={<div className="topright"><ProfileMenu profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>}>{children}</ProfileSlot.Provider><AgentRunner /></div>);
 
   return (
     <div className={'app v2 ' + (drawer ? 'dopen ' : '') + (collapsed ? 'navmini' : '')}>

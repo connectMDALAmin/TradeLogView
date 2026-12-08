@@ -1,3 +1,4 @@
+import { Drawing, cleanDrawings } from './btdraw';
 // Backtesting engine: plain functions, no UI. Prices in the uploaded data are bid prices (as MT4/MT5 export them);
 // buys fill at ask = bid + spread and close at bid, sells fill at bid and close at ask.
 
@@ -71,7 +72,8 @@ export type BtAccount = {
   dataset: { key: string; name: string; bars: number; from: number; to: number };
   tf: number; cursor: number; // cursor = time (s) of the last visible base bar
   balance: number; ledger: Ledger[]; positions: Position[]; orders: Order[]; history: Closed[];
-  marks?: number[]; // horizontal lines drawn on the chart
+  marks?: number[]; // old horizontal lines (v1)
+  draw?: Drawing[]; // chart drawings
 };
 const RID = () => Math.random().toString(36).slice(2, 10);
 
@@ -181,5 +183,5 @@ export function cleanAccount(x: any): BtAccount | null {
   const n = (v: any, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
   return { id: x.id, name: String(x.name || 'Backtest').slice(0, 60), created: n(x.created, 0), spec: { symbol: String(x.spec.symbol || ''), contract: n(x.spec.contract, 1), pip: n(x.spec.pip, 0.0001), digits: n(x.spec.digits, 5) },
     spread: n(x.spread, 0), commission: n(x.commission, 0), leverage: n(x.leverage, 100), dataset: { key: String(x.dataset.key || ''), name: String(x.dataset.name || ''), bars: n(x.dataset.bars, 0), from: n(x.dataset.from, 0), to: n(x.dataset.to, 0) },
-    tf: n(x.tf, 1), cursor: n(x.cursor, 0), balance: n(x.balance, 0), ledger: Array.isArray(x.ledger) ? x.ledger : [], positions: Array.isArray(x.positions) ? x.positions : [], orders: Array.isArray(x.orders) ? x.orders : [], history: Array.isArray(x.history) ? x.history : [], marks: Array.isArray(x.marks) ? x.marks.filter((v: any) => typeof v === 'number').slice(0, 50) : [] };
+    tf: n(x.tf, 1), cursor: n(x.cursor, 0), balance: n(x.balance, 0), ledger: Array.isArray(x.ledger) ? x.ledger : [], positions: Array.isArray(x.positions) ? x.positions : [], orders: Array.isArray(x.orders) ? x.orders : [], history: Array.isArray(x.history) ? x.history : [], marks: Array.isArray(x.marks) ? x.marks.filter((v: any) => typeof v === 'number').slice(0, 50) : [], draw: cleanDrawings(x.draw) };
 }
