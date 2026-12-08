@@ -10,7 +10,7 @@ import { ProfileSlot } from '@/components/slot';
 import { BtChart, BtLine, BtMarker, ChartApi, ChartType, CtxAction } from '@/components/btchart';
 import { ChartCfg, ChartSettings, DEFAULT_CFG, fmtTime, loadCfg, saveCfg } from '@/components/btsettings';
 import {
-  Bar, BtAccount, Side, Spec, TFS, baseTf, btStats, cash, checkStops, closeManual, guessSpec, idxAt, lotsForRisk, marketOrder, newAccount,
+  Bar, BtAccount, Side, Spec, TFS, baseTf, bucketStart, btStats, cash, checkStops, closeManual, guessSpec, idxAt, lotsForRisk, marketOrder, newAccount,
   pendingOrder, resample, snapshot, stepBar,
 } from '@/lib/backtest';
 import { DataMeta, dataKey, listData, loadAccounts, loadData, readCandleFiles, removeAccount, sampleBars, saveAccount, saveData } from '@/lib/btdata';
@@ -210,8 +210,8 @@ export default function BacktestPage() {
   const upd = stepTf || tf;
   const stepBucket = useCallback(() => {
     if (!a || !base) return; const i0 = idxAt(base, a.cursor);
-    const s = upd * 60, b0 = Math.floor(base[i0].t / s); let n = 0;
-    while (i0 + n + 1 < base.length && Math.floor(base[i0 + n + 1].t / s) === b0) n++;
+    const b0 = bucketStart(base[i0].t, upd); let n = 0;
+    while (i0 + n + 1 < base.length && bucketStart(base[i0 + n + 1].t, upd) === b0) n++;
     step(n + 1);
   }, [a, base, upd, step]);
   const nextCandle = () => { setPlay(false); stepBucket(); };
@@ -279,7 +279,7 @@ export default function BacktestPage() {
   }, [a, rev, cfg, bid]); // eslint-disable-line
   const markers = useMemo<BtMarker[]>(() => {
     if (!a || !visible.length || !cfg.tExec) return [];
-    const s = tf * 60, b = (t: number) => Math.floor(t / s) * s, lastT = visible[visible.length - 1].t, cb = shown.bars;
+    const b = (t: number) => bucketStart(t, tf), lastT = visible[visible.length - 1].t, cb = shown.bars;
     const has = (t: number) => { const i = idxAt(cb, t); return i >= 0 && cb[i].t === t; };
     const M: BtMarker[] = [];
     a.history.slice(-150).forEach((h) => {

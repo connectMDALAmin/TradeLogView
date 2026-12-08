@@ -29,12 +29,18 @@ export function baseTf(bars: Bar[]) {
   let m = Infinity; for (let i = 1; i < Math.min(bars.length, 500); i++) m = Math.min(m, bars[i].t - bars[i - 1].t);
   return Number.isFinite(m) ? Math.max(1, Math.round(m / 60)) : 1;
 }
-export const TFS: [string, number][] = [['1m', 1], ['5m', 5], ['15m', 15], ['30m', 30], ['1h', 60], ['4h', 240], ['D', 1440]];
-/** Builds a higher timeframe from smaller bars (UTC-aligned buckets). */
+export const TFS: [string, number][] = [['1m', 1], ['5m', 5], ['15m', 15], ['30m', 30], ['1h', 60], ['4h', 240], ['D', 1440], ['W', 10080]];
+/** Start of the bar containing t. Weeks start on Monday 00:00 UTC (1 Jan 1970 was a Thursday, so shift by 4 days). */
+export function bucketStart(t: number, minutes: number) {
+  const s = minutes * 60;
+  if (minutes === 10080) { const off = 4 * 86400; return Math.floor((t - off) / s) * s + off; }
+  return Math.floor(t / s) * s;
+}
+/** Builds a higher timeframe from smaller bars (UTC-aligned buckets; weekly from Monday). */
 export function resample(bars: Bar[], minutes: number): Bar[] {
-  const s = minutes * 60, out: Bar[] = [];
+  const out: Bar[] = [];
   for (const b of bars) {
-    const k = Math.floor(b.t / s) * s, last = out[out.length - 1];
+    const k = bucketStart(b.t, minutes), last = out[out.length - 1];
     if (last && last.t === k) { last.h = Math.max(last.h, b.h); last.l = Math.min(last.l, b.l); last.c = b.c; }
     else out.push({ t: k, o: b.o, h: b.h, l: b.l, c: b.c });
   }

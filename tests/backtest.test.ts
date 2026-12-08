@@ -60,3 +60,10 @@ test('HistData ASCII lines and file-name symbols', () => {
   assert.equal(guessSpec('DAT_ASCII_EURUSD_M1_2025', 1.08).symbol, 'EURUSD');
   assert.equal(guessSpec('GBPJPY_M5', 190).symbol, 'GBPJPY');
 });
+
+test('weekly candles start on Monday', () => {
+  const day = 86400, mon = Date.UTC(2026, 10, 30) / 1000; // Monday 30 Nov 2026
+  const bars = [0, 1, 4, 6, 7].map((d) => ({ t: mon + d * day + 3600, o: 1, h: 2, l: 0.5, c: 1 + d }));
+  const w = resample(bars, 10080);
+  assert.equal(w.length, 2); assert.equal(w[0].t, mon); assert.equal(w[0].c, 7); assert.equal(w[1].t, mon + 7 * day);
+});

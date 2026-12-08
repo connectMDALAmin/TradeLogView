@@ -1446,7 +1446,7 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .bttrade{height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--field);cursor:pointer;font-weight:700;margin:0 2px}
 .bttrade.on{background:var(--ink);color:var(--bg)!important;border-color:var(--ink)}
 .btprof .topright{display:flex}
-.btprof .pdrop{right:0;left:auto}
+.btprof .pdrop{position:fixed;top:52px;right:8px;left:auto;z-index:90;max-width:calc(100vw - 16px)}
 .btwrap{position:relative;display:inline-flex}
 .btpop{position:fixed;z-index:60;min-width:190px;padding:6px;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--edge);border-radius:12px;box-shadow:var(--sh);display:grid;gap:1px}
 .btpop>button,.btpop>.btchk{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:8px 10px;border:0;border-radius:8px;background:none;cursor:pointer;white-space:nowrap}
