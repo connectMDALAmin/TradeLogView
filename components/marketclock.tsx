@@ -5,18 +5,26 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { SessionClock } from './sessionclock';
 import { ThemeToggle } from './theme';
 import { LogoMark } from './ui';
+import { HudLoader } from './hudloader';
 import { SESSIONS, dayBars, fmtDur, hhmm, partsIn, sessionStates, upcoming, volume, weekendEdge, zonedToUtc } from '@/lib/sessions';
 
+// Clock themes. 'auto' follows the site's light/dark switch; the others bring their own colours.
+export const CLOCK_THEMES = [['auto', 'Site theme'], ['neon', 'Neon HUD'], ['carbon', 'Carbon candles'], ['silver', 'Silver chart'], ['terminal', 'Terminal'], ['gold', 'Black & gold']] as const;
+type Ct = typeof CLOCK_THEMES[number][0];
+
 export function MarketClock() {
+  const [ct, setCt] = useState<Ct>('auto'), [boot, setBoot] = useState(2);
   const [now, setNow] = useState(() => Date.now()), [tz, setTz] = useState('UTC'), [h12, setH12] = useState(false), [pick, setPick] = useState<number | null>(null);
   const [all, setAll] = useState<string[]>([]), [full, setFull] = useState(false), [awake, setAwake] = useState(false), [idle, setIdle] = useState(false);
   const lock = useRef<any>(null), idleT = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => { const h = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(h); }, []);
   useEffect(() => {
     try { setAll((Intl as any).supportedValuesOf?.('timeZone') || []); } catch { /* old browsers */ }
-    try { const s = JSON.parse(localStorage.getItem('tlv.mh') || '{}'); if (typeof s.h12 === 'boolean') setH12(s.h12); setTz(s.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'); } catch { /* ignore */ }
+    try { const s = JSON.parse(localStorage.getItem('tlv.mh') || '{}'); if (typeof s.h12 === 'boolean') setH12(s.h12); if (CLOCK_THEMES.some((x) => x[0] === s.ct)) setCt(s.ct); setTz(s.tz || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'); } catch { /* ignore */ }
   }, []);
-  useEffect(() => { try { localStorage.setItem('tlv.mh', JSON.stringify({ tz, h12 })); } catch { /* ignore */ } }, [tz, h12]);
+  useEffect(() => { try { localStorage.setItem('tlv.mh', JSON.stringify({ ...JSON.parse(localStorage.getItem('tlv.mh') || '{}'), tz, h12, ct })); } catch { /* ignore */ } }, [tz, h12, ct]);
+  // Loading animation: shown from the server render, fades out once the clock is ready.
+  useEffect(() => { const q = matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1900, a = setTimeout(() => setBoot(1), q), b = setTimeout(() => setBoot(0), q + 600); return () => { clearTimeout(a); clearTimeout(b); }; }, []);
   // Full screen state, and hide the controls and cursor after 3 seconds without movement.
   useEffect(() => {
     const f = () => setFull(!!document.fullscreenElement); document.addEventListener('fullscreenchange', f);
@@ -45,7 +53,8 @@ export function MarketClock() {
   const t = (ms: number) => hhmm(ms, tz, h12);
   const zones = all.length ? all : [tz, 'UTC', 'Europe/London', 'America/New_York', 'Asia/Tokyo', 'Australia/Sydney'];
 
-  return (<div className={'mclock' + (idle && !pick ? ' idle' : '')}>
+  return (<div className={'mclock' + (idle && !pick ? ' idle' : '')} data-ct={ct}>
+    {boot > 0 && <HudLoader out={boot === 1} label="Syncing forex sessions" />}
     <header className="mctop">
       <Link href="/" className="mcbrand" aria-label="TradeLogView home"><LogoMark size={26} /></Link>
       <div className="mctitle"><h1>Forex Market Clock</h1><p>Live forex sessions in your time zone</p></div>
@@ -53,7 +62,8 @@ export function MarketClock() {
         <select aria-label="Time zone" value={tz} onChange={(e) => setTz(e.target.value)}>{(zones.includes(tz) ? zones : [tz, ...zones]).map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}</select>
         <button className={'mcb' + (h12 ? '' : ' on')} onClick={() => setH12(!h12)} title="12 or 24 hours">{h12 ? '12h' : '24h'}</button>
         <button className={'mcb' + (awake ? ' on' : '')} onClick={() => setAwake(!awake)} title="Keep the screen on">{awake ? '☀ Screen on' : '☾ Screen can sleep'}</button>
-        <ThemeToggle />
+        <select aria-label="Clock theme" className="mcth" value={ct} onChange={(e) => setCt(e.target.value as Ct)}>{CLOCK_THEMES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+        {ct === 'auto' && <ThemeToggle />}
         <button className="mcb pri" onClick={toggleFull} title="Full screen (F)">{full ? '⤡ Exit full screen' : '⤢ Full screen'}</button>
       </div>
     </header>
@@ -65,7 +75,7 @@ export function MarketClock() {
     </main>
     <footer className="mcfoot">
       <span className={'mcstat' + (wk.closed ? ' off' : '')}><i />{wk.closed ? 'Market closed for the weekend' : openIds.length ? 'Market open' : 'Between sessions'}</span>
-      {SESSIONS.map((s) => { const st = states.find((x) => x.s.id === s.id)!; return <span key={s.id} className={'mcs' + (st.open ? ' on' : '')} style={{ ['--c' as any]: s.color }}><b>{s.name}</b><small>{hhmm(at, s.tz, h12)} · {st.open ? 'closes in ' + fmtDur(st.end - at) : 'opens in ' + fmtDur(st.next - at)}</small></span>; })}
+      {SESSIONS.map((s) => { const st = states.find((x) => x.s.id === s.id)!; return <span key={s.id} data-s={s.id} className={'mcs' + (st.open ? ' on' : '')} style={{ ['--c' as any]: s.color }}><b>{s.name}</b><small>{hhmm(at, s.tz, h12)} · {st.open ? 'closes in ' + fmtDur(st.end - at) : 'opens in ' + fmtDur(st.next - at)}</small></span>; })}
       {pick !== null && <button className="mcb" onClick={() => setPick(null)}>Back to now</button>}
     </footer>
   </div>);

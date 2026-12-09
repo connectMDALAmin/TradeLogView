@@ -66,7 +66,7 @@ export function SessionClock(P: Props) {
     {Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * 2 * Math.PI - Math.PI / 2; return <text key={i} x={C + 233 * Math.cos(a)} y={C + 233 * Math.sin(a) + 3.5} textAnchor="middle" className="scmlab">{String(i * 5).padStart(2, '0')}</text>; })}
     {/* session arcs with names along the curve */}
     {P.bars.map(({ s, segs }, i) => { const r = R[i], on = P.openIds.includes(s.id);
-      return <g key={s.id} className={'scsess' + (on ? ' on' : '')} style={{ ['--c' as any]: s.color }}>
+      return <g key={s.id} data-s={s.id} className={'scsess' + (on ? ' on' : '')} style={{ ['--c' as any]: s.color }}>
         <circle cx={C} cy={C} r={r} className="sctrack" />
         {segs.map((g, j) => { const segOn = on && P.nowH >= g.a && P.nowH < g.b, b = Math.min(g.b, len - 0.001), mid = (g.a + b) / 2, rev = Math.cos(ang(mid)) !== 0 && Math.sin(ang(mid)) > 0.15, id = `scp-${s.id}-${j}`, span = b - g.a;
           return <g key={j}>
