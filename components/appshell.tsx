@@ -135,7 +135,7 @@ function ProfileMenu({ profile, label, onLogout, unread = 0 }: { profile: { name
         <Avatar name={profile.name} photo={me.photo} />{unread > 0 && <i className="pdot" aria-label={`${unread} unread`} />}<Ico k="chevd" />
       </button>
       {open && <div className="pdrop" role="menu">
-        <Link href="/app/account" className="phead" onClick={go}><Avatar name={profile.name} photo={me.photo} lg /><span><b>{profile.name}</b><span>{profile.email}</span><span className="pplan">{label}</span></span><span className="pedit">{t('Edit')}</span></Link>
+        <Link href="/app/account" className="phead" onClick={go}><Avatar name={profile.name} photo={me.photo} lg /><span className="ptxt"><b>{profile.name}</b><span>{profile.email}</span><span className="pplan">{label}</span></span><span className="pedit">{t('Edit')}</span></Link>
         <div className="psec">{t('Account')}</div>
         <Link href="/app/account" role="menuitem" onClick={go}><Ico k="user" />{t('Profile & settings')}</Link>
         <Link href="/app/billing" role="menuitem" onClick={go}><Ico k="card" />{t('Plan & billing')}</Link>

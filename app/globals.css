@@ -759,7 +759,7 @@ footer{flex-wrap:wrap}
 .crange{display:flex;gap:6px;align-items:center}.crange input{width:auto;min-width:0;flex:1 1 130px}
 .plang{display:flex;align-items:center;gap:10px;padding:6px 10px;border-top:1px solid var(--line);margin-top:4px}
 .plang .ico{width:18px;height:18px;color:var(--mute);flex:none}.plang select{flex:1;min-height:36px}
-.mtop{z-index:55}
+.mtop{z-index:62}
 @media(max-width:900px){.app.v2{align-content:start;grid-template-rows:auto 1fr}.app.v2 .top .tctl{display:flex;flex-wrap:wrap}.app.v2 .top .tctl>select,.app.v2 .top .tctl .crange{flex:1 1 45%}.mtop .pdrop{position:fixed;top:64px;right:10px;left:auto;max-width:calc(100vw - 20px)}}
 /* ---- brand v2 ---- */
 .wm{color:var(--ink)}
@@ -2011,3 +2011,5 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .profpicb{display:flex;gap:8px;margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chips .chip{cursor:pointer;font:inherit;font-size:13px}.chips .chip.on{background:var(--brand2);color:var(--on-brand2);border-color:transparent}
+.pdrop .phead .ptxt{min-width:0;display:grid}.pdrop .phead .ptxt>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdrop{z-index:80}
