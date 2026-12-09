@@ -1,59 +1,6 @@
 'use client';
 // Forex market hours clock and currency converter for /tools.
 import { useEffect, useMemo, useState } from 'react';
-import { SESSIONS, dayBars, fmtDur, partsIn, sessionStates, volume, weekendEdge, zonedToUtc } from '@/lib/sessions';
-
-const ZONES = ['UTC', 'Europe/London', 'Europe/Berlin', 'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'America/Sao_Paulo', 'Africa/Lagos', 'Africa/Johannesburg', 'Asia/Dubai',
-  'Asia/Karachi', 'Asia/Kolkata', 'Asia/Dhaka', 'Asia/Bangkok', 'Asia/Jakarta', 'Asia/Singapore', 'Asia/Manila', 'Asia/Hong_Kong', 'Asia/Tokyo', 'Australia/Sydney', 'Pacific/Auckland'];
-const two = (n: number) => String(n).padStart(2, '0');
-const hm = (ms: number, tz: string) => { const p = partsIn(ms, tz); return `${two(p.h)}:${two(p.min)}`; };
-const gmt = (ms: number, tz: string) => { const p = partsIn(ms, tz), off = Math.round((Date.UTC(p.y, p.m - 1, p.d, p.h, p.min) - Math.floor(ms / 60e3) * 60e3) / 60e3); const s = off >= 0 ? '+' : '−', a = Math.abs(off); return `GMT${s}${Math.floor(a / 60)}${a % 60 ? ':' + two(a % 60) : ''}`; };
-
-export function MarketHours() {
-  const [tz, setTz] = useState('UTC'), [now, setNow] = useState(() => Date.now()), [pick, setPick] = useState<number | null>(null);
-  useEffect(() => { try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; if (z) setTz(z); } catch { /* keep UTC */ } }, []);
-  useEffect(() => { const h = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(h); }, []);
-  const p = partsIn(now, tz), dayStart = zonedToUtc(p.y, p.m, p.d, 0, tz), dayEnd = zonedToUtc(p.y, p.m, p.d + 1, 0, tz);
-  const at = pick === null ? now : dayStart + pick * 3600e3;
-  const states = useMemo(() => sessionStates(at), [at]), vol = volume(states), wk = weekendEdge(at);
-  const bars = useMemo(() => dayBars(dayStart, dayEnd), [dayStart, dayEnd]);
-  const len = (dayEnd - dayStart) / 3600e3, nowX = ((now - dayStart) / 3600e3 / len) * 100, atX = ((at - dayStart) / 3600e3 / len) * 100;
-  const ldn = bars.find((b) => b.s.id === 'london')!.segs, ny = bars.find((b) => b.s.id === 'newyork')!.segs;
-  const overlap = ldn.flatMap((a) => ny.map((b) => ({ a: Math.max(a.a, b.a), b: Math.min(a.b, b.b) }))).filter((x) => x.b > x.a);
-  const zones = ZONES.includes(tz) ? ZONES : [tz, ...ZONES];
-  const dateLabel = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(at));
-
-  return (<div className="mh">
-    <div className="mhtop">
-      <div><span className="mute small">Your time</span><b className="mhclock">{hm(at, tz)}</b><span className="mute small">{dateLabel} · {gmt(at, tz)}</span></div>
-      <label className="cf mhtz"><span>Time zone</span><select value={tz} onChange={(e) => setTz(e.target.value)}>{zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}</select></label>
-      <div className={'mhvol v' + vol.toLowerCase()}><span className="mute small">{pick === null ? 'Market activity now' : 'Activity at this time'}</span><b>{vol === 'Closed' ? 'Market closed' : vol + ' volume'}</b>
-        <span className="small">{wk.closed ? `Weekend · opens in ${fmtDur(wk.at - at)}` : `Week closes in ${fmtDur(wk.at - at)}`}</span></div>
-    </div>
-
-    <div className="mhrows">{states.map(({ s, open, start, end, next }) => <div key={s.id} className={'mhrow' + (open ? ' on' : '')}>
-      <i style={{ background: s.color }} /><b>{s.name}</b>
-      <span className="mhtime">{hm(open ? start : next, tz)} – {hm(open ? end : end, tz)}</span>
-      <span className={'mhpill' + (open ? ' on' : '')}>{open ? 'Open' : 'Closed'}</span>
-      <span className="mute small mhnext">{open ? `closes in ${fmtDur(end - at)}` : `opens in ${fmtDur(next - at)}`}</span>
-    </div>)}</div>
-
-    <div className="mhtl" aria-label="Sessions across the day">
-      <div className="mhaxis">{Array.from({ length: 25 }, (_, h) => h).filter((h) => h % 3 === 0).map((h) => <span key={h} className={h % 6 ? 'mhx' : ''} style={{ left: `${(h / len) * 100}%` }}>{two(h % 24)}:00</span>)}</div>
-      {bars.map(({ s, segs }) => <div key={s.id} className="mhlane"><em>{s.name}</em><div>
-        {segs.map((g, i) => <span key={i} className="mhbar" style={{ left: `${(g.a / len) * 100}%`, width: `${((g.b - g.a) / len) * 100}%`, background: s.color }} />)}
-      </div></div>)}
-      <div className="mhlane mhov"><em>Overlap</em><div>{overlap.map((g, i) => <span key={i} className="mhbar" style={{ left: `${(g.a / len) * 100}%`, width: `${((g.b - g.a) / len) * 100}%` }} title="London–New York overlap" />)}</div></div>
-      {now >= dayStart && now < dayEnd && <span className="mhnow" style={{ left: `calc(var(--lane) + (100% - var(--lane)) * ${nowX / 100})` }} title="Now" />}
-      {pick !== null && <span className="mhpick" style={{ left: `calc(var(--lane) + (100% - var(--lane)) * ${atX / 100})` }} />}
-    </div>
-    <div className="mhslide">
-      <label className="cf"><span>Check another time today</span><input type="range" min={0} max={Math.max(0, len - 0.25)} step={0.25} value={pick ?? (now - dayStart) / 3600e3} onChange={(e) => setPick(+e.target.value)} /></label>
-      {pick !== null && <button className="btn sm" onClick={() => setPick(null)}>Back to now</button>}
-    </div>
-    <p className="mute small mhnote">Sessions follow local business hours (Sydney 07–16, Tokyo 09–18, London 08–17, New York 08–17, each local time), Monday to Friday. The forex week runs Sunday 17:00 to Friday 17:00 New York time. Bank holidays are not shown.</p>
-  </div>);
-}
 
 // ===== Currency converter (daily central-bank reference rates via frankfurter.dev) =====
 const CCY: [string, string][] = [['USD', 'US dollar'], ['EUR', 'Euro'], ['GBP', 'British pound'], ['JPY', 'Japanese yen'], ['CHF', 'Swiss franc'], ['AUD', 'Australian dollar'], ['CAD', 'Canadian dollar'], ['NZD', 'New Zealand dollar'],

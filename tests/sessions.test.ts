@@ -27,3 +27,14 @@ test('zoned conversion and day bars', () => {
   const ds = zonedToUtc(2026, 12, 9, 0, 'Asia/Dhaka'), bars = dayBars(ds, ds + 864e5);
   const ldn = bars.find((b) => b.s.id === 'london')!; assert.deepEqual(ldn.segs, [{ a: 14, b: 23 }]); // 08–17 UTC = 14–23 Dhaka
 });
+
+import { volumeScore, upcoming, gmtLabel, hhmm } from '../lib/sessions';
+test('volume, upcoming events and labels', () => {
+  assert.ok(volumeScore(U('2026-12-09T14:00:00Z')) > volumeScore(U('2026-12-09T03:00:00Z')));
+  assert.equal(volumeScore(U('2026-12-12T12:00:00Z')), 0);
+  const ev = upcoming(U('2026-12-09T12:06:00Z'), 3);
+  assert.equal(ev[0].s.id, 'newyork'); assert.equal(ev[0].kind, 'opens'); assert.equal(new Date(ev[0].at).toISOString(), '2026-12-09T13:00:00.000Z');
+  const wk = upcoming(U('2026-12-12T12:00:00Z'), 1)[0]; assert.equal(new Date(wk.at).toISOString(), '2026-12-13T22:00:00.000Z'); // Sydney opens when the week opens
+  assert.equal(gmtLabel(U('2026-12-09T00:00:00Z'), 'Asia/Kolkata'), 'GMT+5:30');
+  assert.equal(hhmm(U('2026-12-09T13:05:00Z'), 'UTC', true), '1:05 pm');
+});

@@ -91,3 +91,35 @@ export function dayBars(dayStartMs: number, dayEndMs: number) {
 }
 
 export const fmtDur = (ms: number) => { const m = Math.max(0, Math.round(ms / 60e3)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`; };
+
+/** Pairs that usually move most while a session is open. */
+export const PAIRS: Record<Session['id'] | 'overlap', string[]> = {
+  sydney: ['AUDUSD', 'NZDUSD', 'AUDJPY', 'AUDNZD'],
+  tokyo: ['USDJPY', 'EURJPY', 'GBPJPY', 'AUDJPY'],
+  london: ['EURUSD', 'GBPUSD', 'EURGBP', 'XAUUSD', 'GER40'],
+  newyork: ['EURUSD', 'USDCAD', 'XAUUSD', 'US30', 'NAS100'],
+  overlap: ['EURUSD', 'GBPUSD', 'XAUUSD', 'USDCHF'],
+};
+const WEIGHT: Record<Session['id'], number> = { sydney: 0.45, tokyo: 0.75, london: 1.25, newyork: 1.1 };
+/** 0–1 estimate of how busy the market usually is (more and bigger sessions, overlaps count extra). */
+export function volumeScore(ms: number) {
+  const o = sessionStates(ms).filter((x) => x.open).map((x) => x.s.id); if (!o.length) return 0;
+  let v = o.reduce((a, id) => a + WEIGHT[id], 0);
+  if (o.includes('london') && o.includes('newyork')) v += 0.9;
+  if (o.includes('tokyo') && o.includes('london')) v += 0.25;
+  return Math.min(1, v / 3.25);
+}
+/** Next session opens and closes after `ms`, in time order. */
+export function upcoming(ms: number, n = 6) {
+  const ev: { at: number; s: Session; kind: 'opens' | 'closes' }[] = [];
+  for (const s of SESSIONS) for (const k of [0, 1, 2, 3]) for (const w of windows(s, ms + k * D)) {
+    if (weekendClosed(w.start + 60e3) && weekendClosed(w.end - 60e3)) continue;
+    const st = weekendClosed(w.start) ? weekendEdge(w.start).at : w.start, en = weekendClosed(w.end - 60e3) ? weekendEdge(w.start).at : w.end;
+    if (st > ms) ev.push({ at: st, s, kind: 'opens' }); if (en > ms && en > st) ev.push({ at: en, s, kind: 'closes' });
+  }
+  const seen = new Set<string>();
+  return ev.sort((a, b) => a.at - b.at).filter((e) => { const k = e.s.id + e.kind + e.at; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, n);
+}
+/** Short zone label such as "GMT+5:30". */
+export function gmtLabel(ms: number, tz: string) { const o = offsetMin(ms, tz), a = Math.abs(o); return `GMT${o >= 0 ? '+' : '−'}${Math.floor(a / 60)}${a % 60 ? ':' + String(a % 60).padStart(2, '0') : ''}`; }
+export const hhmm = (ms: number, tz: string, h12 = false) => { const p = partsIn(ms, tz); if (!h12) return `${String(p.h).padStart(2, '0')}:${String(p.min).padStart(2, '0')}`; const h = p.h % 12 || 12; return `${h}:${String(p.min).padStart(2, '0')} ${p.h < 12 ? 'am' : 'pm'}`; };

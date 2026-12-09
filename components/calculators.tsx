@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ACCOUNT_CCYS, INSTRUMENTS, Inst, conversion, customInst, findInst, pipValue, positionSize, profit, riskReward, margin, compound, doublingPeriods, recoveryGain, recoveryPeriods, streakDrawdown, riskOfRuin, fibLevels, pivots } from '@/lib/calc';
 import type { ToolKind } from '@/lib/tools';
 import { PRESETS, challenge } from '@/lib/prop';
-import { CurrencyConverter, MarketHours } from '@/components/tools2';
+import { CurrencyConverter } from '@/components/tools2';
+import { MarketHours } from '@/components/markethours';
 
 const GROUPS = [...new Set(INSTRUMENTS.map((i) => i.g))];
 const num = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) ? n : NaN; };

@@ -5,7 +5,7 @@ import { TOOLS, findTool } from '@/lib/tools';
 import { social } from '@/lib/seo';
 
 export const dynamicParams = false;
-export function generateStaticParams() { return TOOLS.map((t) => ({ slug: t.slug })); }
+export function generateStaticParams() { return TOOLS.filter((t) => t.slug !== 'forex-market-hours').map((t) => ({ slug: t.slug })); }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const t = findTool((await params).slug); if (!t) return {};

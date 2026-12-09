@@ -8,6 +8,9 @@ import { COMPARES, Cmp, TOOLS_CMP, CHECKED } from '@/lib/compare';
 import { PROP_CHECKED } from '@/lib/prop';
 import { Calculator } from './calculators';
 import { AdSlot } from './adslot';
+import { MarketHours } from './markethours';
+import { HoursTables, placeFacts } from './hoursseo';
+import { PLACES, Place } from '@/lib/places';
 import { crumbsLd, faqLd, ld, SITE_URL, BRAND } from '@/lib/seo';
 
 const titleOf = (slug: string): [string, string] | null => {
@@ -99,6 +102,7 @@ export function ToolPage({ t }: { t: Tool }) {
       <p className="seolead">{t.intro}</p>
       <Calculator kind={t.kind} />
       <AdSlot place="tool" n={t.slug.length} />
+      {t.kind === 'hours' && <HoursTables />}
       <p className="mute small">{t.kind === 'prop' ? <>Presets follow each firm&apos;s published rules as of {new Date(PROP_CHECKED + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Firms change rules and some count limits differently, so your firm&apos;s dashboard is always the final word. Not affiliated with any prop firm. Not financial advice.</> : <>Results are estimates for planning. Contract sizes and pip conventions differ between brokers; check your broker&apos;s specifications. Not financial advice.</>}</p>
       <section><h2>How to use it</h2><ol className="seosteps">{t.steps.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}</ol></section>
       {t.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.formula && <p className="formula"><code>{s.formula}</code></p>}{s.p.map((p, i) => <p key={i}>{p}</p>)}</section>)}
@@ -106,6 +110,39 @@ export function ToolPage({ t }: { t: Tool }) {
       <h2>More free tools</h2>
       <ToolLinks not={t.slug} />
       <Related slugs={t.related} />
+    </div></section>
+  </PublicShell>);
+}
+
+export function HoursPlacePage({ pl }: { pl: Place }) {
+  const f = placeFacts(pl), cname = pl.country.replace(/^the /, ''), Cname = cname.replace(/^./, (c) => c.toUpperCase());
+  const path = `/tools/forex-market-hours/${pl.slug}`, h1 = `Forex market hours in ${Cname} (${pl.zone})`;
+  const faq = [
+    { q: `What time does the forex market open in ${cname}?`, a: `The forex week opens on ${f.openWin} ${pl.city} time in northern winter and ${f.openSum} in northern summer, when New York reaches Sunday 17:00.` },
+    { q: `What time does the forex market close in ${cname}?`, a: `It closes on ${f.closeWin} ${pl.city} time in winter and ${f.closeSum} in summer, which is Friday 17:00 in New York.` },
+    { q: `What is the best time to trade forex in ${cname}?`, a: `For EURUSD, GBPUSD, gold and US indices, the London–New York overlap: ${f.overlapWin} in winter and ${f.overlapSum} in summer, ${pl.city} time. Volume and moves are usually largest then.` },
+    { q: `When is the London session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'london')!.win} in winter and ${f.rows.find((r) => r.s.id === 'london')!.sum} in summer, ${pl.city} time.` },
+    { q: `When is the New York session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'newyork')!.win} in winter and ${f.rows.find((r) => r.s.id === 'newyork')!.sum} in summer, ${pl.city} time.` },
+    { q: `When is the Tokyo (Asian) session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'tokyo')!.win} in winter and ${f.rows.find((r) => r.s.id === 'tokyo')!.sum} in summer, ${pl.city} time. Tokyo does not use daylight saving, but its hours in ${pl.zone} can still shift if ${cname} changes its clocks.` },
+  ];
+  const app = { '@context': 'https://schema.org', '@type': 'WebApplication', name: h1, url: SITE_URL + path, applicationCategory: 'FinanceApplication', operatingSystem: 'Any (web browser)', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@type': 'Organization', name: BRAND, url: SITE_URL } };
+  return (<PublicShell>
+    <script type="application/ld+json" dangerouslySetInnerHTML={ld([app, faqLd(faq), crumbsLd([['Home', '/'], ['Tools', '/tools'], ['Forex market hours', '/tools/forex-market-hours'], [Cname, path]])])} />
+    <section className="band"><div className="wrap seo seotool">
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <Link href="/tools">Tools</Link> <span aria-hidden="true">/</span> <Link href="/tools/forex-market-hours">Forex market hours</Link> <span aria-hidden="true">/</span> <span>{Cname}</span></nav>
+      <span className="kick">Live forex session clock · {pl.zone}</span>
+      <h1>{h1}</h1>
+      <p className="seolead">See which forex sessions are open right now in {pl.city} time. In {cname} the busiest window, the London–New York overlap, runs {f.overlapWin} in winter and {f.overlapSum} in summer. The forex week opens {f.openWin} and closes {f.closeWin} ({pl.zone}, winter).</p>
+      <MarketHours zone={pl.tz} />
+      <HoursTables place={pl} />
+      <section><h2>Trading the sessions from {cname}</h2>
+        <p>Plan your day around the sessions you can actually watch. Many traders in {cname} focus on one session, test it for a few weeks in their journal and compare the results with other sessions before trading more hours.</p>
+        <p>Log the session of every trade. TradeLogView tags your trades by time and shows your profit by hour and weekday, so you can see which session suits you best.</p></section>
+      <section className="faq"><h2>Frequently asked questions</h2>{faq.map((x) => <details key={x.q}><summary>{x.q}</summary><p>{x.a}</p></details>)}</section>
+      <h2>Forex market hours in other countries</h2>
+      <div className="mhplaces">{PLACES.filter((x) => x.slug !== pl.slug).map((x) => <Link key={x.slug} href={`/tools/forex-market-hours/${x.slug}`}>{x.country.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())} <small>{x.zone}</small></Link>)}</div>
+      <h2>More free tools</h2>
+      <ToolLinks not="forex-market-hours" />
     </div></section>
   </PublicShell>);
 }
