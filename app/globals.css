@@ -1988,3 +1988,13 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .errdet pre{white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:var(--panel2);padding:10px;border-radius:10px;margin:8px 0 0}
 .erract{display:flex;gap:6px}
 @media (max-width:700px){.errc{grid-template-columns:52px minmax(0,1fr)}.erract{grid-column:1/-1;justify-content:flex-end}.errbtns{margin-left:0}}
+/* Account email links (/auth/action) */
+.aact{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg)}
+.aactc{width:100%;max-width:420px;text-align:center;padding:30px 26px;display:grid;gap:12px;justify-items:center}
+.aactb{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-size:18px;margin-bottom:6px}.aactb span{color:var(--brand2)}
+.aacti{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;background:var(--panel2);border:1px solid var(--line)}
+.aacti.busy{border:3px solid var(--line);border-top-color:var(--brand2);animation:spin .9s linear infinite}
+.aacti.ok{background:var(--upbg);color:var(--up);border-color:var(--upline)}.aacti.err{background:var(--downbg);color:var(--down);border-color:var(--downline)}
+.aactc h1{margin:4px 0 0;font-size:24px}.aactc p{margin:0}
+.aactf{display:grid;gap:10px;width:100%}.aactf input{width:100%}
+@keyframes spin{to{transform:rotate(360deg)}}

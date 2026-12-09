@@ -10,8 +10,8 @@ import { db } from '@/lib/firebase';
 import { ipBlocked } from '@/lib/security';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { sendVerify } from '@/lib/verify';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, updateProfile, sendPasswordResetEmail } from 'firebase/auth';
+import { sendReset, sendVerify } from '@/lib/verify';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, updateProfile } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import { useApp } from '@/lib/store';
 import { useT } from '@/lib/i18n';
@@ -77,7 +77,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     } catch (e2) { fail(e2); }
   };
   const google = async () => { setErr(''); if (!lg && !agree) { setErr('Please tick the box to accept the Terms and Conditions and Privacy Policy first.'); return; } if (!lg && !human) { setErr('Please complete the slide puzzle first.'); return; } if (!lg && !(await ipOk())) { setErr('Sign-ups from your network are blocked. Contact support if this is a mistake.'); return; } setBusy(true); remember(); try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e2) { fail(e2); } };
-  const reset = async () => { if (!email.trim()) { setErr('Type your email first, then press “Forgot password?”.'); return; } try { await sendPasswordResetEmail(auth, email.trim()); toast('Password reset email sent'); } catch (e2) { fail(e2); } };
+  const reset = async () => { if (!email.trim()) { setErr('Type your email first, then press “Forgot password?”.'); return; } try { await sendReset(auth, email.trim()); toast('Password reset email sent'); } catch (e2) { fail(e2); } };
   if (!lg && !config.allowSignup) return (<PublicShell><div className="auth2"><div className="acard"><h2>Sign-ups are paused</h2><p className="mute">The site admin has paused new accounts. You can still try the demo.</p><button className="btn pri" onClick={demo}>{t('Try the live demo')}</button></div></div></PublicShell>);
   return (
     <PublicShell>

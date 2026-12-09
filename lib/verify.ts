@@ -14,4 +14,19 @@ export function needsVerify(u: User | null, profile: { role?: string; createdMs?
   return (profile.createdMs || 0) >= VERIFY_FROM;
 }
 
-export const sendVerify = (u: User) => sendEmailVerification(u, { url: SITE + '/app' });
+/** Sends our designed email; falls back to Firebase's built-in email if that is not set up or fails. */
+export async function sendVerify(u: User) {
+  try {
+    const r = await fetch('/api/auth/email', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await u.getIdToken()) }, body: JSON.stringify({ kind: 'verify' }) });
+    if (r.ok) return;
+    if (r.status === 429) throw Object.assign(new Error('Please wait a minute before asking for another email.'), { code: 'auth/too-many-requests' });
+  } catch (e: any) { if (e?.code === 'auth/too-many-requests') throw e; }
+  await sendEmailVerification(u, { url: SITE + '/app' });
+}
+
+/** Password reset email, same idea: our design first, Firebase's as a fallback. */
+export async function sendReset(auth: import('firebase/auth').Auth, email: string) {
+  try { const r = await fetch('/api/auth/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'reset', email }) }); if (r.ok) return; } catch { /* fall back */ }
+  const { sendPasswordResetEmail } = await import('firebase/auth');
+  await sendPasswordResetEmail(auth, email);
+}
