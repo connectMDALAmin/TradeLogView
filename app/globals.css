@@ -1962,3 +1962,6 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .cpth[data-t=neon]{--sw:linear-gradient(135deg,#22d3ee,#2f6bff)}.cpth[data-t=carbon]{--sw:linear-gradient(135deg,#3be38a,#ff4d4d)}.cpth[data-t=silver]{--sw:linear-gradient(135deg,#f1f2f3,#8f979f)}.cpth[data-t=terminal]{--sw:#39ff6a}.cpth[data-t=gold]{--sw:linear-gradient(135deg,#f0cf7a,#8a6a2f)}
 .cpth.on{color:var(--ink);border-color:var(--k-acc,var(--brand2))}
 @media (max-width:860px){.cpcard{grid-template-columns:1fr}.cpview{order:-1}}
+.cpcard[data-ct=auto]{background:linear-gradient(160deg,var(--panel),var(--panel2));box-shadow:var(--sh),0 24px 60px -34px rgb(16 24 40/.35)}
+.cpth[data-t=auto]{--sw:conic-gradient(var(--ink) 0 50%,var(--bg) 0)}
+.cpth[data-t=auto] i{border:1px solid var(--line)}

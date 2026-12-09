@@ -14,12 +14,20 @@ const POINTS: [string, string][] = [
 ];
 
 export function ClockPromo() {
-  const [now, setNow] = useState(() => Date.now()), [tz, setTz] = useState('UTC'), [ct, setCt] = useState('neon'), [ok, setOk] = useState(false);
+  const [now, setNow] = useState(() => Date.now()), [tz, setTz] = useState('UTC'), [ct, setCt] = useState('auto'), [dark, setDark] = useState(false), [ok, setOk] = useState(false);
   useEffect(() => { setTz(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'); setOk(true); const h = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(h); }, []);
+  // Follow the site theme: light site → light card, dark site → Neon HUD.
+  useEffect(() => {
+    const el = document.documentElement, mq = matchMedia('(prefers-color-scheme: dark)');
+    const f = () => { const t = el.dataset.theme; setDark(t === 'dark' || (t !== 'light' && mq.matches)); };
+    f(); const mo = new MutationObserver(f); mo.observe(el, { attributes: true, attributeFilter: ['data-theme'] }); mq.addEventListener('change', f);
+    return () => { mo.disconnect(); mq.removeEventListener('change', f); };
+  }, []);
+  const look = ct === 'auto' ? (dark ? 'neon' : 'auto') : ct;
   const { at, states, wk, openIds, clock } = useClockState(now, tz, false, null);
-  const themes = CLOCK_THEMES.filter(([v]) => v !== 'auto');
+  const themes: ReadonlyArray<readonly [string, string]> = [['auto', 'Match site'], ...CLOCK_THEMES.filter(([v]) => v !== 'auto')];
   return (<section className="band cpromo" id="market-clock"><div className="wrap">
-    <div className="cpcard" data-ct={ct}>
+    <div className="cpcard" data-ct={look}>
       <div className="cptext">
         <span className="cpkick"><i />Free tool · Live now</span>
         <h2>A forex market clock for your second screen</h2>
