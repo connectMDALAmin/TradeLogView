@@ -1,5 +1,5 @@
 // Sends TradeLogView's own designed emails (verify email, reset password) through Resend.
-// Needs FIREBASE_SERVICE_ACCOUNT and RESEND_API_KEY in Vercel; optional RESEND_FROM.
+// Needs FIREBASE_SERVICE_ACCOUNT and the Resend key (RESEND_API_KEY, or EmailResend) in Vercel; optional RESEND_FROM.
 // When anything is missing the app falls back to Firebase's built-in emails, so sign-up never breaks.
 import { createHash } from 'crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
@@ -10,6 +10,7 @@ import { SITE_URL } from '@/lib/seo';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
+const KEY = () => process.env.RESEND_API_KEY || process.env.EmailResend || '';
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 function admin() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -22,7 +23,7 @@ const ownLink = (fb: string, cont: string) => { const u = new URL(fb), p = new U
 
 async function send(to: string, m: { subject: string; html: string; text: string }) {
   const r = await fetch('https://api.resend.com/emails', {
-    method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    method: 'POST', headers: { Authorization: `Bearer ${KEY()}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ from: process.env.RESEND_FROM || 'TradeLogView <hello@tradelogview.com>', to: [to], reply_to: 'support@tradelogview.com', ...m }),
   });
   if (!r.ok) throw new Error('resend ' + r.status + ' ' + (await r.text()).slice(0, 200));
@@ -31,7 +32,7 @@ async function send(to: string, m: { subject: string; html: string; text: string
 export async function POST(req: Request) {
   let app;
   try { app = admin(); } catch { return json({ error: 'bad_config' }, 500); }
-  if (!app || !process.env.RESEND_API_KEY) return json({ error: 'not_configured' }, 503);
+  if (!app || !KEY()) return json({ error: 'not_configured' }, 503);
   const body = await req.json().catch(() => ({} as any)), kind = body?.kind, db = getFirestore(app);
   // One email of each kind per address per minute.
   const limit = async (key: string) => { const ref = db.doc(`mailLog/${createHash('sha256').update(key).digest('hex').slice(0, 40)}`), s = await ref.get();
