@@ -1,6 +1,6 @@
 'use client';
 import { resetAppCheckAndReload } from '@/lib/firebase';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useApp, Range } from '@/lib/store';
@@ -17,12 +17,16 @@ import { needsVerify } from '@/lib/verify';
 import { VerifyEmail } from '@/components/verify';
 import { AskAI } from '@/components/askai';
 import { AgentRunner } from '@/components/agents';
+import { Avatar } from '@/components/avatar';
+import { useMe } from '@/lib/me';
 
-const NAV: [string, string, string][] = [
-  ['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/reports', 'Reports', 'reports'], ['/app/calendar', 'Calendar', 'cal'], ['/app/progress', 'Progress tracker', 'target'], ['/app/ai', 'AI coach', 'spark'], ['/app/backtest', 'Backtesting', 'flask'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/share', 'Share & mentors', 'users'], ['/app/referrals', 'Refer & earn', 'gift'],
-  ['/app/import', 'Import', 'import'], ['/app/help', 'Help', 'book'], ['/app/support', 'Tickets', 'ticket'], ['/app/billing', 'Plan & billing', 'card'], ['/app/account', 'Account', 'user'],
+// Sidebar: the work. Personal things (profile, plan, help, tickets) live in the profile menu only.
+const NAV_GROUPS: [string, [string, string, string][]][] = [
+  ['Journal', [['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/calendar', 'Calendar', 'cal'], ['/app/reports', 'Reports', 'reports'], ['/app/import', 'Import', 'import']]],
+  ['Improve', [['/app/progress', 'Progress tracker', 'target'], ['/app/ai', 'AI coach', 'spark'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/backtest', 'Backtesting', 'flask']]],
+  ['Grow', [['/app/share', 'Share & mentors', 'users'], ['/app/referrals', 'Refer & earn', 'gift']]],
 ];
-const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/progress': 'Progress tracker', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Account', '/app/support': 'Support tickets', '/app/help': 'Help center', '/app/referrals': 'Refer & earn', '/app/share': 'Share & mentors', '/app/ai': 'AI coach', '/app/backtest': 'Backtesting', '/app/admin': 'Admin' };
+const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/progress': 'Progress tracker', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Profile & settings', '/app/support': 'Support tickets', '/app/help': 'Help center', '/app/referrals': 'Refer & earn', '/app/share': 'Share & mentors', '/app/ai': 'AI coach', '/app/backtest': 'Backtesting', '/app/admin': 'Admin' };
 const SOON: [string, string][] = [];
 const NOFILTER = ['/app/backtest', '/app/progress', '/app/help', '/app/trades/', '/app/playbooks', '/app/support', '/app/referrals', '/app/share', '/app/ai', '/app/import', '/app/billing', '/app/account', '/app/admin'];
 const OPEN_WHEN_LOCKED = ['/app/help', '/app/billing', '/app/account', '/app/support', '/app/referrals'];
@@ -64,7 +68,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const title = TITLES[path] || (path.startsWith('/app/admin') ? 'Admin' : path.startsWith('/app/trades/') ? 'Trade view' : '');
 
   // Backtesting is a full-screen workspace with its own toolbars.
-  if (path === '/app/backtest') return (<div className="app bare"><ProfileSlot.Provider value={<div className="topright"><ProfileMenu profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>}>{children}</ProfileSlot.Provider><AgentRunner /></div>);
+  if (path === '/app/backtest') return (<div className="app bare"><ProfileSlot.Provider value={<div className="topright"><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>}>{children}</ProfileSlot.Provider><AgentRunner /></div>);
 
   return (
     <div className={'app v2 ' + (drawer ? 'dopen ' : '') + (collapsed ? 'navmini' : '')}>
@@ -74,15 +78,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button className="nclose" onClick={() => setDrawer(false)} aria-label="Close menu"><Ico k="close" /></button>
         </div>
         <button className="nadd" onClick={() => setAdd(true)} title={t('+ Add trade')}><Ico k="plus" /><span className="lbl">{t('+ Add trade').replace(/^\+\s*/, '')}</span></button>
-        <div className="sec">{t('Journal')}</div>{NAV.slice(0, 5).map(link)}
-        <div className="sec">{t('Improve')}</div>{NAV.slice(5, 9).map(link)}
-        {SOON.map((x) => <span key={x[0]} className="nitem off" title={`${t(x[0])} — coming soon`}><Ico k={x[1]} /><span className="lbl">{t(x[0])}</span><i className="badge">Soon</i></span>)}
-        <div className="sec">{t('Account')}</div>{NAV.slice(9).map(link)}
+        {NAV_GROUPS.map(([g, items]) => <Fragment key={g}><div className="sec">{t(g)}</div>{items.map(link)}</Fragment>)}
         {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={'nitem' + (path.startsWith('/app/admin') ? ' on' : '')} title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span>{unread > 0 && <i className="nbadge">{unread}</i>}</Link></>}
       </aside>
       <button className="nedge" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="chev" /></button>
       <div className="scrim" onClick={() => setDrawer(false)} />
-      <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link><span style={{ flex: 1 }} /><ThemeToggle /><ProfileMenu profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></header>
+      <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link><span style={{ flex: 1 }} /><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></header>
       <main className="main">
         <div className="top">
           <div className="ttl"><h1>{g(title)}</h1>{li && !NOFILTER.includes(path) && <p className="mute small" style={{ margin: '4px 0 0' }}>Last import: {fdate(li.at)} · <Link href="/app/import">Import more</Link></p>}</div>
@@ -93,7 +94,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <select value={acct} onChange={(e) => setAcct(e.target.value)} aria-label="Account"><option value="all">{t('All accounts')}</option>{(profile.accounts || []).map((x) => <option key={x}>{x}</option>)}</select>
           </>}
           </div>
-          <div className="topright"><ThemeToggle /><ProfileMenu profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>
+          <div className="topright"><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>
         </div>
         {demo && <div className="trialbar"><Ico k="spark" /><span><b>You are in the demo.</b> Sample data only; nothing is saved. Create a free account to import your own trades.</span><Link className="btn sm pri" href="/signup" onClick={() => logout()}>{t('Get started')}</Link></div>}
         {notice}
@@ -118,8 +119,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; email: string; role: string }; label: string; onLogout: () => void }) {
-  const [open, setOpen] = useState(false); const { t } = useT(); const g = useG();
+function ProfileMenu({ profile, label, onLogout, unread = 0 }: { profile: { name: string; email: string; role: string }; label: string; onLogout: () => void; unread?: number }) {
+  const [open, setOpen] = useState(false); const { t } = useT(); const g = useG(); const { me } = useMe();
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.('.pmenu')) setOpen(false); };
@@ -127,22 +128,26 @@ function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; em
     document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
   }, [open]);
+  const go = () => setOpen(false);
   return (
     <div className="pmenu">
       <button className="pbtn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title={profile.name}>
-        <span className="av">{initials(profile.name)}</span><Ico k="chevd" />
+        <Avatar name={profile.name} photo={me.photo} />{unread > 0 && <i className="pdot" aria-label={`${unread} unread`} />}<Ico k="chevd" />
       </button>
       {open && <div className="pdrop" role="menu">
-        <div className="phead"><span className="av lg">{initials(profile.name)}</span><span><b>{profile.name}</b><span>{profile.email}</span><span className="pplan">{label}</span></span></div>
-        <Link href="/app/account" role="menuitem" onClick={() => setOpen(false)}><Ico k="user" />{t('Account')}</Link>
-        <Link href="/app/billing" role="menuitem" onClick={() => setOpen(false)}><Ico k="card" />{t('Plan & billing')}</Link>
-        {profile.role === 'admin' && <Link href="/app/admin" role="menuitem" onClick={() => setOpen(false)}><Ico k="admin" />Admin panel</Link>}
-        <Link href="/app/help" role="menuitem" onClick={() => setOpen(false)}><Ico k="book" />{g('Help center')}</Link>
-        <button role="menuitem" onClick={() => { setOpen(false); startTour(); }}><Ico k="playc" />{g('Take the tour')}</button>
-        <Link href="/app/support" role="menuitem" onClick={() => setOpen(false)}><Ico k="ticket" />{g('Tickets')}</Link>
-        <Link href="/" role="menuitem" onClick={() => setOpen(false)}><Ico k="dash" />Website</Link>
+        <Link href="/app/account" className="phead" onClick={go}><Avatar name={profile.name} photo={me.photo} lg /><span><b>{profile.name}</b><span>{profile.email}</span><span className="pplan">{label}</span></span><span className="pedit">{t('Edit')}</span></Link>
+        <div className="psec">{t('Account')}</div>
+        <Link href="/app/account" role="menuitem" onClick={go}><Ico k="user" />{t('Profile & settings')}</Link>
+        <Link href="/app/billing" role="menuitem" onClick={go}><Ico k="card" />{t('Plan & billing')}</Link>
+        {profile.role === 'admin' && <Link href="/app/admin" role="menuitem" onClick={go}><Ico k="admin" />Admin panel</Link>}
+        <div className="psec">{t('Help')}</div>
+        <Link href="/app/help" role="menuitem" onClick={go}><Ico k="book" />{g('Help center')}</Link>
+        <Link href="/app/support" role="menuitem" onClick={go}><Ico k="ticket" />{g('Support tickets')}{unread > 0 && <i className="nbadge">{unread}</i>}</Link>
+        <button role="menuitem" onClick={() => { go(); startTour(); }}><Ico k="playc" />{g('Take the tour')}</button>
+        <div className="psep" />
         <div className="plang"><Ico k="globe" /><LangSelect /></div>
-        <button role="menuitem" className="pout" onClick={() => { setOpen(false); onLogout(); }}><Ico k="out" />{t('Log out')}</button>
+        <Link href="/" role="menuitem" onClick={go}><Ico k="dash" />{t('Back to website')}</Link>
+        <button role="menuitem" className="pout" onClick={() => { go(); onLogout(); }}><Ico k="out" />{t('Log out')}</button>
       </div>}
     </div>
   );

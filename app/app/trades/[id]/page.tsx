@@ -111,7 +111,7 @@ export default function TradePage() {
             <Row k="Planned R-multiple" tip="planned">{rk.planned ? rk.planned.toFixed(2) + 'R' : '—'}</Row>
             <Row k="Realized R-multiple" tip="r">{rk.r !== null ? <b className={cls(rk.r)}>{rk.r.toFixed(2)}R</b> : '—'}</Row>
             <div className="ttags">{cats.map((c) => <TagField key={c.id} cat={c} value={(f.tg || {})[c.id] || []} extra={used(c.id)} onChange={(v) => set({ tg: { ...(f.tg || {}), [c.id]: v } })} />)}</div>
-            <p className="small" style={{ margin: '12px 0 0', display: 'flex', justifyContent: 'space-between' }}><Link href="/app/account">Manage tags</Link><button className="linkbtn small dngtext" onClick={async () => { if (confirm('Delete this trade? This cannot be undone.')) { await deleteTrade(t.id); toast('Trade deleted'); router.push('/app/trades'); } }}>Delete trade</button></p>
+            <p className="small" style={{ margin: '12px 0 0', display: 'flex', justifyContent: 'space-between' }}><Link href="/app/account?tab=tags">Manage tags</Link><button className="linkbtn small dngtext" onClick={async () => { if (confirm('Delete this trade? This cannot be undone.')) { await deleteTrade(t.id); toast('Trade deleted'); router.push('/app/trades'); } }}>Delete trade</button></p>
           </>}
 
           {tab === 'playbook' && <>
