@@ -53,7 +53,8 @@ export function MarketClock() {
   const t = (ms: number) => hhmm(ms, tz, h12);
   const zones = all.length ? all : [tz, 'UTC', 'Europe/London', 'America/New_York', 'Asia/Tokyo', 'Australia/Sydney'];
 
-  return (<div className={'mclock' + (idle && !pick ? ' idle' : '')} data-ct={ct}>
+  return (<div className={'mclock' + (idle && !pick ? ' idle' : '') + (full ? ' fs' : '')} data-ct={ct}>
+    {full && <button className="mcb mcexit" onClick={toggleFull} title="Exit full screen (F or Esc)">⤡ Exit</button>}
     {boot > 0 && <HudLoader out={boot === 1} label="Syncing forex sessions" />}
     <header className="mctop">
       <Link href="/" className="mcbrand" aria-label="TradeLogView home"><LogoMark size={26} /></Link>

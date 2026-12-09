@@ -1921,3 +1921,10 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .mclock[data-ct=gold] .scbezel{stroke:#e8b04a;stroke-opacity:.6;stroke-width:3}
 .mclock[data-ct=gold] .scarctxt.live{fill:#1a1206}
 .mclock[data-ct=gold] .schr{font-family:Georgia,"Times New Roman",serif}
+/* Full screen: only the clock */
+.mclock.fs{grid-template-rows:1fr}
+.mclock.fs .mctop,.mclock.fs .mcfoot{display:none}
+.mclock.fs .mcmain{padding:2vh}
+.mclock.fs .mcmain .sc{width:min(100%,96vh)}
+.mcexit{position:fixed;top:14px;right:14px;z-index:5;opacity:.85;transition:opacity .4s}
+.mclock.idle .mcexit{opacity:0;pointer-events:none}
