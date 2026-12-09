@@ -1791,3 +1791,43 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .mh2 .mh2card p{font-size:13.5px;line-height:1.5}
 .mh2scrub i{top:auto;bottom:-22px}.mh2now i{bottom:auto;top:-18px}
 .mh2tl{padding-bottom:26px}
+/* ===== Live session clock ===== */
+.sc{width:100%;max-width:560px;touch-action:none;cursor:grab;user-select:none;display:block;margin:0 auto;
+  --scbez:color-mix(in srgb,var(--ink) 6%,var(--panel));--scf0:var(--bg);--scf1:color-mix(in srgb,var(--ink) 4%,var(--bg));--sctr:color-mix(in srgb,var(--ink) 7%,transparent);--sctx:var(--ink)}
+.sc:active{cursor:grabbing}
+[data-theme=dark] .sc,.dark .sc{--scbez:#0b0f14;--scf0:#141a22;--scf1:#090c11;--sctr:rgba(255,255,255,.06)}
+.scbezel{fill:var(--scbez);stroke:var(--line);stroke-width:1.5}
+.scf0{stop-color:var(--scf0)}.scf1{stop-color:var(--scf1)}
+.scface{stroke:var(--line)}
+.scpast{fill:color-mix(in srgb,var(--brand2) 4%,transparent)}
+.sctick{stroke:var(--mute);stroke-width:1;opacity:.45}.sctick.big{stroke-width:2.2;opacity:.8}
+.schr{font-size:21px;font-weight:700;fill:var(--mute);font-variant-numeric:tabular-nums}
+.schr.main{fill:var(--ink);font-size:24px;font-weight:800}
+.schr.cur{fill:var(--brand2);font-size:27px;font-weight:900}
+.scmring{fill:none;stroke:color-mix(in srgb,#089981 45%,transparent);stroke-width:1.2}
+.scmtick{stroke:#089981;stroke-width:1.2;opacity:.75}
+.scmlab{font-size:10px;font-weight:700;fill:#089981}
+.sctrack{fill:none;stroke:var(--sctr);stroke-width:24}
+.scarc{fill:none;stroke:var(--c);stroke-width:24;opacity:.32;transition:opacity .4s}
+.scsess.on .scarc{opacity:1}
+.scarcglow{fill:none;stroke:var(--c);stroke-width:24;opacity:.55;animation:scglow 2.4s ease-in-out infinite}
+@keyframes scglow{0%,100%{opacity:.25}50%{opacity:.7}}
+.scarctxt{font-size:11.5px;font-weight:800;letter-spacing:.08em;fill:var(--sctx);opacity:.55;pointer-events:none}
+.scsess.on .scarctxt{fill:#fff;opacity:1}
+.scov{fill:none;stroke:#f59e0b;stroke-width:14;stroke-linecap:round;animation:scglow 2.4s ease-in-out infinite}
+.scovtxt{font-size:9px;font-weight:800;letter-spacing:.12em;fill:#4a2d00;pointer-events:none}
+.scnext{fill:#2962ff}.scnextp{fill:none;stroke:#2962ff;stroke-width:2;transform-box:fill-box;transform-origin:center;animation:scping 1.8s ease-out infinite}
+@keyframes scping{0%{transform:scale(1);opacity:.9}100%{transform:scale(3);opacity:0}}
+.scread rect{fill:color-mix(in srgb,var(--panel) 85%,transparent);stroke:var(--line)}
+.sctime{font-size:25px;font-weight:900;fill:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.scvol{font-size:11px;font-weight:800;fill:var(--mute);letter-spacing:.03em}.scvol.vhigh{fill:#089981}.scvol.vmedium{fill:#f59e0b}.scvol.vclosed{fill:#f23645}
+.scdate{font-size:13px;font-weight:700;fill:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.schour{fill:var(--ink);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.scmin{fill:color-mix(in srgb,var(--ink) 65%,transparent)}
+.scdim{opacity:.35}
+.scsec{stroke:#f23645;stroke-width:2;stroke-linecap:round}.scsecdot{fill:#f23645}
+.sccap{fill:var(--ink)}.sccap2{fill:#f23645}
+/* bigger dial column */
+.mh2main{grid-template-columns:minmax(300px,480px) 1fr}
+.mh2cities{grid-template-columns:1fr}
+@media(min-width:1180px){.mh2cities{grid-template-columns:1fr 1fr}}

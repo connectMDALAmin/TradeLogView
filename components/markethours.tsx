@@ -2,6 +2,7 @@
 // Forex market hours: 24-hour dial, city clocks, draggable timeline with an activity curve, upcoming opens/closes,
 // pairs to watch and a weekly heatmap, all in the visitor's own time zone (daylight saving handled per city).
 import { PointerEvent as RPE, useEffect, useMemo, useRef, useState } from 'react';
+import { SessionClock } from './sessionclock';
 import { PAIRS, SESSIONS, dayBars, fmtDur, gmtLabel, hhmm, partsIn, sessionStates, upcoming, volume, volumeScore, weekendEdge, zonedToUtc } from '@/lib/sessions';
 
 const H = 3600e3;
@@ -39,11 +40,7 @@ export function MarketHours({ zone }: { zone?: string }) {
   const lab = (h: number) => (h12 ? `${h % 12 || 12}${h < 12 || h === 24 ? 'a' : 'p'}` : String(h % 24).padStart(2, '0'));
   const zones = useMemo(() => { const rest = all.filter((z) => !POPULAR.includes(z)); return { pop: POPULAR.includes(tz) || !tz ? POPULAR : [tz, ...POPULAR], rest }; }, [all, tz]);
 
-  // Dial geometry
-  const C = 160, ang = (h: number) => (h / len) * 2 * Math.PI - Math.PI / 2, pt = (h: number, r: number) => [C + r * Math.cos(ang(h)), C + r * Math.sin(ang(h))];
-  const arc = (a: number, b: number, r: number) => { const [x1, y1] = pt(a, r), [x2, y2] = pt(b, r); return `M${x1},${y1} A${r},${r} 0 ${b - a > len / 2 ? 1 : 0} 1 ${x2},${y2}`; };
-  const dial = useRef<SVGSVGElement>(null), lane = useRef<HTMLDivElement>(null);
-  const fromDial = (e: RPE) => { const r = dial.current!.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; let h = ((Math.atan2(y, x) + Math.PI / 2) / (2 * Math.PI)) * len; if (h < 0) h += len; setPick(Math.round(h * 4) / 4 % len); };
+  const lane = useRef<HTMLDivElement>(null);
   const fromLane = (e: RPE) => { const r = lane.current!.getBoundingClientRect(); setPick(Math.max(0, Math.min(len - 0.25, Math.round(((e.clientX - r.left) / r.width) * len * 4) / 4))); };
   const drag = (f: (e: RPE) => void) => ({ onPointerDown: (e: RPE) => { (e.currentTarget as Element).setPointerCapture(e.pointerId); f(e); }, onPointerMove: (e: RPE) => { if (e.buttons) f(e); } });
   const status = wk.closed ? 'Forex market is closed for the weekend' : openIds.length ? 'Forex market is open' : 'Forex market is open (between sessions)';
@@ -65,17 +62,10 @@ export function MarketHours({ zone }: { zone?: string }) {
 
     <div className="mh2main">
       <div className="mh2dialw">
-        <svg ref={dial} viewBox="0 0 320 320" className="mh2dial" role="img" aria-label="24-hour dial of the forex sessions" {...drag(fromDial)}>
-          <circle cx={C} cy={C} r={146} className="mh2face" />
-          {Array.from({ length: 24 }, (_, h) => { const [x1, y1] = pt(h, 140), [x2, y2] = pt(h, h % 6 ? 136 : 132); return <line key={h} x1={x1} y1={y1} x2={x2} y2={y2} className="mh2tick" />; })}
-          {[0, 3, 6, 9, 12, 15, 18, 21].map((h) => { const [x, y] = pt(h, 120); return <text key={h} x={x} y={y + 4} textAnchor="middle" className="mh2hr">{lab(h)}</text>; })}
-          {bars.map(({ s, segs }, i) => <g key={s.id}><circle cx={C} cy={C} r={100 - i * 13} className="mh2track" />{segs.map((g, j) => <path key={j} d={arc(g.a, Math.min(g.b, len - 0.001), 100 - i * 13)} stroke={s.color} className={'mh2arc' + (openIds.includes(s.id) ? ' on' : '')} />)}</g>)}
-          {overlap.map((g, j) => <path key={j} d={arc(g.a, g.b, 47)} className="mh2ov" />)}
-          {(() => { const [x, y] = pt(atH, 140), [x0, y0] = pt(atH, 40); return <><line x1={x0} y1={y0} x2={x} y2={y} className="mh2hand" /><circle cx={x} cy={y} r={7} className="mh2knob" /></>; })()}
-          <circle cx={C} cy={C} r={38} className="mh2hub" />
-          <text x={C} y={C - 2} textAnchor="middle" className="mh2ctime">{t(at)}</text>
-          <text x={C} y={C + 16} textAnchor="middle" className={'mh2cvol v' + vol.toLowerCase()}>{vol === 'Closed' ? 'Closed' : vol + ' volume'}</text>
-        </svg>
+        <SessionClock at={at} live={pick === null} dayStart={dayStart} len={len} nowH={atH} bars={bars} overlap={overlap} openIds={openIds}
+          minute={partsIn(at, tz).min} second={Math.floor((at % 60000) / 1000)} time={t(at)} h12={h12} vol={vol} onPick={setPick}
+          date={new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(at))}
+          nextAt={wk.closed ? wk.at : events.find((e) => e.kind === 'opens')?.at ?? null} />
         <p className="mute small mh2hint">Drag the dial or the timeline to check any time{pick !== null && <> · <button className="linkbtn small" onClick={() => setPick(null)}>back to now</button></>}</p>
       </div>
 
