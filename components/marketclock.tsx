@@ -40,6 +40,12 @@ export function MarketClock() {
     document.addEventListener('visibilitychange', v); return () => document.removeEventListener('visibilitychange', v);
   }, [awake]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.target as HTMLElement)?.closest('select,input')) return; if (e.key === 'f' || e.key === 'F') toggleFull(); if (e.key === 'Escape') setPick(null); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); });
+  // Full-page watermark: invisible while the mouse is still; when it moves, the letters near the pointer light up.
+  const wmL = useRef<(HTMLSpanElement | null)[]>([]);
+  useEffect(() => {
+    const m = (e: PointerEvent) => wmL.current.forEach((el) => { if (!el) return; const r = el.getBoundingClientRect(), d = Math.hypot(e.clientX - (r.left + r.width / 2), (e.clientY - (r.top + r.height / 2)) * 0.7); el.style.opacity = String(Math.max(0, 1 - d / (window.innerWidth * 0.16))); });
+    window.addEventListener('pointermove', m); return () => window.removeEventListener('pointermove', m);
+  }, []);
   const toggleFull = () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
 
   const p = partsIn(now, tz), dayStart = zonedToUtc(p.y, p.m, p.d, 0, tz), dayEnd = zonedToUtc(p.y, p.m, p.d + 1, 0, tz), len = (dayEnd - dayStart) / 3600e3;
@@ -68,6 +74,7 @@ export function MarketClock() {
         <button className="mcb pri" onClick={toggleFull} title="Full screen (F)">{full ? '⤡ Exit full screen' : '⤢ Full screen'}</button>
       </div>
     </header>
+    <div className={'mcwm' + (idle ? '' : ' on')} aria-hidden="true">{'TradeLogView'.split('').map((ch, i) => <span key={i} ref={(el) => { wmL.current[i] = el; }} style={{ ['--i' as any]: i }}>{ch}</span>)}</div>
     <main className="mcmain">
       <SessionClock at={at} live={pick === null} dayStart={dayStart} len={len} nowH={(at - dayStart) / 3600e3} bars={bars} overlap={overlap} openIds={openIds}
         minute={partsIn(at, tz).min} second={Math.floor((at % 60000) / 1000)} time={t(at)} h12={h12} vol={vol} onPick={setPick}

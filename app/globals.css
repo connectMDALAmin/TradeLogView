@@ -1928,3 +1928,7 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .mclock.fs .mcmain .sc{width:min(100%,96vh)}
 .mcexit{position:fixed;top:14px;right:14px;z-index:5;opacity:.85;transition:opacity .4s}
 .mclock.idle .mcexit{opacity:0;pointer-events:none}
+/* Full-page watermark: invisible until the mouse moves */
+.mcwm{position:fixed;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;pointer-events:none;font:900 14vw/1 Inter,system-ui,sans-serif;letter-spacing:-.03em;white-space:nowrap;color:#8b9096}
+.mcwm span{display:inline-block;opacity:0;transition:opacity .2s}
+.mcwm:not(.on) span{opacity:0!important;transition-duration:.6s}
