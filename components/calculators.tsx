@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ACCOUNT_CCYS, INSTRUMENTS, Inst, conversion, customInst, findInst, pipValue, positionSize, profit, riskReward, margin, compound, doublingPeriods, recoveryGain, recoveryPeriods, streakDrawdown, riskOfRuin, fibLevels, pivots } from '@/lib/calc';
 import type { ToolKind } from '@/lib/tools';
 import { PRESETS, challenge } from '@/lib/prop';
+import { CurrencyConverter, MarketHours } from '@/components/tools2';
 
 const GROUPS = [...new Set(INSTRUMENTS.map((i) => i.g))];
 const num = (v: string) => { const n = parseFloat(v.replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
@@ -286,6 +287,6 @@ function PropCalc() {
 }
 
 export function Calculator({ kind }: { kind: ToolKind }) {
-  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc, ruin: RuinCalc, fib: FibCalc, pivot: PivotCalc }[kind]), [kind]);
+  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc, ruin: RuinCalc, fib: FibCalc, pivot: PivotCalc, hours: MarketHours, convert: CurrencyConverter }[kind]), [kind]);
   return <C />;
 }

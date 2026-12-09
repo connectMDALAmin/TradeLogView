@@ -12,7 +12,7 @@
 
 ## Free tools
 - [Trader's toolkit](https://tradelogview.com/resources): calculators, Excel/Google Sheets/Notion journal templates, checklists, starter trading rules, guides
-- [All calculators](https://tradelogview.com/tools): position size, pip value, risk-reward, profit, margin, compounding, drawdown recovery, risk of ruin, Fibonacci, pivot points, prop firm challenge tracker
+- [All calculators](https://tradelogview.com/tools): position size, pip value, risk-reward, profit, margin, compounding, drawdown recovery, risk of ruin, Fibonacci, pivot points, prop firm challenge tracker, forex market hours (live session clock), currency converter
 - [Free trading journal template (Excel/CSV)](https://tradelogview.com/trading-journal-template)
 
 ## Guides

@@ -8,10 +8,10 @@ import { LangPicker, useT } from '@/lib/i18n';
 import { Logo } from './ui';
 import { fillRef } from '@/lib/plans';
 import { ThemeToggle } from './theme';
-import { TOOLS } from '@/lib/tools';
+import { TOOLS, toolName } from '@/lib/tools';
 import { PHBadge, PHLaunchBar } from './producthunt';
 
-const TOOL_BLURB = { size: 'Lot size from your risk and stop', pip: 'What one pip is worth', rr: 'R:R and break-even win rate', profit: 'Profit or loss of a trade', prop: 'Daily loss, max loss and target', margin: 'Margin for a position', compound: 'Grow an account over time', drawdown: 'Gain needed after a loss', ruin: 'Chance of blowing an account', fib: 'Retracement and extension levels', pivot: 'Daily support and resistance' } as const;
+const TOOL_BLURB = { size: 'Lot size from your risk and stop', pip: 'What one pip is worth', rr: 'R:R and break-even win rate', profit: 'Profit or loss of a trade', prop: 'Daily loss, max loss and target', margin: 'Margin for a position', compound: 'Grow an account over time', drawdown: 'Gain needed after a loss', ruin: 'Chance of blowing an account', fib: 'Retracement and extension levels', pivot: 'Daily support and resistance', hours: 'Sessions open now, in your time', convert: 'Daily rates for 30 currencies' } as const;
 
 
 // Icons for the mega menus (simple line icons, stroke = current colour).
@@ -19,14 +19,14 @@ const P = (d: string) => <svg width="20" height="20" viewBox="0 0 24 24" fill="n
 const IC = {
   book: P('M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5zM4 19a2 2 0 0 1 2-2h13'), wrench: P('M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z'),
   grid: P('M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z'), sheet: P('M5 3h10l4 4v14H5zM15 3v4h4M8 12h8M8 16h8M8 8h4'), page: P('M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4'),
-  check: P('M9 11l2 2 4-4M5 4h14v16H5z'), scale: P('M12 4v16M5 8h14M7 8l-3 6a3 3 0 0 0 6 0L7 8zM17 8l-3 6a3 3 0 0 0 6 0l-3-6z'), down: P('M12 4v11M7 10l5 5 5-5M5 20h14'),
+  check: P('M9 11l2 2 4-4M5 4h14v16H5z'), clock: P('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'), swap: P('M4 8h13l-3-3M20 16H7l3 3'), scale: P('M12 4v16M5 8h14M7 8l-3 6a3 3 0 0 0 6 0L7 8zM17 8l-3 6a3 3 0 0 0 6 0l-3-6z'), down: P('M12 4v11M7 10l5 5 5-5M5 20h14'),
   calc: P('M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h0M9 15h1M12 15h1M9 18h1M12 18h1M15 15v3'), coin: P('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5c0-1 1-1.8 2.5-1.8s2.5.7 2.5 1.8-1 1.5-2.5 1.8-2.5.8-2.5 1.9 1 1.8 2.5 1.8 2.5-.8 2.5-1.8M12 6v1.7M12 16.3V18'),
   rr: P('M4 18l5-6 4 3 7-9M15 6h5v5'), target: P('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 11.5v1'), flag: P('M5 21V4M5 4h11l-2 4 2 4H5'),
   layers: P('M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5'), trend: P('M3 17l6-6 4 4 8-8M15 7h6v6'), dd: P('M3 7l6 6 4-4 8 8M15 17h6v-6'), dice: P('M5 5h14v14H5zM9 9h0M15 15h0M15 9h0M9 15h0M12 12h0'),
   fib: P('M4 20h16M4 4h16M4 9h16M4 14h16'), pivot: P('M4 12h16M12 4v16M8 8l8 8'),
   yt: <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#ff0033" /><path d="M10 9v6l5-3z" fill="#fff" /></svg>,
 };
-const TOOL_ICON: Record<string, React.ReactNode> = { size: IC.calc, pip: IC.coin, rr: IC.rr, profit: IC.trend, prop: IC.flag, margin: IC.layers, compound: IC.trend, drawdown: IC.dd, ruin: IC.dice, fib: IC.fib, pivot: IC.pivot };
+const TOOL_ICON: Record<string, React.ReactNode> = { size: IC.calc, pip: IC.coin, rr: IC.rr, profit: IC.trend, prop: IC.flag, margin: IC.layers, compound: IC.trend, drawdown: IC.dd, ruin: IC.dice, fib: IC.fib, pivot: IC.pivot, hours: IC.clock, convert: IC.swap };
 type MItem = [string, string, string, React.ReactNode];
 const RES_ITEMS: MItem[] = [
   ['/guides', 'Guides', 'Practical reading for your next session.', IC.book],
@@ -66,7 +66,7 @@ export function PublicNav() {
         <Link className="l" href="/">{t('Home')}</Link>
         <Link className="l" href="/#features">{t('Features')}</Link>
         <Link className="l" href="/pricing">{t('Pricing')}</Link>
-        <Mega label={t('Tools')} href="/tools" head={t('Calculate before you trade.')} items={TOOLS.map((x) => [ '/tools/' + x.slug, x.kind === 'prop' ? x.short : x.short + ' calculator', TOOL_BLURB[x.kind], TOOL_ICON[x.kind] ] as MItem)} all={['/tools', t('All free tools') + ' →']} />
+        <Mega label={t('Tools')} href="/tools" head={t('Calculate before you trade.')} items={TOOLS.map((x) => [ '/tools/' + x.slug, toolName(x), TOOL_BLURB[x.kind], TOOL_ICON[x.kind] ] as MItem)} all={['/tools', t('All free tools') + ' →']} />
         <Mega label={t('Resources')} href="/resources" head={t('For the work around the trade.')} items={RES_ITEMS.map(([h, a, b, i]) => [h, t(a), t(b), i] as MItem)} />
         <ThemeToggle />
         {signed ? <Link className="btn pri sm" href={profile?.role === 'admin' ? '/app/admin' : '/app'}>{t('Open app')}</Link>
@@ -85,7 +85,7 @@ type FLink = [string, string, string?];
 const FCOLS: [string, FLink[]][] = [
   ['Product', [['/#features', 'Features'], ['/ai-trading-journal', 'AI coach', 'new'], ['/prop-firm-trading-journal', 'Progress tracker'], ['/#features', 'Reports and calendar'], ['/pricing', 'Pricing']]],
   ['Trading journal', [['/trading-journal', 'Online trading journal'], ['/forex-trading-journal', 'Forex trading journal'], ['/gold-trading-journal', 'Gold (XAUUSD) journal'], ['/crypto-trading-journal', 'Crypto trading journal'], ['/mt5-trading-journal', 'MT4 / MT5 journal'], ['/prop-firm-trading-journal', 'Prop firm journal'], ['/trading-journal-template', 'Free journal template']]],
-  ['Free tools', [['/tools/position-size-calculator', 'Position size calculator'], ['/tools/pip-value-calculator', 'Pip value calculator'], ['/tools/risk-reward-calculator', 'Risk-reward calculator'], ['/tools/prop-firm-challenge-tracker', 'Prop firm challenge tracker'], ['/tools/margin-calculator', 'Margin calculator'], ['/tools/risk-of-ruin-calculator', 'Risk of ruin calculator'], ['/tools', `All ${TOOLS.length} free tools`, 'more']]],
+  ['Free tools', [['/tools/position-size-calculator', 'Position size calculator'], ['/tools/pip-value-calculator', 'Pip value calculator'], ['/tools/risk-reward-calculator', 'Risk-reward calculator'], ['/tools/prop-firm-challenge-tracker', 'Prop firm challenge tracker'], ['/tools/forex-market-hours', 'Forex market hours'], ['/tools/currency-converter', 'Currency converter'], ['/tools/margin-calculator', 'Margin calculator'], ['/tools', `All ${TOOLS.length} free tools`, 'more']]],
   ['Resources', [['/guides', 'Guides'], ['/tools', 'Free tools'], ['/resources', 'Trader’s toolkit'], ['/trading-journal-template', 'Excel journal template'], ['/resources#notion', 'Notion template'], ['/resources#checklists', 'Trading checklists'], ['/compare/best-trading-journal', 'Compare journals']]],
   ['Company', [['/app/support', 'Help'], ['/login', 'Log in'], ['/terms', 'Terms and Conditions'], ['/privacy', 'Privacy Policy'], ['#cookies', 'Cookie settings'], ['/license', 'License']]],
 ];

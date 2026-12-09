@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { PublicShell } from './public';
 import { GUIDES, Guide } from '@/lib/guides';
 import { LANDINGS, Landing } from '@/lib/landings';
-import { TOOLS, Tool } from '@/lib/tools';
+import { TOOLS, Tool, toolName } from '@/lib/tools';
 import { COMPARES, Cmp, TOOLS_CMP, CHECKED } from '@/lib/compare';
 import { PROP_CHECKED } from '@/lib/prop';
 import { Calculator } from './calculators';
@@ -93,8 +93,8 @@ export function ToolPage({ t }: { t: Tool }) {
   return (<PublicShell>
     <script type="application/ld+json" dangerouslySetInnerHTML={ld([app, faqLd(t.faq), crumbsLd([['Home', '/'], ['Tools', '/tools'], [t.h1, '/tools/' + t.slug]])])} />
     <section className="band"><div className="wrap seo seotool">
-      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <Link href="/tools">Tools</Link> <span aria-hidden="true">/</span> <span>{t.kind === 'prop' ? t.short : t.short + ' calculator'}</span></nav>
-      <span className="kick">{t.kind === 'prop' ? 'Free prop firm tool' : 'Free trading calculator'}</span>
+      <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <Link href="/tools">Tools</Link> <span aria-hidden="true">/</span> <span>{toolName(t)}</span></nav>
+      <span className="kick">{t.kind === 'prop' ? 'Free prop firm tool' : t.kind === 'hours' || t.kind === 'convert' ? 'Free trading tool' : 'Free trading calculator'}</span>
       <h1>{t.h1}</h1>
       <p className="seolead">{t.intro}</p>
       <Calculator kind={t.kind} />

@@ -1,8 +1,8 @@
 // Free trading calculators (/tools). Page text lives here; the math is in lib/calc.ts.
 
-export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown' | 'ruin' | 'fib' | 'pivot';
+export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown' | 'ruin' | 'fib' | 'pivot' | 'hours' | 'convert';
 export type Tool = {
-  slug: string; kind: ToolKind; short: string; title: string; desc: string; h1: string; intro: string;
+  slug: string; kind: ToolKind; short: string; name?: string; title: string; desc: string; h1: string; intro: string;
   steps: [string, string][]; sections: { h: string; p: string[]; formula?: string }[];
   faq: { q: string; a: string }[]; related: string[];
 };
@@ -294,6 +294,59 @@ export const TOOLS: Tool[] = [
     ],
     related: ['fibonacci-calculator', 'risk-reward-calculator', 'trading-mistakes-to-track'],
   },
+  {
+    slug: 'forex-market-hours', kind: 'hours', short: 'Market hours', name: 'Forex market hours',
+    title: 'Forex Market Hours – Sessions Open Now in Your Time Zone',
+    desc: 'Live forex market hours for Sydney, Tokyo, London and New York in your own time zone. See which sessions are open now, when they overlap and when the market closes for the weekend.',
+    h1: 'Forex market hours (live session clock)',
+    intro: 'See which forex sessions are open right now, in your own time zone. The clock shows Sydney, Tokyo, London and New York, the London–New York overlap when volume is highest, and when the market opens and closes for the weekend. Daylight saving is handled for you.',
+    steps: [
+      ['Pick your time zone', 'Your browser’s time zone is chosen for you. Change it to see the sessions in another city.'],
+      ['Read the clock', 'Each session shows open or closed, its hours in your time and how long until it opens or closes.'],
+      ['Check another time', 'Move the slider to see which sessions are open at any hour of the day, and how busy the market usually is then.'],
+    ],
+    sections: [
+      { h: 'The four forex sessions', p: ['Forex trades around the clock from Monday to Friday because the big financial centres hand over to each other. Sydney opens the week, then Tokyo, then London and finally New York.', 'Each session here follows its local business hours: Sydney 07:00–16:00, Tokyo 09:00–18:00, London 08:00–17:00 and New York 08:00–17:00, each in its own local time. That is why the hours in your time zone move by an hour when one of these cities changes its clocks.'] },
+      { h: 'When the market opens and closes for the week', p: ['The forex week opens on Sunday at 17:00 New York time and closes on Friday at 17:00 New York time. Brokers show this as Sunday evening to Friday evening in UTC, and a few start or stop a few minutes earlier.', 'Spreads are often wide in the first hour after the open and near the Friday close, because few banks are trading.'] },
+      { h: 'Best time to trade: session overlaps', p: ['Volume is usually highest when two big sessions overlap. The London–New York overlap, about four hours a day, is the busiest time for EURUSD, GBPUSD, gold and US indices.', 'The Tokyo–London overlap is shorter and suits pairs with the yen and the euro. The quiet hours between New York’s close and Tokyo’s open often bring tight ranges and wider spreads.'] },
+      { h: 'Which pairs move in which session', p: ['Pairs move most when their own markets are open. AUD, NZD and JPY pairs are active in the Asian session; EUR, GBP and CHF pairs in London; USD and CAD pairs, gold and US indices in New York.', 'Log the session of every trade in your journal. Many traders find their results differ a lot between sessions, and that is one of the easiest edges to act on.'] },
+    ],
+    faq: [
+      { q: 'What time does the forex market open?', a: 'On Sunday at 17:00 New York time, which is 22:00 UTC in winter and 21:00 UTC in summer. The clock above shows the exact time in your time zone.' },
+      { q: 'What time does the forex market close on Friday?', a: 'At 17:00 New York time on Friday. Positions held over the weekend can gap when the market reopens on Sunday.' },
+      { q: 'What are the forex session times in UTC?', a: 'In winter (northern hemisphere): Sydney about 20:00–05:00, Tokyo 00:00–09:00, London 08:00–17:00 and New York 13:00–22:00 UTC. In summer London moves to 07:00–16:00 and New York to 12:00–21:00 UTC, while Sydney moves an hour later.' },
+      { q: 'What is the best time to trade forex?', a: 'For most major pairs and gold, the London–New York overlap, when volume and moves are largest. The best time for you is the one where your own journal shows the best results.' },
+      { q: 'Is the forex market open on holidays?', a: 'It stays open on most holidays, but volume drops when a big centre is closed, for example around Christmas and New Year. Some brokers close early on those days.' },
+      { q: 'Why did the session hours change by an hour?', a: 'London, New York and Sydney use daylight saving time on different dates. The clock uses each city’s real local time, so the hours in your time zone shift when one of them changes its clocks.' },
+    ],
+    related: ['how-to-keep-a-trading-journal', 'trading-mistakes-to-track', 'how-to-pass-ftmo-challenge'],
+  },
+  {
+    slug: 'currency-converter', kind: 'convert', short: 'Currency converter', name: 'Currency converter',
+    title: 'Currency Converter – Live Exchange Rates (USD, EUR, GBP, JPY)',
+    desc: 'Free currency converter with daily exchange rates from central banks. Convert USD, EUR, GBP, JPY, AUD, CAD, CHF and 25 more currencies, and see the rate in both directions.',
+    h1: 'Currency converter',
+    intro: 'Convert between 30 major currencies with daily reference rates from central banks, including the European Central Bank. Useful for converting profit, deposits and account balances between your account currency and your own.',
+    steps: [
+      ['Enter the amount', 'Type the amount you want to convert.'],
+      ['Pick the currencies', 'Choose the currency you have and the one you want. Use the swap button to flip them.'],
+      ['Read the result', 'You get the converted amount, the rate both ways and a quick table of common amounts.'],
+    ],
+    sections: [
+      { h: 'Where the rates come from', p: ['Rates are daily reference rates published by central banks and collected by Frankfurter (frankfurter.dev), an open-source exchange-rate service. They are usually updated once each working day.', 'Reference rates are mid-market prices. Your bank, card or broker adds a spread or fee, so the amount you actually get will be a little lower.'] },
+      { h: 'Converting trading profit to your currency', p: ['If your account is in USD but you spend in another currency, your real result depends on the exchange rate when you withdraw. Convert at the rate on the day you withdraw, not the day of the trade.', 'TradeLogView reports your profit in your account currency, so convert totals here when you need them in your home currency.'] },
+      { h: 'Exchange rate vs forex quote', p: ['A forex quote such as EURUSD 1.0850 means one euro costs 1.0850 US dollars. The converter shows the same idea: 1 EUR = 1.0850 USD, and the other way 1 USD = 0.9217 EUR.', 'Live trading prices move every second and differ slightly between brokers. Use your trading platform for prices you trade on, and this converter for everyday amounts.'] },
+    ],
+    faq: [
+      { q: 'How often are the rates updated?', a: 'Once each working day, usually in the afternoon European time. The date of the rates is shown under the result.' },
+      { q: 'Are these live trading prices?', a: 'No. They are daily reference rates, good for converting amounts. For trading, use the live prices on your platform.' },
+      { q: 'Why does my bank give a different rate?', a: 'Banks and card companies add a margin to the mid-market rate. The difference is their fee.' },
+      { q: 'Which currencies are supported?', a: 'Thirty major currencies, including USD, EUR, GBP, JPY, CHF, AUD, CAD, NZD, CNY, HKD, SGD, INR, KRW, TRY, ZAR and MXN.' },
+    ],
+    related: ['profit-factor-explained', 'how-to-keep-a-trading-journal', 'win-rate-vs-risk-reward'],
+  },
 ];
+/** Name used in menus and breadcrumbs. */
+export const toolName = (t: Tool) => t.name || (t.kind === 'prop' ? t.short : t.short + ' calculator');
 
 export const findTool = (slug: string) => TOOLS.find((t) => t.slug === slug);
