@@ -132,8 +132,8 @@ export function HoursPlacePage({ pl }: { pl: Place }) {
       <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <Link href="/tools">Tools</Link> <span aria-hidden="true">/</span> <Link href="/tools/forex-market-hours">Forex market hours</Link> <span aria-hidden="true">/</span> <span>{Cname}</span></nav>
       <span className="kick">Live forex session clock · {pl.zone}</span>
       <h1>{h1}</h1>
-      <p className="seolead">See which forex sessions are open right now in {pl.city} time. In {cname} the busiest window, the London–New York overlap, runs {f.overlapWin} in winter and {f.overlapSum} in summer. The forex week opens {f.openWin} and closes {f.closeWin} ({pl.zone}, winter).</p>
-      <MarketHours zone={pl.tz} />
+      <p className="seolead">See which forex sessions are open right now. The clock below uses your own time zone; the tables show {pl.city} time ({pl.zone}). In {cname} the busiest window, the London–New York overlap, runs {f.overlapWin} in winter and {f.overlapSum} in summer. The forex week opens {f.openWin} and closes {f.closeWin} ({pl.zone}, winter).</p>
+      <MarketHours />
       <HoursTables place={pl} />
       <section><h2>Trading the sessions from {cname}</h2>
         <p>Plan your day around the sessions you can actually watch. Many traders in {cname} focus on one session, test it for a few weeks in their journal and compare the results with other sessions before trading more hours.</p>
