@@ -12,6 +12,22 @@ import { SESSIONS, dayBars, fmtDur, hhmm, partsIn, sessionStates, upcoming, volu
 export const CLOCK_THEMES = [['auto', 'Site theme'], ['neon', 'Neon HUD'], ['carbon', 'Carbon candles'], ['silver', 'Silver chart'], ['terminal', 'Terminal'], ['gold', 'Black & gold']] as const;
 type Ct = typeof CLOCK_THEMES[number][0];
 
+// Everything the session clock needs for one moment (live, or a picked hour of today).
+export function useClockState(now: number, tz: string, h12: boolean, pick: number | null) {
+  const p = partsIn(now, tz), dayStart = zonedToUtc(p.y, p.m, p.d, 0, tz), dayEnd = zonedToUtc(p.y, p.m, p.d + 1, 0, tz), len = (dayEnd - dayStart) / 3600e3;
+  const at = pick === null ? now : dayStart + pick * 3600e3;
+  const states = useMemo(() => sessionStates(at), [Math.floor(at / 30e3)]); // eslint-disable-line
+  const bars = useMemo(() => dayBars(dayStart, dayEnd), [dayStart, dayEnd]);
+  const ldn = bars.find((b) => b.s.id === 'london')!.segs, ny = bars.find((b) => b.s.id === 'newyork')!.segs;
+  const overlap = ldn.flatMap((a) => ny.map((b) => ({ a: Math.max(a.a, b.a), b: Math.min(a.b, b.b) }))).filter((x) => x.b > x.a);
+  const events = useMemo(() => upcoming(at, 3), [Math.floor(at / 60e3)]); // eslint-disable-line
+  const wk = weekendEdge(at), openIds = states.filter((x) => x.open).map((x) => x.s.id), vol = volume(states);
+  const clock = { at, live: pick === null, dayStart, len, nowH: (at - dayStart) / 3600e3, bars, overlap, openIds, minute: partsIn(at, tz).min, second: Math.floor((at % 60000) / 1000),
+    time: hhmm(at, tz, h12), h12, vol, date: new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(at)),
+    nextAt: wk.closed ? wk.at : events.find((e) => e.kind === 'opens')?.at ?? null };
+  return { at, states, wk, openIds, clock };
+}
+
 export function MarketClock() {
   const [ct, setCt] = useState<Ct>('auto'), [boot, setBoot] = useState(2);
   const [now, setNow] = useState(() => Date.now()), [tz, setTz] = useState('UTC'), [h12, setH12] = useState(false), [pick, setPick] = useState<number | null>(null);
@@ -48,15 +64,7 @@ export function MarketClock() {
   }, []);
   const toggleFull = () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
 
-  const p = partsIn(now, tz), dayStart = zonedToUtc(p.y, p.m, p.d, 0, tz), dayEnd = zonedToUtc(p.y, p.m, p.d + 1, 0, tz), len = (dayEnd - dayStart) / 3600e3;
-  const at = pick === null ? now : dayStart + pick * 3600e3;
-  const states = useMemo(() => sessionStates(at), [Math.floor(at / 30e3)]); // eslint-disable-line
-  const bars = useMemo(() => dayBars(dayStart, dayEnd), [dayStart, dayEnd]);
-  const ldn = bars.find((b) => b.s.id === 'london')!.segs, ny = bars.find((b) => b.s.id === 'newyork')!.segs;
-  const overlap = ldn.flatMap((a) => ny.map((b) => ({ a: Math.max(a.a, b.a), b: Math.min(a.b, b.b) }))).filter((x) => x.b > x.a);
-  const events = useMemo(() => upcoming(at, 3), [Math.floor(at / 60e3)]); // eslint-disable-line
-  const wk = weekendEdge(at), openIds = states.filter((x) => x.open).map((x) => x.s.id), vol = volume(states);
-  const t = (ms: number) => hhmm(ms, tz, h12);
+  const { at, states, wk, openIds, clock } = useClockState(now, tz, h12, pick);
   const zones = all.length ? all : [tz, 'UTC', 'Europe/London', 'America/New_York', 'Asia/Tokyo', 'Australia/Sydney'];
 
   return (<div className={'mclock' + (idle && !pick ? ' idle' : '') + (full ? ' fs' : '')} data-ct={ct}>
@@ -76,10 +84,7 @@ export function MarketClock() {
     </header>
     <div className={'mcwm' + (idle ? '' : ' on')} aria-hidden="true">{'TradeLogView'.split('').map((ch, i) => <span key={i} ref={(el) => { wmL.current[i] = el; }} style={{ ['--i' as any]: i }}>{ch}</span>)}</div>
     <main className="mcmain">
-      <SessionClock at={at} live={pick === null} dayStart={dayStart} len={len} nowH={(at - dayStart) / 3600e3} bars={bars} overlap={overlap} openIds={openIds}
-        minute={partsIn(at, tz).min} second={Math.floor((at % 60000) / 1000)} time={t(at)} h12={h12} vol={vol} onPick={setPick}
-        date={new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(at))}
-        nextAt={wk.closed ? wk.at : events.find((e) => e.kind === 'opens')?.at ?? null} />
+      <SessionClock {...clock} onPick={setPick} />
     </main>
     <footer className="mcfoot">
       <span className={'mcstat' + (wk.closed ? ' off' : '')}><i />{wk.closed ? 'Market closed for the weekend' : openIds.length ? 'Market open' : 'Between sessions'}</span>

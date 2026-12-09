@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import type { Trade } from '@/lib/stats';
 import { PublicShell, useDemo } from '@/components/public';
 import { PlanCards } from '@/components/plans';
+import { ClockPromo } from '@/components/clockpromo';
 import { Ico, MiniRadar, EquityChart } from '@/components/ui';
 import { useApp } from '@/lib/store';
 import { useT } from '@/lib/i18n';
@@ -86,6 +87,8 @@ export default function Home() {
           <div className="card"><h3>{t('Progress tracker')}</h3><ul className="clean">{['Your own rules checked on every trade: stop loss, daily loss limit, max trades, stop after losses', 'A “stop trading for today” alert the moment a rule is hit', 'A discipline score, streaks and a calendar of the days you kept your rules', 'What breaking each rule cost you, and a 5-level path to better habits'].map((x) => <li key={x}>{t(x)}</li>)}</ul><Link className="linkbtn" href="/prop-firm-trading-journal">{t('Built for prop firm challenges')} →</Link></div>
         </div>
       </div></section>
+
+      <ClockPromo />
 
       <section className="band" id="pricing"><div className="wrap">
         <h2>{t('Find the plan that fits your trading')}</h2>
