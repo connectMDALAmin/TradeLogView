@@ -68,15 +68,15 @@ export function SessionClock(P: Props) {
     {P.bars.map(({ s, segs }, i) => { const r = R[i], on = P.openIds.includes(s.id);
       return <g key={s.id} className={'scsess' + (on ? ' on' : '')} style={{ ['--c' as any]: s.color }}>
         <circle cx={C} cy={C} r={r} className="sctrack" />
-        {segs.map((g, j) => { const b = Math.min(g.b, len - 0.001), mid = (g.a + b) / 2, rev = Math.cos(ang(mid)) !== 0 && Math.sin(ang(mid)) > 0.15, id = `scp-${s.id}-${j}`, span = b - g.a;
+        {segs.map((g, j) => { const segOn = on && P.nowH >= g.a && P.nowH < g.b, b = Math.min(g.b, len - 0.001), mid = (g.a + b) / 2, rev = Math.cos(ang(mid)) !== 0 && Math.sin(ang(mid)) > 0.15, id = `scp-${s.id}-${j}`, span = b - g.a;
           return <g key={j}>
-            {on && <path d={arc(g.a, b, r)} className="scarcglow" filter="url(#scglow)" />}
-            <path d={arc(g.a, b, r)} className="scarc" />
+            {segOn && <path d={arc(g.a, b, r)} className="scarcglow" filter="url(#scglow)" />}
+            <path d={arc(g.a, b, r)} className={'scarc' + (segOn ? ' live' : '')} />
             <path id={id} d={arc(g.a, b, r - 4, rev)} fill="none" stroke="none" />
             {(() => { // fit the label to the arc length (about 8px per character)
               const room = ((span / len) * 2 * Math.PI * (r - 4)) / 8.2, name = s.name.toUpperCase(), times = `${fmtH(g.a)}–${fmtH(g.b >= len - 0.01 ? len : g.b)}`;
-              const opts = [`${name} · ${times}${on ? ' · OPEN' : ''}`, `${name} · ${times}`, `${name}${on ? ' · OPEN' : ''}`, name].filter((x) => x.length <= room);
-              return opts.length ? <text className="scarctxt"><textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{opts[0]}</textPath></text> : null; })()}
+              const opts = [`${name} · ${times}${segOn ? ' · OPEN' : ''}`, `${name} · ${times}`, `${name}${segOn ? ' · OPEN' : ''}`, name].filter((x) => x.length <= room);
+              return opts.length ? <text className={'scarctxt' + (segOn ? ' live' : '')}><textPath href={`#${id}`} startOffset="50%" textAnchor="middle">{opts[0]}</textPath></text> : null; })()}
           </g>; })}
       </g>; })}
     {P.overlap.map((g, j) => <g key={j}><path d={arc(g.a, g.b, 96)} className="scov" /><path id={`scov${j}`} d={arc(g.a, g.b, 92, Math.sin(ang((g.a + g.b) / 2)) > 0.15)} fill="none" stroke="none" />

@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page('/tools', 0.8),
     page('/resources', 0.8),
     ...TOOLS.map((t) => page('/tools/' + t.slug, 0.8)),
+    page('/forex-market-clock', 0.8),
     ...PLACES.map((p) => page('/tools/forex-market-hours/' + p.slug, 0.7)),
     page('/compare', 0.8),
     ...COMPARES.map((c) => page('/compare/' + c.slug, 0.8)),

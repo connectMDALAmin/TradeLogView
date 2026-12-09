@@ -66,7 +66,7 @@ export function MarketHours({ zone }: { zone?: string }) {
           minute={partsIn(at, tz).min} second={Math.floor((at % 60000) / 1000)} time={t(at)} h12={h12} vol={vol} onPick={setPick}
           date={new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(at))}
           nextAt={wk.closed ? wk.at : events.find((e) => e.kind === 'opens')?.at ?? null} />
-        <p className="mute small mh2hint">Drag the dial or the timeline to check any time{pick !== null && <> · <button className="linkbtn small" onClick={() => setPick(null)}>back to now</button></>}</p>
+        <p className="mute small mh2hint"><a href="/forex-market-clock">Open the full-screen forex clock ⤢</a> · Drag the dial or the timeline to check any time{pick !== null && <> · <button className="linkbtn small" onClick={() => setPick(null)}>back to now</button></>}</p>
       </div>
 
       <div className="mh2cities">{states.map(({ s, open, start, end, next }) => <div key={s.id} className={'mh2city' + (open ? ' on' : '')} style={{ ['--c' as any]: s.color }}>
