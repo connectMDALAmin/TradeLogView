@@ -106,7 +106,7 @@ function beep() {
 function useOutside(open: boolean, close: () => void) {
   useEffect(() => {
     if (!open) return;
-    const f = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.btpop,.btpopbtn')) close(); };
+    const f = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.('.btpop,.btpopbtn')) close(); };
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     document.addEventListener('mousedown', f); document.addEventListener('keydown', k);
     return () => { document.removeEventListener('mousedown', f); document.removeEventListener('keydown', k); };
@@ -312,7 +312,7 @@ export default function BacktestPage() {
   // Keyboard.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest('input,select,textarea,[contenteditable]')) return;
+      if ((e.target as Element | null)?.closest?.('input,select,textarea,[contenteditable]')) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
       if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }

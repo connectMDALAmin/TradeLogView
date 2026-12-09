@@ -68,7 +68,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={'app v2 ' + (drawer ? 'dopen ' : '') + (collapsed ? 'navmini' : '')}>
-      <aside className={'side nav2' + (collapsed ? ' mini' : '')} onClick={(e) => { if (window.matchMedia('(max-width: 900px)').matches && (e.target as HTMLElement).closest('a,.nadd')) setDrawer(false); }}>
+      <aside className={'side nav2' + (collapsed ? ' mini' : '')} onClick={(e) => { if (window.matchMedia('(max-width: 900px)').matches && (e.target as Element | null)?.closest?.('a,.nadd')) setDrawer(false); }}>
         <div className="nhead">
           <Link className="nlogo" href="/" title={config.cms.siteName}><LogoMark size={28} /><span className="lbl"><Wordmark name={config.cms.siteName} /></span></Link>
           <button className="nclose" onClick={() => setDrawer(false)} aria-label="Close menu"><Ico k="close" /></button>
@@ -122,7 +122,7 @@ function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; em
   const [open, setOpen] = useState(false); const { t } = useT(); const g = useG();
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.pmenu')) setOpen(false); };
+    const close = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.('.pmenu')) setOpen(false); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };

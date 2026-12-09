@@ -1,6 +1,6 @@
 'use client';
 import { AdminAi } from './adminai';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { collection, doc, getDocs, setDoc, updateDoc, deleteDoc, query, orderBy, limit } from 'firebase/firestore';
 import type { ErrorRec } from '@/lib/errors';
 import { downloadJSON } from '@/lib/backup';
@@ -136,7 +136,7 @@ function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: 
   const [lots, setLots] = useState<Record<string, string>>({}); const [hist, setHist] = useState<Profile | null>(null); const [menu, setMenu] = useState<string | null>(null);
   useEffect(() => {
     if (!menu) return;
-    const close = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.mmenu')) setMenu(null); };
+    const close = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.('.mmenu')) setMenu(null); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(null); };
     document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
@@ -449,10 +449,23 @@ function LoginList({ uid }: { uid: string }) {
 }
 
 /* Errors users hit in their browser (reported automatically). Grouped by message. */
+// Plain-language names for errors we know, so the list reads at a glance.
+const ERR_HINTS: [RegExp, string, string][] = [
+  [/React error #418/, 'Page didn’t match between server and browser', 'React #418: something on the page (often a time or date, or a browser extension) looked different in the browser than in the server HTML.'],
+  [/React error #(423|425)/, 'Page had to be redrawn in the browser', 'React hydration problem, usually follows #418.'],
+  [/reCAPTCHA/i, 'reCAPTCHA (App Check) problem', 'The anti-bot check could not start or timed out. Usually the network, an ad blocker, or the page being redrawn.'],
+  [/is not a function/, 'Code error: called something that isn’t a function', 'If the stack mentions webpack, it is old page code after a new deploy; the app now reloads once by itself.'],
+  [/Cannot read properties of (null|undefined)/, 'Code error: something was missing', 'The code expected an element or value that was not there (often after leaving a page quickly).'],
+  [/ChunkLoadError|Loading chunk/i, 'Old page code after a deploy', 'The tab was opened before a new version went live; the app now reloads once by itself.'],
+];
+const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+const CUR_V = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
+
 function AdminErrors() {
   const toast = useToast(); const [list, setList] = useState<ErrorRec[] | null>(null); const [open, setOpen] = useState<string | null>(null);
+  const [q, setQ] = useState(''), [f, setF] = useState<'all' | 'day' | 'users'>('all');
   const load = useCallback(async () => {
-    try { const q = await getDocs(query(collection(db, 'errorLog'), orderBy('at', 'desc'), limit(300))); setList(q.docs.map((d) => ({ ...(d.data() as ErrorRec), id: d.id }))); }
+    try { const r = await getDocs(query(collection(db, 'errorLog'), orderBy('at', 'desc'), limit(300))); setList(r.docs.map((d) => ({ ...(d.data() as ErrorRec), id: d.id }))); }
     catch (e: any) { setList([]); toast('Could not load errors: ' + (e?.code || e?.message || e)); }
   }, [toast]);
   useEffect(() => { load(); }, [load]);
@@ -460,21 +473,41 @@ function AdminErrors() {
   const groups = Object.values(list.reduce((m, e) => { (m[e.msg] ||= { msg: e.msg, items: [] as ErrorRec[] }).items.push(e); return m; }, {} as Record<string, { msg: string; items: ErrorRec[] }>));
   const day = list.filter((e) => e.at > Date.now() - DAY).length, users = new Set(list.filter((e) => e.uid).map((e) => e.uid)).size;
   const clear = async (items: ErrorRec[]) => { await Promise.all(items.map((e) => deleteDoc(doc(db, 'errorLog', e.id as string)).catch(() => {}))); toast(`Removed ${items.length} error${items.length === 1 ? '' : 's'}`); load(); };
+  const shown = groups.filter((g) => (f !== 'day' || g.items[0].at > Date.now() - DAY) && (f !== 'users' || g.items.some((e) => e.uid))
+    && (!q || (g.msg + ' ' + g.items.map((e) => e.url).join(' ')).toLowerCase().includes(q.toLowerCase()))).sort((a, b) => b.items[0].at - a.items[0].at);
   return (<>
     <div className="kpis" style={{ marginBottom: 14 }}>
       <div className="kpi"><span>Last 24 hours</span><b>{day}</b><small>errors reported</small></div>
       <div className="kpi"><span>Different errors</span><b>{groups.length}</b><small>in the last {list.length} reports</small></div>
       <div className="kpi"><span>Users affected</span><b>{users}</b><small>signed-in users</small></div>
     </div>
-    <div className="card"><h3>Errors<span style={{ display: 'flex', gap: 8 }}><button className="btn sm" onClick={load}>Refresh</button>{list.length > 0 && <button className="btn sm" onClick={() => { if (confirm('Remove all ' + list.length + ' error reports?')) clear(list); }}>Clear all</button>}</span></h3>
-      {!groups.length ? <p className="empty">No errors reported. When a user’s browser hits an error, it shows up here automatically.</p> :
-      <div className="scroll"><table className="stack"><thead><tr><th>Error</th><th className="n">Times</th><th>Last seen</th><th>Pages</th><th /></tr></thead><tbody>
-        {groups.sort((a, b) => b.items[0].at - a.items[0].at).map((g) => <Fragment key={g.msg}>
-          <tr><td style={{ maxWidth: 380, wordBreak: 'break-word' }}><b>{g.msg}</b></td><td className="n">{g.items.length}</td><td>{fdt(new Date(g.items[0].at).toISOString())}</td><td className="mute small">{[...new Set(g.items.map((e) => e.url))].slice(0, 3).join(', ')}</td>
-            <td><span className="mact"><button className="btn sm" onClick={() => setOpen(open === g.msg ? null : g.msg)}>{open === g.msg ? 'Hide' : 'Details'}</button><button className="btn sm" onClick={() => clear(g.items)}>Fixed</button></span></td></tr>
-          {open === g.msg && <tr><td colSpan={5}><div className="mute small">Version {g.items[0].v} · {g.items[0].where} · {(({ device, os, browser }) => `${browser} on ${os} (${device})`)(deviceOf(g.items[0].ua))} · {g.items.filter((e) => e.uid).length} signed-in reports</div><pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, maxHeight: 260, overflow: 'auto', background: 'var(--panel2)', padding: 10, borderRadius: 10 }}>{g.items[0].stack || 'No stack trace'}</pre></td></tr>}
-        </Fragment>)}
-      </tbody></table></div>}
+    <div className="card errs">
+      <div className="errbar">
+        <h3 style={{ margin: 0 }}>Errors</h3>
+        <input className="errq" placeholder="Search message or page" value={q} onChange={(e) => setQ(e.target.value)} />
+        <span className="seg">{([['all', 'All'], ['day', 'Last 24 h'], ['users', 'Signed-in users']] as const).map(([k, n]) => <button key={k} className={f === k ? 'on' : ''} onClick={() => setF(k)}>{n}</button>)}</span>
+        <span className="errbtns"><button className="btn sm" onClick={load}>Refresh</button>{list.length > 0 && <button className="btn sm" onClick={() => { if (confirm('Remove all ' + list.length + ' error reports?')) clear(list); }}>Clear all</button>}</span>
+      </div>
+      {!groups.length ? <p className="empty">No errors reported. When a user’s browser hits an error, it shows up here automatically.</p> : !shown.length ? <p className="empty">No errors match.</p> :
+      <div className="errlist">{shown.map((g) => {
+        const last = g.items[0], first = g.items[g.items.length - 1], hint = ERR_HINTS.find(([r]) => r.test(g.msg)), pages = [...new Set(g.items.map((e) => e.url))];
+        const vers = [...new Set(g.items.map((e) => e.v))], dev = deviceOf(last.ua), uids = new Set(g.items.filter((e) => e.uid).map((e) => e.uid)).size, old = last.v !== CUR_V && CUR_V !== 'dev';
+        return (<div key={g.msg} className={'errc' + (open === g.msg ? ' open' : '')}>
+          <div className="errn"><b>{g.items.length}</b><span>{g.items.length === 1 ? 'time' : 'times'}</span></div>
+          <div className="errm">
+            <div className="errt"><b>{hint ? hint[1] : g.msg}</b>{old && <span className="errtag" title={`Last seen on version ${last.v}; the site now runs ${CUR_V}`}>Old version</span>}</div>
+            {hint && <div className="errraw" title={g.msg}>{g.msg}</div>}
+            <div className="errmeta">Last {ago(last.at)}{g.items.length > 1 && <> · first {ago(first.at)}</>} · {dev.browser} on {dev.os}{uids > 0 && <> · {uids} user{uids > 1 ? 's' : ''}</>}</div>
+            <div className="errpages">{pages.slice(0, 4).map((u) => <code key={u}>{u}</code>)}{pages.length > 4 && <span className="mute small">+{pages.length - 4} more</span>}</div>
+            {open === g.msg && <div className="errdet">
+              {hint && <p className="mute small" style={{ margin: '0 0 8px' }}>{hint[2]}</p>}
+              <div className="mute small">Versions {vers.join(', ')} · source {last.where} · {fdt(new Date(last.at).toISOString())}</div>
+              <pre>{last.stack || 'No stack trace'}</pre>
+            </div>}
+          </div>
+          <div className="erract"><button className="btn sm" onClick={() => setOpen(open === g.msg ? null : g.msg)}>{open === g.msg ? 'Hide' : 'Details'}</button><button className="btn sm" onClick={() => clear(g.items)}>Mark fixed</button></div>
+        </div>);
+      })}</div>}
     </div>
   </>);
 }

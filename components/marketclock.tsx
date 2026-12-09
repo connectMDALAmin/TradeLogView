@@ -29,7 +29,8 @@ export function useClockState(now: number, tz: string, h12: boolean, pick: numbe
 }
 
 export function MarketClock() {
-  const [ct, setCt] = useState<Ct>('auto'), [boot, setBoot] = useState(2);
+  const [ct, setCt] = useState<Ct>('auto'), [boot, setBoot] = useState(2), [ok, setOk] = useState(false);
+  useEffect(() => setOk(true), []);
   const [now, setNow] = useState(() => Date.now()), [tz, setTz] = useState('UTC'), [h12, setH12] = useState(false), [pick, setPick] = useState<number | null>(null);
   const [all, setAll] = useState<string[]>([]), [full, setFull] = useState(false), [awake, setAwake] = useState(false), [idle, setIdle] = useState(false);
   const lock = useRef<any>(null), idleT = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -83,13 +84,11 @@ export function MarketClock() {
       </div>
     </header>
     <div className={'mcwm' + (idle ? '' : ' on')} aria-hidden="true">{'TradeLogView'.split('').map((ch, i) => <span key={i} ref={(el) => { wmL.current[i] = el; }} style={{ ['--i' as any]: i }}>{ch}</span>)}</div>
-    <main className="mcmain">
-      <SessionClock {...clock} onPick={setPick} />
-    </main>
-    <footer className="mcfoot">
+    <main className="mcmain">{ok && <SessionClock {...clock} onPick={setPick} />}</main>
+    {ok && <footer className="mcfoot">
       <span className={'mcstat' + (wk.closed ? ' off' : '')}><i />{wk.closed ? 'Market closed for the weekend' : openIds.length ? 'Market open' : 'Between sessions'}</span>
       {SESSIONS.map((s) => { const st = states.find((x) => x.s.id === s.id)!; return <span key={s.id} data-s={s.id} className={'mcs' + (st.open ? ' on' : '')} style={{ ['--c' as any]: s.color }}><b>{s.name}</b><small>{hhmm(at, s.tz, h12)} · {st.open ? 'closes in ' + fmtDur(st.end - at) : 'opens in ' + fmtDur(st.next - at)}</small></span>; })}
       {pick !== null && <button className="mcb" onClick={() => setPick(null)}>Back to now</button>}
-    </footer>
+    </footer>}
   </div>);
 }

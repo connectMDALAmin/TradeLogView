@@ -1965,3 +1965,26 @@ footer.ft{display:block;padding:0;border:0;gap:0;font-size:15px;background:#0709
 .cpcard[data-ct=auto]{background:linear-gradient(160deg,var(--panel),var(--panel2));box-shadow:var(--sh),0 24px 60px -34px rgb(16 24 40/.35)}
 .cpth[data-t=auto]{--sw:conic-gradient(var(--ink) 0 50%,var(--bg) 0)}
 .cpth[data-t=auto] i{border:1px solid var(--line)}
+.mhwait{min-height:880px}
+/* Admin → Errors */
+.errbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+.errq{flex:1 1 220px;max-width:340px;min-height:34px;height:34px;font-size:13.5px}
+.errbar .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.errbar .seg button{border:0;background:transparent;color:var(--ink);padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.errbar .seg button.on{background:var(--ink);color:var(--bg)}
+.errbtns{margin-left:auto;display:flex;gap:8px}
+.errlist{display:grid;gap:10px}
+.errc{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.errc.open{border-color:color-mix(in srgb,var(--down) 35%,var(--line))}
+.errn{display:grid;justify-items:center;padding:8px 0;border-radius:12px;background:color-mix(in srgb,var(--down) 9%,transparent);color:var(--down)}
+.errn b{font-size:20px;line-height:1.1}.errn span{font-size:11px;font-weight:600;opacity:.8}
+.errt{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.errt b{font-size:15px;overflow-wrap:anywhere}
+.errtag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--mute)}
+.errraw{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.errmeta{font-size:12.5px;color:var(--mute);margin-top:6px}
+.errpages{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.errpages code{font-size:11.5px;padding:2px 8px;border-radius:6px;background:var(--panel2);border:1px solid var(--line)}
+.errdet{margin-top:12px}
+.errdet pre{white-space:pre-wrap;font-size:12px;max-height:260px;overflow:auto;background:var(--panel2);padding:10px;border-radius:10px;margin:8px 0 0}
+.erract{display:flex;gap:6px}
+@media (max-width:700px){.errc{grid-template-columns:52px minmax(0,1fr)}.erract{grid-column:1/-1;justify-content:flex-end}.errbtns{margin-left:0}}

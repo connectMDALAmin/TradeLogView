@@ -32,7 +32,7 @@ export function Tip({ k }: { k: keyof typeof TIPS | string }) {
   }, [show]);
   useEffect(() => {
     if (!pin) return;
-    const close = (e: Event) => { if (!(e.target as HTMLElement).closest?.('.qtip,.qpop')) setPin(false); };
+    const close = (e: Event) => { if (!(e.target as Element | null)?.closest?.('.qtip,.qpop')) setPin(false); };
     const off = () => setPin(false);
     document.addEventListener('pointerdown', close); window.addEventListener('scroll', off, true); window.addEventListener('resize', off);
     return () => { document.removeEventListener('pointerdown', close); window.removeEventListener('scroll', off, true); window.removeEventListener('resize', off); };

@@ -5,7 +5,9 @@ import { auth, db } from './firebase';
 
 export type ErrorRec = { id?: string; msg: string; stack: string; url: string; ua: string; uid: string; at: number; where: string; v: string };
 const seen = new Set<string>(); let sent = 0;
-const IGNORE = [/ResizeObserver loop/i, /Script error\.?$/i, /Load failed/i, /NetworkError/i, /Failed to fetch/i, /cancelled|aborted/i, /chrome-extension:|moz-extension:/i];
+const IGNORE = [/ResizeObserver loop/i, /Script error\.?$/i, /Load failed/i, /NetworkError/i, /Failed to fetch/i, /cancelled|aborted/i, /chrome-extension:|moz-extension:/i, /reCAPTCHA Timeout/i];
+// After a new deploy, an open tab can ask for code that no longer exists. Reload once instead of reporting it.
+const STALE = (msg: string, stack: string) => /ChunkLoadError|Loading (CSS )?chunk \d+ failed/i.test(msg) || (/is not a function/.test(msg) && /\/webpack-[0-9a-f]+\.js/.test(stack));
 
 export function reportError(e: unknown, where = 'window') {
   try {
@@ -13,6 +15,7 @@ export function reportError(e: unknown, where = 'window') {
     const err = e instanceof Error ? e : new Error(typeof e === 'string' ? e : JSON.stringify(e) || 'Unknown error');
     const msg = String(err.message || 'Unknown error').slice(0, 300), stack = String(err.stack || '').slice(0, 1500);
     if (IGNORE.some((r) => r.test(msg) || r.test(stack))) return;
+    if (STALE(msg, stack)) { try { if (!sessionStorage.getItem('tlv.reloaded')) { sessionStorage.setItem('tlv.reloaded', '1'); location.reload(); return; } } catch { /* storage blocked */ } }
     const key = msg + '|' + location.pathname;
     if (seen.has(key) || sent >= 5) return;            // at most 5 different errors per page visit
     seen.add(key); sent++;

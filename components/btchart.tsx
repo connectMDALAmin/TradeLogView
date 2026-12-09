@@ -56,7 +56,7 @@ export function BtChart(P: Props) {
     let dead = false;
     lib().then((LC) => {
       if (dead || !box.current) return;
-      const css = (v: string) => { const e = document.createElement('i'); e.style.color = `var(${v})`; box.current!.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c || '#888'; };
+      const css = (v: string) => { if (!box.current) return '#888'; const e = document.createElement('i'); e.style.color = `var(${v})`; box.current.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c || '#888'; };
       const chart = LC.createChart(box.current, { autoSize: true, layout: { background: { color: 'transparent' }, textColor: css('--mute'), fontFamily: 'Inter, system-ui, sans-serif', fontSize: 12, attributionLogo: true },
         grid: { vertLines: { color: css('--line') }, horzLines: { color: css('--line') } }, rightPriceScale: { borderColor: css('--line'), scaleMargins: { top: 0.12, bottom: 0.08 } },
         timeScale: { borderColor: css('--line'), timeVisible: true, rightOffset: 12, barSpacing: 8 }, crosshair: { mode: 0 } });
@@ -187,7 +187,7 @@ export function BtChart(P: Props) {
 
     const down = (e: PointerEvent) => {
       handled = false;
-      if ((e.target as HTMLElement).closest('.btdtb,.btdtext,.btlegend') || e.button !== 0) return;
+      if ((e.target as Element | null)?.closest?.('.btdtb,.btdtext,.btlegend') || e.button !== 0) return;
       const q = pos(e); if (!inPane(q)) return;
       const T = S.current.tool, s = st.current;
       const stop = () => { handled = true; e.stopPropagation(); e.preventDefault(); lock(true); };
@@ -287,7 +287,7 @@ export function BtChart(P: Props) {
   // Keys: Delete removes the selected drawing, Escape cancels.
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest('input,select,textarea,[contenteditable]')) return;
+      if ((e.target as Element | null)?.closest?.('input,select,textarea,[contenteditable]')) return;
       const mod = e.ctrlKey || e.metaKey, key = e.key.toLowerCase(), at = mouse.current || { p: P.bid, t: bars[bars.length - 1]?.t || 0 };
       if (mod && key === 'c' && sel) { clip = P.drawings.find((d) => d.id === sel) || null; return; }
       if (mod && key === 'v' && clip) { e.preventDefault(); paste(clip, null); return; }
@@ -329,7 +329,7 @@ export function BtChart(P: Props) {
     const n = { ...d, id: rid(), locked: undefined, alert: undefined, hidden: undefined, pts: d.pts.map((q) => ({ t: q.t + dt, p: q.p + dp })) };
     P.onDrawings([...P.drawings, n]); setSel(n.id);
   };
-  useEffect(() => { if (!ctx) return; const c = (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('.btctx')) setCtx(null); }; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setCtx(null); };
+  useEffect(() => { if (!ctx) return; const c = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.('.btctx')) setCtx(null); }; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setCtx(null); };
     document.addEventListener('mousedown', c); document.addEventListener('keydown', k); return () => { document.removeEventListener('mousedown', c); document.removeEventListener('keydown', k); }; }, [ctx]);
   // Session breaks: a line where the day changes (in the chosen time zone).
   const sessions = (() => {

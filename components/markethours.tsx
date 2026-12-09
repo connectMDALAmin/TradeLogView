@@ -15,6 +15,7 @@ function useNow(ms = 1000) { const [n, setN] = useState(() => Date.now()); useEf
 
 export function MarketHours({ zone }: { zone?: string }) {
   const now = useNow(1000);
+  const [ok, setOk] = useState(false); useEffect(() => setOk(true), []);
   const [tz, setTz] = useState(zone || 'UTC'), [h12, setH12] = useState(false), [pick, setPick] = useState<number | null>(null), [all, setAll] = useState<string[]>([]);
   useEffect(() => {
     try { setAll((Intl as any).supportedValuesOf?.('timeZone') || []); } catch { /* old browsers */ }
@@ -46,6 +47,8 @@ export function MarketHours({ zone }: { zone?: string }) {
   const status = wk.closed ? 'Forex market is closed for the weekend' : openIds.length ? 'Forex market is open' : 'Forex market is open (between sessions)';
   const curvePath = curve.map((v, i) => `${(i / 96) * 100},${30 - v * 28}`).join(' ');
 
+  // Times differ between the server and the browser, so the live tool is drawn only in the browser (avoids React error 418).
+  if (!ok) return <div className="mh2 mhwait" aria-busy="true" />;
   return (<div className="mh2">
     <div className={'mh2bar' + (wk.closed ? ' off' : '')}>
       <span className="mh2dot" aria-hidden="true" /><b>{status}</b>
