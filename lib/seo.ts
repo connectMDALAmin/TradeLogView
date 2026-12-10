@@ -4,7 +4,7 @@ export const BRAND = 'TradeLogView';
 export const DEFAULT_TITLE = 'TradeLogView – Free Trading Journal for Forex, Gold & MT4/MT5';
 export const DEFAULT_DESC = 'TradeLogView is a free, community-built trading journal. Import trades from any broker CSV or MT4/MT5, see your win rate, profit factor and R-multiples, tag mistakes and find your edge. Free forever, no card needed.';
 /** Date the public pages last changed in a meaningful way. Update it when you edit page copy, so the sitemap's lastmod stays honest. */
-export const SITE_UPDATED = '2026-12-08';
+export const SITE_UPDATED = '2026-12-10';
 export const YOUTUBE = 'https://www.youtube.com/@TradeLogview';
 
 /** JSON-LD script tag content (escaped so it cannot break out of the script). */
