@@ -1,11 +1,10 @@
 'use client';
-import { AdminAi } from './adminai';
 import { useCallback, useEffect, useState } from 'react';
 import { collection, doc, getDocs, setDoc, updateDoc, deleteDoc, query, orderBy, limit } from 'firebase/firestore';
 import type { ErrorRec } from '@/lib/errors';
 import { downloadJSON } from '@/lib/backup';
 import { db } from '@/lib/firebase';
-import { useApp, clean } from '@/lib/store';
+import { clean } from '@/lib/store';
 import { access, Profile, SiteConfig, Sub, Plan, VIA, MAX_REF_DAYS } from '@/lib/plans';
 import { DAY, fdate, fdt, money } from '@/lib/format';
 import { useToast } from '@/components/ui';
@@ -18,107 +17,26 @@ import { VERIFY_FROM } from '@/lib/verify';
 import { deleteMember } from '@/lib/admindelete';
 import { initials } from '@/lib/format';
 import { Ico } from '@/components/ui';
+import Link from 'next/link';
+import { ROLE_NAME, Role } from '@/lib/roles';
 import { TicketThread, StatusTag } from '@/components/tickets';
-import { AdminAds } from '@/components/adminads';
-import { AdminFeedback } from '@/components/adminfeedback';
-import { AdminOverview, OverviewNav } from '@/components/adminoverview';
 
-type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
-const TABS = [['overview', 'Overview'], ['req', 'Requests'], ['support', 'Tickets'], ['feedback', 'Feedback'], ['refs', 'Referrals'], ['log', 'User log'], ['errors', 'Errors'], ['backup', 'Backup'], ['members', 'Members'], ['plans', 'Plans'], ['pay', 'Payment, IB & referral'], ['ads', 'Ads'], ['ai', 'AI'], ['site', 'Site content']] as const;
+export type Req = { id: string; userId: string; userEmail?: string; userName?: string; type: 'pay' | 'ib'; plan: string; cycle?: string; usd?: number; amount?: string; method?: string; sender?: string; txn?: string; broker?: string; acct?: string; email?: string; status: string; note?: string; at: number };
 
-function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
+export function grant(u: Profile, plan: string, via: Sub['via'], days: number, extra: Partial<Sub> = {}): Sub {
   const a = access(u), n = Date.now(), keep = u.sub || ({} as Sub);
   const base = a.active && a.plan === plan && a.via === via ? keep.endMs : n;
   return clean({ plan, via, startMs: n, endMs: base + days * DAY, lots: via === 'ib' && keep.via === 'ib' ? keep.lots || 0 : 0, broker: keep.broker || '', acct: keep.acct || '', renewals: keep.renewals || 0, ...extra });
 }
 
-export default function Admin() {
-  const { config, profile, demo } = useApp(); const toast = useToast();
-  const [tab, setTab] = useState<string>('overview'); const [memFilter, setMemFilter] = useState<MemFilter>('all'); const [users, setUsers] = useState<Profile[]>([]); const [reqs, setReqs] = useState<Req[]>([]); const [err, setErr] = useState('');
-  const load = useCallback(async () => {
-    if (demo || profile?.role !== 'admin') return;
-    try {
-      const [us, rs] = await Promise.all([getDocs(collection(db, 'users')), getDocs(query(collection(db, 'requests'), orderBy('at', 'desc'), limit(300)))]);
-      const u: Profile[] = []; us.forEach((d) => u.push({ ...(d.data() as Profile), uid: d.id })); setUsers(u.sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0)));
-      const r: Req[] = []; rs.forEach((d) => r.push({ ...(d.data() as Req), id: d.id })); setReqs(r); setErr('');
-    } catch (e: any) { setErr('Could not load admin data: ' + (e.message || e) + '. Check that the Firestore security rules are published.'); }
-  }, [demo, profile?.role]);
-  useEffect(() => { load(); }, [load]);
-  if (profile?.role !== 'admin') return <div className="card"><p>Admins only.</p></div>;
+export const saveCfg = (c: SiteConfig) => setDoc(doc(db, 'config', 'site'), clean(c));
 
-  const byId = (id: string) => users.find((u) => u.uid === id);
-  const pn = (id: string) => (config.plans.find((p) => p.id === id) || { name: id }).name;
-  const setSub = async (uid: string, sub: Sub) => { await updateDoc(doc(db, 'users', uid), { sub }); };
-  const act = async (fn: () => Promise<void>, msg: string) => { try { await fn(); toast(msg); await load(); } catch (e: any) { toast('Failed: ' + (e.message || e)); } };
-
-  const me = profile?.name || 'Admin';
-  const approve = (r: Req) => act(async () => {
-    const u = byId(r.userId); if (!u) throw new Error('User not found');
-    const sub = r.type === 'pay' ? grant(u, r.plan, 'paid', r.cycle === 'annual' ? 365 : 30) : grant(u, r.plan, 'ib', config.ib.days, { broker: r.broker, acct: r.acct });
-    await setSub(u.uid, sub); await updateDoc(doc(db, 'requests', r.id), { status: 'approved', doneAt: Date.now() });
-    await logAccess({ userId: u.uid, userEmail: u.email, action: 'approved', plan: r.plan, via: r.type === 'pay' ? 'paid' : 'ib', toEndMs: sub.endMs, fromPlan: access(u).active ? access(u).plan : undefined, fromEndMs: access(u).active ? u.sub?.endMs : undefined, requestId: r.id, by: me, at: Date.now() });
-  }, `Approved. ${pn(r.plan)} is on.`);
-  const reject = (r: Req) => { const note = prompt('Reason shown to the user (optional)'); if (note === null) return; act(async () => { await updateDoc(doc(db, 'requests', r.id), { status: 'rejected', note, doneAt: Date.now() }); await logAccess({ userId: r.userId, userEmail: r.userEmail, action: 'rejected', plan: r.plan, via: r.type === 'pay' ? 'paid' : 'ib', reason: note, requestId: r.id, by: me, at: Date.now() }); }, 'Request rejected'); };
-  /** Cancel an approval: the request shows "Cancelled" with the reason, access from it ends, and the change is logged. */
-  const cancelApproval = (r: Req) => {
-    const reason = prompt('Why are you cancelling this approval? The user will see this reason.'); if (reason === null) return;
-    if (!reason.trim()) { toast('Please write a reason'); return; }
-    act(async () => {
-      const u = byId(r.userId), s = u?.sub, via = r.type === 'pay' ? 'paid' : 'ib', n = Date.now();
-      const fromThis = !!(u && s && s.via === via && s.plan === r.plan && s.endMs > n);
-      if (fromThis && u) await updateDoc(doc(db, 'users', u.uid), { 'sub.endMs': n - 1000 });
-      await updateDoc(doc(db, 'requests', r.id), { status: 'cancelled', note: reason.trim(), cancelledAt: n });
-      await logAccess({ userId: r.userId, userEmail: r.userEmail, action: 'cancelled', plan: r.plan, via, reason: reason.trim(), toEndMs: fromThis ? n - 1000 : undefined, fromEndMs: fromThis ? s?.endMs : undefined, fromPlan: fromThis ? s?.plan : undefined, requestId: r.id, by: me, at: n });
-    }, 'Approval cancelled');
-  };
-
-  const pend = reqs.filter((r) => r.status === 'pending'), mem = users.filter((u) => u.role !== 'admin').map((u) => ({ u, a: access(u) }));
-  const kp: [string, number | string, string, MemFilter | 'req'][] = [
-    ['Users', users.length, `${mem.filter((x) => x.a.active).length} with access`, 'all'], ['Active Pro', mem.filter((x) => x.a.active && x.a.plan === 'pro').length, 'Paid, IB or admin', 'pro'],
-    ['Active Ultra', mem.filter((x) => x.a.active && x.a.plan === 'ultra').length, 'Paid, IB or admin', 'ultra'], ['IB members', mem.filter((x) => x.a.active && x.a.via === 'ib').length, 'Through the partner', 'ib'],
-    ['Starter', mem.filter((x) => x.a.active && x.a.plan === 'free').length, 'Free forever', 'trial'], ['Pending', pend.length, 'Waiting for you', 'req'],
-  ];
-  const openKpi = (f: MemFilter | 'req') => { if (f === 'req') setTab('req'); else { setMemFilter(f); setTab('members'); } };
-  const kpOn = (f: MemFilter | 'req') => (f === 'req' ? tab === 'req' : tab === 'members' && memFilter === f);
-
-  return (<>
-    {demo && <div className="trialbar"><span>The admin panel works only with a real admin account.</span></div>}
-    {err && <div className="trialbar warn"><span>{err}</span></div>}
-    {tab !== 'overview' && <div className="kpis">{kp.map((k) => <button type="button" className={'kpi kbtn' + (kpOn(k[3]) ? ' on' : '')} key={k[0]} onClick={() => openKpi(k[3])} title={k[3] === 'req' ? 'Open requests' : `Show ${k[0].toLowerCase()} in Members`}><span>{k[0]}</span><b>{k[1]}</b><small>{k[2]}</small></button>)}</div>}
-    <div className="tabs" role="tablist" style={{ margin: '4px 0 14px' }}>{TABS.map((x) => <button key={x[0]} role="tab" aria-selected={tab === x[0]} className={tab === x[0] ? 'on' : ''} onClick={() => setTab(x[0])}>{x[1]}{x[0] === 'req' && pend.length ? ` (${pend.length})` : ''}</button>)}</div>
-
-    {tab === 'overview' && <AdminOverview users={users} reqs={reqs} me={me} go={(to: OverviewNav) => { if (to === 'req') setTab('req'); else { setMemFilter(to === 'members' ? 'all' : to); setTab('members'); } }} />}
-    {tab === 'req' && <div className="card"><h3>Requests<span className="mute small">Check the payment or the IB report, then approve</span></h3>
-      {reqs.length ? <div className="scroll"><table className="stack"><thead><tr><th>Requested</th><th>User</th><th>Type</th><th>Plan</th><th>Details</th><th>Status</th></tr></thead><tbody>{reqs.map((r) => (
-        <tr key={r.id}><td data-l="Requested">{fdt(r.at)}</td><td data-l="User"><b>{r.userName || byId(r.userId)?.name || '—'}</b><br /><span className="mute small">{r.userEmail}</span></td>
-          <td data-l="Type"><span className="tag">{r.type === 'pay' ? 'Manual payment' : 'IB claim'}</span></td><td data-l="Plan">{pn(r.plan)}{r.type === 'pay' ? ' · ' + r.cycle : ''}</td>
-          <td data-l="Details" className="small">{r.type === 'pay' ? <>{r.method} · from {r.sender}<br />Txn <b style={{ overflowWrap: 'anywhere' }}>{r.txn}</b> · {r.amount} ({money(r.usd || 0, 0)})</> : <>{r.broker} · account <b>{r.acct}</b><br />{r.email}</>}</td>
-          <td data-l="Status" className="n" style={{ whiteSpace: 'nowrap' }}>{r.status === 'pending' ? <><button className="btn sm pri" onClick={() => approve(r)}>Approve</button> <button className="btn sm dng" onClick={() => reject(r)}>Reject</button></>
-            : <><span className={'tag ' + (r.status === 'approved' ? 'ok' : 'bad')}>{r.status}</span>{r.status === 'approved' && <> <button className="btn sm dng" onClick={() => cancelApproval(r)}>Cancel approval</button></>}{r.note && <><br /><span className="mute small" style={{ whiteSpace: 'normal' }}>{r.note}</span></>}</>}</td></tr>))}</tbody></table></div>
-        : <p className="empty">No requests yet.</p>}</div>}
-
-    {tab === 'log' && <UserLog users={users} onAct={act} me={me} />}
-    {tab === 'errors' && <AdminErrors />}
-    {tab === 'backup' && <AdminBackup users={users} config={config} />}
-    {tab === 'refs' && <AdminRefs users={users} onAct={act} />}
-    {tab === 'support' && <AdminSupport me={profile.name} uid={profile.uid} />}
-    {tab === 'members' && <Members users={users} config={config} onAct={act} me={profile.uid} meName={me} reqs={reqs} filter={memFilter} setFilter={setMemFilter} />}
-    {tab === 'plans' && <PlansEditor config={config} onAct={act} />}
-    {tab === 'pay' && <PayEditor config={config} onAct={act} />}
-    {tab === 'ads' && <AdminAds config={config} save={saveCfg} />}
-    {tab === 'ai' && <AdminAi config={config} save={saveCfg} />}
-    {tab === 'feedback' && <AdminFeedback />}
-    {tab === 'site' && <SiteEditor config={config} onAct={act} />}
-  </>);
-}
-
-const saveCfg = (c: SiteConfig) => setDoc(doc(db, 'config', 'site'), clean(c));
-
-type MemFilter = 'all' | 'pro' | 'ultra' | 'ib' | 'trial' | 'ended' | 'admin' | 'blocked';
-const MF: [MemFilter, string][] = [['all', 'All'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['ib', 'IB partner'], ['trial', 'Starter'], ['ended', 'Ended'], ['admin', 'Admins'], ['blocked', 'Suspended']];
-const memMatch = (u: Profile, f: MemFilter) => {
-  const a = access(u), isAdmin = u.role === 'admin';
+export type MemFilter = 'all' | 'pro' | 'ultra' | 'ib' | 'trial' | 'ended' | 'admin' | 'blocked' | 'unverified';
+export const MF: [MemFilter, string][] = [['all', 'All'], ['pro', 'Pro'], ['ultra', 'Ultra'], ['ib', 'IB partner'], ['trial', 'Starter'], ['ended', 'Ended'], ['unverified', 'Email not confirmed'], ['admin', 'Staff'], ['blocked', 'Suspended']];
+export const memMatch = (u: Profile, f: MemFilter) => {
+  const a = access(u), isAdmin = !!u.role && u.role !== 'user';
   switch (f) {
+    case 'unverified': return needsEmailOk(u);
     case 'pro': return !isAdmin && a.active && a.plan === 'pro';
     case 'ultra': return !isAdmin && a.active && a.plan === 'ultra';
     case 'ib': return !isAdmin && a.active && a.via === 'ib';
@@ -129,9 +47,9 @@ const memMatch = (u: Profile, f: MemFilter) => {
     default: return true;
   }
 };
-const needsEmailOk = (u: Profile) => u.role !== 'admin' && !u.emailOk && (u as any).provider !== 'google' && (u.createdMs || 0) >= VERIFY_FROM;
+export const needsEmailOk = (u: Profile) => u.role !== 'admin' && !u.emailOk && (u as any).provider !== 'google' && (u.createdMs || 0) >= VERIFY_FROM;
 
-function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: { users: Profile[]; config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void; me: string; meName: string; reqs: Req[]; filter: MemFilter; setFilter: (f: MemFilter) => void }) {
+export function Members({ users, config, onAct, me, meName, reqs, filter, setFilter, full = true, light = true, tools, single }: { users: Profile[]; config: SiteConfig; onAct: (f: () => Promise<void>, m: string, target?: { uid?: string; name?: string }) => void; me: string; meName: string; reqs: Req[]; filter: MemFilter; setFilter: (f: MemFilter) => void; full?: boolean; light?: boolean; tools?: (list: Profile[]) => React.ReactNode; single?: boolean }) {
   const [q, setQ] = useState(''); const [sort, setSort] = useState<'new' | 'ends' | 'name'>('new');
   const [lots, setLots] = useState<Record<string, string>>({}); const [hist, setHist] = useState<Profile | null>(null); const [menu, setMenu] = useState<string | null>(null);
   useEffect(() => {
@@ -173,7 +91,6 @@ function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: 
     onAct(async () => { const n = Date.now(), end = Math.max(n, s.endMs) + config.ib.days * DAY; await updateDoc(doc(db, 'users', u.uid), { sub: clean({ ...s, startMs: Math.max(n, s.endMs), endMs: end, lots: 0, renewals: (s.renewals || 0) + 1 }) }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'renewed', plan: s.plan, via: 'ib', toEndMs: end, fromEndMs: s.endMs, reason: `Lot target met (${s.lots || 0} lots)`, by: meName, at: n }); }, 'Renewed');
   };
   const doVerify = (u: Profile) => { if (confirm(`Mark ${u.email} as verified? They can use the app without clicking the email link.`)) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { emailOk: true }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: 'Email marked verified by admin', by: meName, at: Date.now() }); }, 'Email marked verified'); };
-  const doRole = (u: Profile) => { if (confirm(u.role === 'admin' ? 'Remove admin rights?' : 'Make this user an admin? They will be able to manage everything.')) onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { role: u.role === 'admin' ? 'user' : 'admin' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: u.role === 'admin' ? 'Admin rights removed' : 'Made admin', by: meName, at: Date.now() }); }, 'Role updated'); };
   const doBlock = (u: Profile) => { const blocked = !u.blocked; const reason = blocked ? prompt('Suspend this account? They will be signed out and cannot sign in or save data until you unsuspend. Reason (kept in history):') : ''; if (blocked && reason === null) return; onAct(async () => { await updateDoc(doc(db, 'users', u.uid), { blocked, blockReason: reason || '' }); await logAccess({ userId: u.uid, userEmail: u.email, action: 'role', reason: blocked ? 'Account suspended: ' + reason : 'Account unsuspended', by: meName, at: Date.now() }); }, blocked ? 'Account suspended' : 'Account unsuspended'); };
   const doDelete = (u: Profile) => {
     const typed = prompt(`Permanently delete ${u.email}?\n\nThis removes their sign-in, profile, trades, journal, referral code, logs, requests and tickets. It cannot be undone. Download a backup first if you may need it.\n\nType the email to confirm:`);
@@ -188,11 +105,12 @@ function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: 
   const act = (f: () => void) => () => { setMenu(null); f(); };
 
   return (<div className="card">
-    <div className="mbar">
+    {tools && <div className="mtools">{tools(list)}</div>}
+    {!single && <>    <div className="mbar">
       <input type="search" placeholder="Search name, email or IP" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" />
       <select value={sort} onChange={(e) => setSort(e.target.value as any)} aria-label="Sort members"><option value="new">Newest first</option><option value="ends">Access ends soonest</option><option value="name">Name A–Z</option></select>
     </div>
-    <div className="chips mchips" role="tablist" aria-label="Filter members">{MF.map(([k, l]) => { const n = searched.filter((u) => memMatch(u, k)).length; return <button key={k} role="tab" aria-selected={filter === k} className={'chip' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{l}<i>{n}</i></button>; })}</div>
+    <div className="chips mchips" role="tablist" aria-label="Filter members">{MF.map(([k, l]) => { const n = searched.filter((u) => memMatch(u, k)).length; return <button key={k} role="tab" aria-selected={filter === k} className={'chip' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{l}<i>{n}</i></button>; })}</div></>}
     {!list.length ? <p className="empty">No members match this filter.</p> : <div className="mlist">{list.map((u) => {
       const a = access(u), s = u.sub || ({} as Sub), ib = a.via === 'ib' || s.via === 'ib', n = need(u), ok = (s.lots || 0) >= n, isAdmin = u.role === 'admin', d = dupIp(u), self = u.uid === me;
       const total = Math.max(1, (s.endMs - (s.startMs || s.endMs - 30 * DAY)) / DAY), pctLeft = a.active ? Math.max(4, Math.min(100, (a.left / total) * 100)) : 0;
@@ -200,7 +118,7 @@ function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: 
         <div className="mwho">
           <span className="av">{initials(u.name)}</span>
           <div>
-            <div className="mname"><b>{u.name}</b>{isAdmin && <span className="tag ok">Admin</span>}{u.blocked && <span className="tag bad" title={u.blockReason || ''}>Suspended</span>}</div>
+            <div className="mname"><Link href={'/admin/users/' + u.uid}><b>{u.name}</b></Link>{u.role && u.role !== 'user' && <span className="tag ok">{ROLE_NAME[u.role as Role]}</span>}{u.blocked && <span className="tag bad" title={u.blockReason || ''}>Suspended</span>}</div>
             <div className="mute small">{u.email}</div>
             <div className="mute small mmeta">{u.createdMs ? <span>Joined {fdate(u.createdMs)}</span> : null}{u.ipCountry && <span>{flag(u.ipCountry)} {u.ipCountry}</span>}{u.lastSeenMs ? <span>Seen {fdate(u.lastSeenMs)}</span> : null}{(u.lastIp || u.signupIp) && <span title={`Sign-up IP: ${u.signupIp || '—'}`}>IP {u.lastIp || u.signupIp}</span>}</div>
             {d > 0 && <span className="tag bad" style={{ marginTop: 6 }} title="Other accounts used the same IP address">Same IP as {d} other{d > 1 ? 's' : ''}</span>}
@@ -217,28 +135,27 @@ function Members({ users, config, onAct, me, meName, reqs, filter, setFilter }: 
         </div>
         <div className="mact2">
           {ib && ok && !self && <button className="btn sm pri" onClick={() => doRenew(u)}>Renew {config.ib.days}d</button>}
-          <button className="btn sm" onClick={() => setHist(u)}>History</button>
-          {!self && <div className="mmenu">
+          <Link className="btn sm" href={'/admin/users/' + u.uid}>Open</Link>
+          {!self && (full || light) && <div className="mmenu">
             <button className="btn sm" aria-haspopup="menu" aria-expanded={menu === u.uid} onClick={() => setMenu(menu === u.uid ? null : u.uid)}>Manage <Ico k="chevd" /></button>
             {menu === u.uid && <div className="mdrop" role="menu">
-              {!isAdmin && <><div className="mlab">Give access</div>{GRANTS.map(([pl, dd, l]) => <button key={l} role="menuitem" onClick={act(() => doGrant(u, pl, dd))}>{l}</button>)}
+              {!isAdmin && full && <><div className="mlab">Give access</div>{GRANTS.map(([pl, dd, l]) => <button key={l} role="menuitem" onClick={act(() => doGrant(u, pl, dd))}>{l}</button>)}
                 {a.active && <button role="menuitem" className="dng" onClick={act(() => doEnd(u))}>End access now</button>}
                 <div className="msep" /></>}
-              {needsEmailOk(u) && <button role="menuitem" onClick={act(() => doVerify(u))}>Mark email verified</button>}
-              <button role="menuitem" onClick={act(() => doRole(u))}>{isAdmin ? 'Remove admin rights' : 'Make admin'}</button>
-              {!isAdmin && <><div className="msep" /><div className="mlab">Account</div><button role="menuitem" className={u.blocked ? '' : 'dng'} onClick={act(() => doBlock(u))}>{u.blocked ? 'Unsuspend account' : 'Suspend account'}</button>
-                <button role="menuitem" className="dng" onClick={act(() => doDelete(u))}>Delete account permanently</button></>}
+              {needsEmailOk(u) && light && <button role="menuitem" onClick={act(() => doVerify(u))}>Mark email verified</button>}
+              {!isAdmin && <><div className="msep" /><div className="mlab">Account</div>{light && <button role="menuitem" className={u.blocked ? '' : 'dng'} onClick={act(() => doBlock(u))}>{u.blocked ? 'Unsuspend account' : 'Suspend account'}</button>}
+                {full && <button role="menuitem" className="dng" onClick={act(() => doDelete(u))}>Delete account permanently</button>}</>}
             </div>}
           </div>}
         </div>
       </div>);
     })}</div>}
-    <p className="mute small" style={{ margin: '12px 0 0' }}>{list.length} of {users.length} members shown.</p>
+    {!single && <p className="mute small" style={{ margin: '12px 0 0' }}>{list.length} of {users.length} members shown.</p>}
     {hist && <MemberHistory u={hist} reqs={reqs.filter((r) => r.userId === hist.uid)} config={config} onClose={() => setHist(null)} />}
   </div>);
 }
 
-function MemberHistory({ u, reqs, config, onClose }: { u: Profile; reqs: Req[]; config: SiteConfig; onClose: () => void }) {
+export function MemberHistory({ u, reqs, config, onClose }: { u: Profile; reqs: Req[]; config: SiteConfig; onClose: () => void }) {
   const log = useAccessLog(u.uid);
   return (<Modal open onClose={onClose} title={`${u.name} — access history`}>
     <p className="mute small" style={{ marginTop: 0 }}>{u.email} · now: {access(u).active ? `${(config.plans.find((p) => p.id === access(u).plan) || { name: access(u).plan }).name} until ${fdate(access(u).endMs)}` : 'no active plan'}</p>
@@ -251,7 +168,7 @@ function MemberHistory({ u, reqs, config, onClose }: { u: Profile; reqs: Req[]; 
   </Modal>);
 }
 
-function PlansEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void }) {
+export function PlansEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void }) {
   const [ps, setPs] = useState<Plan[]>(config.plans); useEffect(() => setPs(config.plans), [config.plans]);
   const up = (i: number, k: keyof Plan, v: any) => setPs(ps.map((p, j) => (j === i ? { ...p, [k]: v } : p)));
   const N: [keyof Plan, string][] = [['m', 'Monthly price ($)'], ['a', 'Annual price per month ($)'], ['trialDays', 'Trial days'], ['ibLots', 'IB lots per cycle (0 = off)'], ['accounts', 'Accounts (−1 = unlimited)'], ['ai', 'AI credits / month'], ['strategies', 'Strategies (−1 = unlimited)'], ['sessions', 'Backtest sessions (−1 = unlimited)'], ['runs', 'Automated runs / month'], ['invites', 'Mentor invites (−1 = unlimited)']];
@@ -266,7 +183,7 @@ function PlansEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => P
   </form>);
 }
 
-function PayEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void }) {
+export function PayEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void }) {
   const [pay, setPay] = useState(config.pay); const [ib, setIb] = useState(config.ib); const [rf, setRf] = useState(config.ref);
   useEffect(() => { setPay(config.pay); setIb(config.ib); setRf(config.ref); }, [config.pay, config.ib, config.ref]);
   const rd = (v: string) => Math.max(1, Math.min(MAX_REF_DAYS, Math.round(+v) || 1));
@@ -302,12 +219,11 @@ function PayEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Pro
   </form>);
 }
 
-function SiteEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void }) {
+export function SiteEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Promise<void>, m: string) => void }) {
   const [c, setC] = useState(config.cms); const [signup, setSignup] = useState(config.allowSignup);
   useEffect(() => { setC(config.cms); setSignup(config.allowSignup); }, [config.cms, config.allowSignup]);
-  const dv = (k: string, v: string) => setC({ ...c, dev: { ...c.dev, [k]: v } });
   return (<form onSubmit={(e) => { e.preventDefault(); onAct(() => saveCfg({ ...config, cms: c, allowSignup: signup }), 'Site content saved'); }}>
-    <div className="row even">
+    <div className="row">
       <div className="card"><h3>Home page</h3>
         <label className="f">Site name<input value={c.siteName} onChange={(e) => setC({ ...c, siteName: e.target.value })} /></label>
         <div className="chk"><input type="checkbox" id="ann" checked={c.announcement.on} onChange={(e) => setC({ ...c, announcement: { ...c.announcement, on: e.target.checked } })} /><label htmlFor="ann">Show announcement bar</label></div>
@@ -316,24 +232,7 @@ function SiteEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Pr
         <label className="f">Subheading<textarea value={c.hero.sub} onChange={(e) => setC({ ...c, hero: { ...c.hero, sub: e.target.value } })} /></label>
         <div className="grid2"><label className="f">Main button<input value={c.hero.cta} onChange={(e) => setC({ ...c, hero: { ...c.hero, cta: e.target.value } })} /></label><label className="f">Second button<input value={c.hero.cta2} onChange={(e) => setC({ ...c, hero: { ...c.hero, cta2: e.target.value } })} /></label></div>
         <label className="f">Footer text<input value={c.footer} onChange={(e) => setC({ ...c, footer: e.target.value })} /></label>
-        <div className="chk"><input type="checkbox" id="su" checked={signup} onChange={(e) => setSignup(e.target.checked)} /><label htmlFor="su">Allow new sign-ups</label></div>
       </div>
-      <div className="card"><h3>Developer info<span className="mute small">Shown on the Developer page</span></h3>
-        {(['name', 'role', 'website', 'github', 'linkedin'] as const).map((k) => <label className="f" key={k}>{k[0].toUpperCase() + k.slice(1)}<input value={c.dev[k]} onChange={(e) => dv(k, e.target.value)} /></label>)}
-        <label className="f">Bio<textarea value={c.dev.bio} onChange={(e) => dv('bio', e.target.value)} /></label>
-      </div>
-    </div>
-    <div className="card" style={{ marginTop: 14 }}><h3>Contributors wall<span className="mute small">Shown on the Developer page. Tick “Example” for placeholder cards.</span></h3>
-      {(c.contributors || []).map((p, i) => { const up = (k: string, v: any) => setC({ ...c, contributors: c.contributors.map((x, j) => (j === i ? { ...x, [k]: v } : x)) }); return (
-        <div key={i} className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', alignItems: 'end', borderBottom: '1px dashed var(--line)', paddingBottom: 8, marginBottom: 8 }}>
-          <label className="f">Name<input value={p.name} onChange={(e) => up('name', e.target.value)} /></label>
-          <label className="f">GitHub username<input value={p.github} onChange={(e) => up('github', e.target.value)} placeholder="octocat" /></label>
-          <label className="f">Area<input value={p.role} onChange={(e) => up('role', e.target.value)} placeholder="Broker import" /></label>
-          <label className="f">What they built<input value={p.work} onChange={(e) => up('work', e.target.value)} /></label>
-          <div className="chk" style={{ paddingBottom: 14 }}><input type="checkbox" id={'ex' + i} checked={!!p.example} onChange={(e) => up('example', e.target.checked)} /><label htmlFor={'ex' + i}>Example</label></div>
-          <button type="button" className="btn sm dng" style={{ marginBottom: 14 }} onClick={() => setC({ ...c, contributors: c.contributors.filter((_, j) => j !== i) })}>Remove</button>
-        </div>); })}
-      <button type="button" className="btn sm" onClick={() => setC({ ...c, contributors: [{ name: '', github: '', role: '', work: '', example: false }, ...(c.contributors || [])] })}>+ Add contributor</button>
     </div>
     <div className="card" style={{ marginTop: 14 }}><h3>FAQ</h3>
       {c.faq.map((f, i) => (<div key={i} className="grid2" style={{ alignItems: 'end' }}><label className="f">Question<input value={f.q} onChange={(e) => setC({ ...c, faq: c.faq.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)) })} /></label>
@@ -345,7 +244,7 @@ function SiteEditor({ config, onAct }: { config: SiteConfig; onAct: (f: () => Pr
   </form>);
 }
 
-function AdminSupport({ me, uid }: { me: string; uid: string }) {
+export function AdminSupport({ me, uid }: { me: string; uid: string }) {
   const { list, err } = useTickets(uid, true); const [open, setOpen] = useState<string | null>(null); const [f, setF] = useState<'active' | 'all' | 'closed'>('active');
   const cur = list.find((t) => t.id === open);
   if (cur) return <TicketThread t={cur} asAdmin me={me} onBack={() => setOpen(null)} />;
@@ -361,7 +260,7 @@ function AdminSupport({ me, uid }: { me: string; uid: string }) {
   </div>);
 }
 
-function AdminRefs({ users, onAct }: { users: Profile[]; onAct: (f: () => Promise<void>, m: string) => void }) {
+export function AdminRefs({ users, onAct }: { users: Profile[]; onAct: (f: () => Promise<void>, m: string) => void }) {
   const [list, setList] = useState<any[]>([]); const [err, setErr] = useState('');
   const load = useCallback(async () => { try { const s = await getDocs(collection(db, 'referrals')); const o: any[] = []; s.forEach((d) => o.push({ ...d.data(), id: d.id })); setList(o.sort((a, b) => b.at - a.at)); setErr(''); } catch (e: any) { setErr(e.message); } }, []);
   useEffect(() => { load(); }, [load]);
@@ -384,7 +283,7 @@ function AdminRefs({ users, onAct }: { users: Profile[]; onAct: (f: () => Promis
 }
 
 type Login = { id: string; userId: string; email?: string; name?: string; kind?: string; ip?: string; country?: string; city?: string; ua?: string; device?: string; os?: string; browser?: string; at: number };
-function UserLog({ users, onAct, me }: { users: Profile[]; onAct: (f: () => Promise<void>, m: string) => void; me: string }) {
+export function UserLog({ users, onAct, me }: { users: Profile[]; onAct: (f: () => Promise<void>, m: string) => void; me: string }) {
   const [log, setLog] = useState<Login[]>([]); const [err, setErr] = useState(''); const [q, setQ] = useState(''); const [kind, setKind] = useState('');
   const [ips, setIps] = useState<string[]>([]); const [newIp, setNewIp] = useState('');
   const load = useCallback(async () => {
@@ -442,7 +341,7 @@ function UserLog({ users, onAct, me }: { users: Profile[]; onAct: (f: () => Prom
   </>);
 }
 
-function LoginList({ uid }: { uid: string }) {
+export function LoginList({ uid }: { uid: string }) {
   const [l, setL] = useState<any[]>([]);
   useEffect(() => { getDocs(query(collection(db, 'users', uid, 'logins'), orderBy('at', 'desc'), limit(20))).then((s) => { const o: any[] = []; s.forEach((d) => o.push(d.data())); setL(o); }).catch(() => setL([])); }, [uid]);
   return l.length ? <div className="tlist">{l.map((x, i) => { const d = deviceOf(x.ua); return <div key={i} className="trow" style={{ cursor: 'default' }}><span className="tsub"><b>{fdt(x.at)}</b><span className="mute small">{x.ip} · {flag(x.country)} {countryName(x.country)}{x.city ? ', ' + x.city : ''} · {d.device} {d.os} {d.browser}</span></span></div>; })}</div> : <p className="empty">No logins recorded.</p>;
@@ -461,7 +360,7 @@ const ERR_HINTS: [RegExp, string, string][] = [
 const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
 const CUR_V = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev';
 
-function AdminErrors() {
+export function AdminErrors() {
   const toast = useToast(); const [list, setList] = useState<ErrorRec[] | null>(null); const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState(''), [f, setF] = useState<'all' | 'day' | 'users'>('all');
   const load = useCallback(async () => {
@@ -513,7 +412,7 @@ function AdminErrors() {
 }
 
 /* Download a backup of everything an admin can read. */
-function AdminBackup({ users, config }: { users: Profile[]; config: SiteConfig }) {
+export function AdminBackup({ users, config }: { users: Profile[]; config: SiteConfig }) {
   const toast = useToast(); const [busy, setBusy] = useState(false);
   const run = async () => {
     setBusy(true);

@@ -2,10 +2,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin() {
+    function myRole() {
       return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') : 'none';
     }
+    // Admin = everything. Moderator = support and light user actions. Viewer = read-only. (lib/roles.ts)
+    function isAdmin() { return myRole() == 'admin'; }
+    function isSupport() { return myRole() in ['admin', 'moderator']; }
+    function isStaff() { return myRole() in ['admin', 'moderator', 'viewer']; }
 
     // Public site settings: plans, payment methods, IB settings, CMS. Only admins write.
     match /config/{id} {
@@ -14,7 +18,7 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
       // A new user may only create their own profile as a normal user on a short free trial.
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.role == 'user'
@@ -30,12 +34,18 @@ service cloud.firestore {
         && !('emailOk' in request.resource.data) && !('blocked' in request.resource.data);
       // Users may change only their name and account list. Role, plan and access are admin-only.
       allow update: if (signedIn() && request.auth.uid == uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'accounts', 'tagCats', 'checklist', 'lastIp', 'ipCountry', 'lastSeenMs']))
-        || isAdmin();
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'accounts', 'tagCats', 'checklist', 'lastIp', 'ipCountry', 'lastSeenMs', 'mailOff']))
+        || isAdmin()
+        // Moderators may suspend, unsuspend or mark the email verified for normal members only.
+        || (isSupport() && resource.data.get('role', 'user') == 'user'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['blocked', 'blockReason', 'emailOk']));
       allow delete: if isAdmin();
 
       // Private trading data: only the owner (admins can read for support). Blocked accounts cannot write.
       // New email/password accounts must verify their email first; Google sign-ins, accounts an admin marked verified, and accounts made before 2 Dec 2026 08:00 UTC are exempt.
+      // Staff can see a member's sign-in history and profile photo (not their trades).
+      match /logins/{id} { allow read: if isStaff(); }
+      match /settings/{id} { allow read: if isStaff(); }
       match /{sub}/{doc} {
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
         allow delete: if isAdmin();
@@ -53,7 +63,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'pending';
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isStaff());
       allow update, delete: if isAdmin();
     }
 
@@ -72,7 +82,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/refcodes/$(request.resource.data.code)).data.uid == request.resource.data.referrerUid
         && request.resource.data.qualifiedAt == null
         && (!('days' in request.resource.data) || (request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 31));
-      allow read: if signedIn() && (request.auth.uid == uid || resource.data.referrerUid == request.auth.uid || isAdmin());
+      allow read: if signedIn() && (request.auth.uid == uid || resource.data.referrerUid == request.auth.uid || isStaff());
       // The invited user marks the referral successful once (first trade). Admins can revoke.
       allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
         && resource.data.qualifiedAt == null
@@ -82,8 +92,9 @@ service cloud.firestore {
 
     // Access history: written by admins only, readable by the user it is about.
     match /accessLog/{id} {
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow create, update, delete: if isAdmin();
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isStaff());
+      allow create: if isSupport();
+      allow update, delete: if isAdmin();
     }
 
     // Browser errors for Admin → Errors. Anyone may add a small report; only admins read or remove them.
@@ -96,13 +107,15 @@ service cloud.firestore {
         && request.resource.data.where is string && request.resource.data.where.size() <= 40
         && request.resource.data.v is string && request.resource.data.v.size() <= 12 && request.resource.data.at is number
         && (request.resource.data.uid == '' || (signedIn() && request.resource.data.uid == request.auth.uid));
-      allow read, delete: if isAdmin();
+      allow read: if isStaff();
+      allow delete: if isAdmin();
     }
 
     // Sign-in / sign-up log for the admin user log. Users add their own entries; only admins read them.
     match /loginLog/{id} {
       allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
-      allow read, update, delete: if isAdmin();
+      allow read: if isStaff();
+      allow update, delete: if isAdmin();
     }
 
     // Sponsor ads (Admin → Ads). Everyone can read them to show them; only admins change them.
@@ -113,19 +126,21 @@ service cloud.firestore {
 
     // Daily ad views and clicks. Written by the server (/api/ads/track) only; admins read them.
     match /adstats/{id} {
-      allow read, delete: if isAdmin();
+      allow read: if isStaff();
+      allow delete: if isAdmin();
       allow create, update: if false;
     }
 
     // Daily website visitor totals (no personal data). Written by the server (/api/visit) only; admins read them.
     match /visits/{day} {
-      allow read: if isAdmin();
+      allow read: if isStaff();
       allow create, update, delete: if false;
     }
 
     // Feedback from the corner popup. Saved by the server (/api/feedback); admins read and delete it.
     match /feedback/{id} {
-      allow read, delete: if isAdmin();
+      allow read: if isStaff();
+      allow delete: if isSupport();
       allow create, update: if false;
     }
 
@@ -134,12 +149,49 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'open';
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow update: if isAdmin() || (signedIn()
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isStaff());
+      allow update: if isSupport() || (signedIn()
         && resource.data.userId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['msgs', 'status', 'updatedAt', 'unreadAdmin', 'unreadUser'])
         && (request.resource.data.status == resource.data.status || request.resource.data.status in ['open', 'closed']));
       allow delete: if isAdmin();
+    }
+
+    // Admin activity log: any staff member records their own actions; only admins read it. Never changed.
+    match /adminLog/{id} {
+      allow create: if isStaff() && request.resource.data.by == request.auth.uid;
+      allow read: if isAdmin();
+    }
+
+    // Private notes about a member, for the team only.
+    match /adminNotes/{uid} {
+      allow read: if isStaff();
+      allow write: if isSupport();
+    }
+
+    // Team-only settings such as saved ticket replies.
+    match /staff/{id} {
+      allow read: if isStaff();
+      allow write: if isSupport();
+    }
+
+    // In-app notices: every signed-in member can read them; admins publish.
+    match /notices/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Coupon codes: a member can look up one code they typed; the team lists them; admins manage them.
+    match /coupons/{code} {
+      allow get: if signedIn();
+      allow list: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // Email campaigns, written by the server; admins read the record.
+    match /campaigns/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
   }
 }

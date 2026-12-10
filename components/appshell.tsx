@@ -20,6 +20,9 @@ import { AskAI } from '@/components/askai';
 import { AgentRunner } from '@/components/agents';
 import { Avatar } from '@/components/avatar';
 import { useMe } from '@/lib/me';
+import { isStaff } from '@/lib/roles';
+import { featureOfPath, featureOn } from '@/lib/features';
+import { NoticeBell } from '@/components/noticebell';
 
 // Sidebar: the work. Personal things (profile, plan, help, tickets) live in the profile menu only.
 const NAV_GROUPS: [string, [string, string, string][]][] = [
@@ -38,9 +41,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [drawer, setDrawer] = useState(false); const [verifiedNow, setVerifiedNow] = useState(false); const [collapsed, setCollapsedS] = useState(false);
   useEffect(() => { try { setCollapsedS(localStorage.getItem('tlv.nav') === 'mini'); } catch {} }, []);
   const setCollapsed = (v: boolean) => { setCollapsedS(v); try { localStorage.setItem('tlv.nav', v ? 'mini' : 'full'); } catch {} }; const [add, setAdd] = useState(false); const [manual, setManual] = useState(false);
-  const signed = !!(user || demo), isAdmin = profile?.role === 'admin', a = access(profile);
-  const { list: tix } = useTickets(demo ? null : user?.uid, isAdmin);
-  const unread = tix.filter((x) => (isAdmin ? x.unreadAdmin : x.unreadUser)).length;
+  const signed = !!(user || demo), isAdmin = profile?.role === 'admin', staff = isStaff(profile), a = access(profile);
+  // In the app everyone sees their own tickets; staff handle everyone’s in the admin panel.
+  const { list: tix } = useTickets(demo ? null : user?.uid, false);
+  const unread = tix.filter((x) => x.unreadUser).length;
 
   useEffect(() => { if (ready && !signed) router.replace('/login'); }, [ready, signed, router]);
   useEffect(() => { setDrawer(false); }, [path]);
@@ -69,7 +73,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const title = TITLES[path] || (path.startsWith('/app/admin') ? 'Admin' : path.startsWith('/app/trades/') ? 'Trade view' : '');
 
   // Backtesting is a full-screen workspace with its own toolbars.
-  if (path === '/app/backtest') return (<div className="app bare"><ProfileSlot.Provider value={<div className="topright"><HelpMenu unread={unread} /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>}>{children}</ProfileSlot.Provider><AgentRunner /></div>);
+  // Maintenance mode: members see a notice; staff and the demo still get in.
+  if (config.maint?.on && !staff && !demo) return (<div className="lscreen"><div className="card" style={{ maxWidth: 460, textAlign: 'center', padding: '28px 24px' }}><LogoMark size={40} /><h2>We’ll be right back</h2><p className="mute">{config.maint.msg}</p><button className="btn" onClick={async () => { await logout(); router.push('/'); }}>Log out</button></div></div>);
+  const feat = featureOfPath(path), off = feat && !featureOn(config, profile, feat);
+  const page = off ? <div className="card" style={{ maxWidth: 520 }}><h3 style={{ marginTop: 0 }}>Not available right now</h3><p className="mute">This part of TradeLogView is turned off for your account at the moment. Please check back later or contact support.</p><Link className="btn" href="/app">Back to the dashboard</Link></div> : children;
+  if (path === '/app/backtest' && !off) return (<div className="app bare"><ProfileSlot.Provider value={<div className="topright"><NoticeBell /><HelpMenu unread={unread} /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>}>{children}</ProfileSlot.Provider><AgentRunner /></div>);
 
   return (
     <div className={'app v2 ' + (drawer ? 'dopen ' : '') + (collapsed ? 'navmini' : '')}>
@@ -79,12 +87,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <button className="nclose" onClick={() => setDrawer(false)} aria-label="Close menu"><Ico k="close" /></button>
         </div>
         <button className="nadd" onClick={() => setAdd(true)} title={t('+ Add trade')}><Ico k="plus" /><span className="lbl">{t('+ Add trade').replace(/^\+\s*/, '')}</span></button>
-        {NAV_GROUPS.map(([g, items]) => <Fragment key={g}><div className="sec">{t(g)}</div>{items.map(link)}</Fragment>)}
-        {isAdmin && <><div className="sec">Admin</div><Link href="/app/admin" className={'nitem' + (path.startsWith('/app/admin') ? ' on' : '')} title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span>{unread > 0 && <i className="nbadge">{unread}</i>}</Link></>}
+        {NAV_GROUPS.map(([g, items]) => { const vis = items.filter((n) => { const f = featureOfPath(n[0]); return !f || featureOn(config, profile, f); }); return vis.length ? <Fragment key={g}><div className="sec">{t(g)}</div>{vis.map(link)}</Fragment> : null; })}
+        {staff && <><div className="sec">Admin</div><Link href="/admin" className="nitem" title="Admin panel"><Ico k="admin" /><span className="lbl">Admin panel</span></Link></>}
       </aside>
       <button className="nedge" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="chev" /></button>
       <div className="scrim" onClick={() => setDrawer(false)} />
-      <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link><span style={{ flex: 1 }} /><HelpMenu unread={unread} /><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></header>
+      <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link><span style={{ flex: 1 }} /><NoticeBell /><HelpMenu unread={unread} /><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></header>
       <main className="main">
         <div className="top">
           <div className="ttl"><h1>{g(title)}</h1>{li && !NOFILTER.includes(path) && <p className="mute small" style={{ margin: '4px 0 0' }}>Last import: {fdate(li.at)} · <Link href="/app/import">Import more</Link></p>}</div>
@@ -95,11 +103,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <select value={acct} onChange={(e) => setAcct(e.target.value)} aria-label="Account"><option value="all">{t('All accounts')}</option>{(profile.accounts || []).map((x) => <option key={x}>{x}</option>)}</select>
           </>}
           </div>
-          <div className="topright"><HelpMenu unread={unread} /><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>
+          <div className="topright"><NoticeBell /><HelpMenu unread={unread} /><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>
         </div>
         {demo && <div className="trialbar"><Ico k="spark" /><span><b>You are in the demo.</b> Sample data only; nothing is saved. Create a free account to import your own trades.</span><Link className="btn sm pri" href="/signup" onClick={() => logout()}>{t('Get started')}</Link></div>}
         {notice}
-        <div id="page">{children}</div>
+        <div id="page">{page}</div>
         <AskAI />
         <AgentRunner />
       </main>
@@ -164,7 +172,7 @@ function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; em
         <div className="psec">{t('Account')}</div>
         <Link href="/app/account" role="menuitem" onClick={go}><Ico k="user" />{t('Profile & settings')}</Link>
         <Link href="/app/billing" role="menuitem" onClick={go}><Ico k="card" />{t('Plan & billing')}</Link>
-        {profile.role === 'admin' && <Link href="/app/admin" role="menuitem" onClick={go}><Ico k="admin" />Admin panel</Link>}
+        {['admin', 'moderator', 'viewer'].includes(profile.role) && <Link href="/admin" role="menuitem" onClick={go}><Ico k="admin" />Admin panel</Link>}
         <div className="psep" />
         <div className="plang"><Ico k="globe" /><LangSelect /></div>
         <Link href="/" role="menuitem" onClick={go}><Ico k="dash" />{t('Back to website')}</Link>

@@ -75,20 +75,37 @@ export function PlanCards({ ctx, onDone }: { ctx: 'home' | 'billing'; onDone?: (
 
 function PayModal({ plan, cyc, onClose }: { plan: Plan; cyc: 'monthly' | 'annual'; onClose: () => void }) {
   const { config, createRequest } = useApp(); const toast = useToast(); const { t } = useT();
-  const usd = cyc === 'annual' ? plan.a * 12 : plan.m, bdt = Math.round(usd * (config.pay.rate || 0));
+  const list = cyc === 'annual' ? plan.a * 12 : plan.m;
   const [mi, setMi] = useState(0); const [sender, setSender] = useState(''); const [txn, setTxn] = useState(''); const [busy, setBusy] = useState(false);
+  // Coupon codes (Admin → Coupons): a percentage off, checked against plan, cycle, end date and number of uses.
+  const [code, setCode] = useState(''), [cp, setCp] = useState<{ code: string; pct: number } | null>(null), [cpMsg, setCpMsg] = useState(''), [cpOpen, setCpOpen] = useState(false);
+  const usd = cp ? Math.round(list * (1 - cp.pct / 100) * 100) / 100 : list, bdt = Math.round(usd * (config.pay.rate || 0));
+  const apply = async () => {
+    const c = code.trim().toUpperCase(); if (!c) return; setCpMsg('Checking…');
+    try {
+      const { getDoc, doc } = await import('firebase/firestore'); const { db } = await import('@/lib/firebase');
+      const s = await getDoc(doc(db, 'coupons', c)), x = s.data() as any;
+      const bad = !s.exists() || !x.active ? 'This code is not valid.' : x.endsMs && x.endsMs < Date.now() ? 'This code has expired.' : x.maxUses && (x.used || 0) >= x.maxUses ? 'This code has been used up.'
+        : x.plans?.length && !x.plans.includes(plan.id) ? `This code is not for ${plan.name}.` : x.cycle && x.cycle !== 'any' && x.cycle !== cyc ? `This code works only with ${x.cycle} billing.` : '';
+      if (bad) { setCp(null); setCpMsg(bad); return; }
+      setCp({ code: c, pct: Math.max(1, Math.min(100, +x.pct || 0)) }); setCpMsg('');
+    } catch { setCp(null); setCpMsg('This code is not valid.'); }
+  };
   const m = config.pay.methods[mi]; const usdm = m ? isUsd(m) : true;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
     try {
       // Taka (BDT) appears only inside this payment flow.
-      await createRequest({ type: 'pay', plan: plan.id, cycle: cyc, usd, amount: usdm ? `${usd} USDT` : `৳${bdt.toLocaleString()}`, method: m.name, sender: sender.trim(), txn: txn.trim() });
+      await createRequest({ type: 'pay', plan: plan.id, cycle: cyc, usd, amount: usdm ? `${usd} USDT` : `৳${bdt.toLocaleString()}`, method: m.name, sender: sender.trim(), txn: txn.trim(), ...(cp ? { coupon: cp.code, pct: cp.pct, listUsd: list } : {}) });
       toast('Payment sent for checking'); onClose();
     } catch (err: any) { toast(err.message || 'Could not send'); } finally { setBusy(false); }
   };
   return (
     <Modal open onClose={onClose} title={t('Pay for ' + plan.name)}>
-      <div className="facts" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}><div><span>Billing</span><b>{cyc === 'annual' ? '1 year' : '1 month'}</b></div><div><span>Price</span><b>{money(usd, 0)}</b></div></div>
+      <div className="facts" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}><div><span>Billing</span><b>{cyc === 'annual' ? '1 year' : '1 month'}</b></div><div><span>Price</span><b>{cp ? <><s className="mute" style={{ fontWeight: 400 }}>{money(list, 0)}</s> {money(usd, 2)}</> : money(usd, 0)}</b></div></div>
+      {cp ? <p className="small" style={{ margin: '0 0 10px' }}>Coupon <b>{cp.code}</b>: {cp.pct}% off. <button type="button" className="linkbtn small" onClick={() => { setCp(null); setCode(''); }}>Remove</button></p>
+        : cpOpen ? <div className="cprow"><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Coupon code" maxLength={30} aria-label="Coupon code" /><button type="button" className="btn sm" onClick={apply}>Apply</button>{cpMsg && <span className="small mute">{cpMsg}</span>}</div>
+        : <button type="button" className="linkbtn small" style={{ marginBottom: 10 }} onClick={() => setCpOpen(true)}>Have a coupon code?</button>}
       <form onSubmit={submit}>
         <label className="f">{t('Payment method')}<select value={mi} onChange={(e) => setMi(+e.target.value)}>{config.pay.methods.map((x, i) => <option key={i} value={i}>{x.name}</option>)}</select></label>
         {m && <div className="payinfo">

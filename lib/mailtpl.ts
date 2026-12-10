@@ -47,3 +47,12 @@ ${button(link, 'Choose a new password')}${backup(link, '1 hour')}`;
     text: `Reset your TradeLogView password: ${link}\n\nThis link expires in 1 hour. If you didn't ask for this, ignore this email.\n\nTradeLogView · ${site}`,
   };
 }
+
+/** A plain message from the team (one member or a campaign). Text paragraphs only; links become clickable. */
+export function messageEmail(site: string, subject: string, body: string, name: string, unsub?: string) {
+  const text = body.replace(/\{name\}/g, (name || '').split(' ')[0] || 'there');
+  const paras = text.split(/\n{2,}/).map((p) => `<p style="margin:0 0 14px;font:15px/1.6 ${F};color:#2b343c">${esc(p).replace(/\n/g, '<br>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#0b7a62">$1</a>')}</p>`).join('');
+  const inner = `<h1 style="margin:0 0 16px;font:800 22px/1.3 ${F};color:#121a20">${esc(subject)}</h1>${paras}`;
+  const why = unsub ? `You get these emails because you have a TradeLogView account. <a href="${unsub}" style="color:#66727f">Unsubscribe</a>` : 'This message was sent to you by the TradeLogView team.';
+  return { subject, html: shell(site, subject, inner, why), text: text + (unsub ? `\n\nUnsubscribe: ${unsub}` : '') + `\n\nTradeLogView · ${site}` };
+}

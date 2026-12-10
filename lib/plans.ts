@@ -28,10 +28,14 @@ export type SiteConfig = {
   allowSignup: boolean;
   /** AI providers, order and costs (Admin → AI). */
   ai: AiConfig;
+  /** Maintenance mode: members see a notice instead of the app (staff still get in). */
+  maint: { on: boolean; msg: string };
+  /** Feature switches, see lib/features.ts. */
+  features: Record<string, 'all' | 'paid' | 'staff' | 'off'>;
 };
 export type Contributor = { name: string; github: string; role: string; work: string; example?: boolean };
 export type Sub = { plan: string; via: 'trial' | 'paid' | 'ib' | 'admin'; startMs: number; endMs: number; lots?: number; broker?: string; acct?: string; renewals?: number };
-export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin'; sub: Sub; accounts: string[]; code?: string; createdMs?: number; tagCats?: import('./tags').TagCat[]; checklist?: string[]; noTips?: boolean; refBy?: string; refBonusEnd?: number; signupIp?: string; lastIp?: string; ipCountry?: string; lastSeenMs?: number; termsVersion?: string; termsAcceptedMs?: number; emailOk?: boolean; blocked?: boolean; blockReason?: string; provider?: 'google' | 'password' };
+export type Profile = { uid: string; name: string; email: string; role: 'user' | 'admin' | 'moderator' | 'viewer'; sub: Sub; accounts: string[]; code?: string; createdMs?: number; tagCats?: import('./tags').TagCat[]; checklist?: string[]; noTips?: boolean; refBy?: string; refBonusEnd?: number; signupIp?: string; lastIp?: string; ipCountry?: string; lastSeenMs?: number; termsVersion?: string; termsAcceptedMs?: number; emailOk?: boolean; blocked?: boolean; blockReason?: string; provider?: 'google' | 'password' };
 
 /** Official contact email used everywhere on the site. */
 export const CONTACT_EMAIL = 'support@tradelogview.com';
@@ -73,6 +77,8 @@ export const DEFAULT_CONFIG: SiteConfig = {
   },
   allowSignup: true,
   ai: DEFAULT_AI,
+  maint: { on: false, msg: 'We are updating TradeLogView. Please check back in a few minutes.' },
+  features: {},
 };
 
 /** Replace old default texts that were saved before the community model. */
@@ -129,6 +135,8 @@ function mergeRaw(c: Partial<SiteConfig>, d: SiteConfig): SiteConfig {
     cms: migrateCms({ ...d.cms, ...(c.cms || {}), dev: { ...d.cms.dev, ...((c.cms && c.cms.dev) || {}) }, contributors: (c.cms && c.cms.contributors) || d.cms.contributors }),
     allowSignup: c.allowSignup !== false,
     ai: mergeAi(c.ai),
+    maint: { ...d.maint, ...(c.maint || {}) },
+    features: { ...(c.features || {}) },
   };
 }
 

@@ -4,7 +4,7 @@ import { addDoc, arrayUnion, collection, doc, onSnapshot, orderBy, query, update
 import { db } from './firebase';
 
 export type TMsg = { from: 'user' | 'admin'; name: string; text: string; at: number };
-export type Ticket = { id: string; userId: string; userEmail: string; userName: string; subject: string; category: string; status: 'open' | 'answered' | 'closed'; at: number; updatedAt: number; msgs: TMsg[]; unreadUser?: boolean; unreadAdmin?: boolean };
+export type Ticket = { id: string; userId: string; userEmail: string; userName: string; subject: string; category: string; status: 'open' | 'answered' | 'closed'; at: number; updatedAt: number; msgs: TMsg[]; unreadUser?: boolean; unreadAdmin?: boolean; assignee?: string; assigneeName?: string };
 export const TICKET_CATS = ['Account & login', 'Payment & plan', 'IB partner', 'CSV import', 'Bug / something broken', 'Feature request', 'Other'];
 export const STATUS_LABEL: Record<string, string> = { open: 'Open', answered: 'Answered', closed: 'Closed' };
 

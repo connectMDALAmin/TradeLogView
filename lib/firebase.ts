@@ -33,7 +33,7 @@ export function ensureAppCheck() {
   } catch (e) { console.warn('App Check', e); }
 }
 /** Paths whose pages talk to the database straight away. */
-export const NEEDS_DB = /^\/(app|login|signup|auth|s|r)(\/|$)/;
+export const NEEDS_DB = /^\/(app|admin|login|signup|auth|s|r)(\/|$)/;
 if (typeof window !== 'undefined' && NEEDS_DB.test(location.pathname)) ensureAppCheck();
 
 /**
