@@ -10,8 +10,8 @@ export function generateStaticParams() { return PLACES.map((p) => ({ place: p.sl
 export async function generateMetadata({ params }: { params: Promise<{ place: string }> }): Promise<Metadata> {
   const pl = findPlace((await params).place); if (!pl) return {};
   const c = pl.country.replace(/^the /, '').replace(/^./, (x) => x.toUpperCase()), path = `/tools/forex-market-hours/${pl.slug}`;
-  const title = `Forex Market Hours in ${c} (${pl.zone}) – Live Session Times`;
-  const desc = `Live forex market hours in ${c}: Sydney, Tokyo, London and New York sessions in ${pl.city} time, the London–New York overlap, and when the market opens and closes each week.`;
+  const title = `Forex Market Hours in ${c} (${pl.zone}) – Live`;
+  const desc = `Forex market hours in ${c}, live in ${pl.city} time: Sydney, Tokyo, London and New York sessions, the best overlap and weekly open and close.`;
   return { title: { absolute: title }, description: desc, alternates: { canonical: path }, ...social(title, desc, path) };
 }
 

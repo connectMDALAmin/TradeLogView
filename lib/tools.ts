@@ -320,7 +320,7 @@ export const TOOLS: Tool[] = [
   {
     slug: 'forex-market-hours', kind: 'hours', short: 'Market hours', name: 'Forex market hours',
     title: 'Forex Market Hours – Sessions Open Now in Your Time Zone',
-    desc: 'Live forex market hours for Sydney, Tokyo, London and New York in your own time zone. See which sessions are open now, when they overlap and when the market closes for the weekend.',
+    desc: 'Live forex market hours for Sydney, Tokyo, London and New York in your time zone: which sessions are open now, overlaps and the weekend close.',
     h1: 'Forex market hours (live session clock)',
     intro: 'See which forex sessions are open right now, in your own time zone. The clock shows Sydney, Tokyo, London and New York, the London–New York overlap when volume is highest, and when the market opens and closes for the weekend. Daylight saving is handled for you.',
     steps: [
@@ -347,7 +347,7 @@ export const TOOLS: Tool[] = [
   {
     slug: 'currency-converter', kind: 'convert', short: 'Currency converter', name: 'Currency converter',
     title: 'Currency Converter – Live Exchange Rates (USD, EUR, GBP, JPY)',
-    desc: 'Free currency converter with daily exchange rates from central banks. Convert USD, EUR, GBP, JPY, AUD, CAD, CHF and 25 more currencies, and see the rate in both directions.',
+    desc: 'Free currency converter with daily central bank rates. Convert USD, EUR, GBP, JPY, AUD, CAD, CHF and 25 more currencies, both ways.',
     h1: 'Currency converter',
     intro: 'Convert between 30 major currencies with daily reference rates from central banks, including the European Central Bank. Useful for converting profit, deposits and account balances between your account currency and your own.',
     steps: [

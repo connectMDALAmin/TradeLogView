@@ -159,8 +159,8 @@ export function sampleTrades(): Trade[] {
       const qty = [10, 20, 25, 50, 75, 100, 150, 200][Math.floor(r() * 8)];
       const setup = SETUPS[Math.floor(r() * SETUPS.length)];
       const open = new Date(d); open.setHours(9, 35 + Math.floor(r() * 350), Math.floor(r() * 60));
-      const p = 0.5 + ({ Breakout: 0.06, Pullback: 0.1, 'VWAP bounce': 0.03, 'Gap and go': -0.05, Reversal: -0.09 } as any)[setup] + (wd === 1 ? -0.08 : wd === 2 ? 0.06 : 0) + (open.getHours() >= 13 ? -0.07 : 0.04);
-      const win = r() < p, mv = win ? 0.004 + r() * 0.014 : -(0.003 + r() * 0.009);
+      const p = 0.53 + ({ Breakout: 0.06, Pullback: 0.1, 'VWAP bounce': 0.03, 'Gap and go': -0.05, Reversal: -0.09 } as any)[setup] + (wd === 1 ? -0.08 : wd === 2 ? 0.06 : 0) + (open.getHours() >= 13 ? -0.07 : 0.04);
+      const win = r() < p, mv = win ? 0.004 + r() * 0.014 : -(0.003 + r() * 0.008);
       const entry = +(SYMS[sym] * (0.9 + r() * 0.2)).toFixed(2), exit = +(entry * (1 + (side === 'long' ? mv : -mv))).toFixed(2);
       const hold = win ? 3 + r() * 80 : 4 + r() * 150, close = new Date(open.getTime() + hold * 60000);
       const mistakes = (!win && r() < 0.45) || r() < 0.06 ? [MISTAKES[Math.floor(r() * MISTAKES.length)]] : [];

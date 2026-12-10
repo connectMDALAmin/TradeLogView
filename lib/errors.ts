@@ -1,7 +1,7 @@
 'use client';
 // Free, built-in error monitoring: browser errors are saved to Firestore (errorLog) and shown in Admin → Errors.
 import { addDoc, collection } from 'firebase/firestore';
-import { auth, db } from './firebase';
+import { auth, db, ensureAppCheck } from './firebase';
 
 export type ErrorRec = { id?: string; msg: string; stack: string; url: string; ua: string; uid: string; at: number; where: string; v: string };
 const seen = new Set<string>(); let sent = 0;
@@ -20,7 +20,7 @@ export function reportError(e: unknown, where = 'window') {
     if (seen.has(key) || sent >= 5) return;            // at most 5 different errors per page visit
     seen.add(key); sent++;
     const rec: ErrorRec = { msg, stack, url: location.pathname.slice(0, 200), ua: navigator.userAgent.slice(0, 200), uid: auth.currentUser?.uid || '', at: Date.now(), where: where.slice(0, 40), v: process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'dev' };
-    addDoc(collection(db, 'errorLog'), rec).catch(() => {});
+    ensureAppCheck(); addDoc(collection(db, 'errorLog'), rec).catch(() => {});
   } catch {}
 }
 

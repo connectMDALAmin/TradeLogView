@@ -6,7 +6,7 @@ import { adsAllowed } from '@/lib/consent';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { appCheckOn, db } from '@/lib/firebase';
 import { useApp } from '@/lib/store';
 import { access } from '@/lib/plans';
 import { Ad, AdPlace, SponsorPlace, pickAd, safeImage, safeLink } from '@/lib/ads';
@@ -36,8 +36,9 @@ let adsP: Promise<Ad[]> | null = null, adsAt = 0;
 export const loadAds = () => {
   if (!adsP || Date.now() - adsAt > 60000) {
     adsAt = Date.now();
-    adsP = getDocs(query(collection(db, 'ads'), where('active', '==', true)))
-      .then((s) => s.docs.map((d) => ({ ...(d.data() as Omit<Ad, 'id'>), id: d.id })))
+    adsP = (appCheckOn()
+      ? getDocs(query(collection(db, 'ads'), where('active', '==', true))).then((s) => s.docs.map((d) => ({ ...(d.data() as Omit<Ad, 'id'>), id: d.id })))
+      : fetch('/api/public').then((r) => r.json()).then((j) => (j?.ads || []) as Ad[]))
       .catch(() => { adsP = null; return []; });
   }
   return adsP;

@@ -1,5 +1,5 @@
 'use client';
-import { resetAppCheckAndReload } from '@/lib/firebase';
+import { ensureAppCheck, resetAppCheckAndReload } from '@/lib/firebase';
 import { CONTACT_EMAIL } from '@/lib/plans';
 import { daysText } from '@/lib/plans';
 import { useEffect, useState } from 'react';
@@ -39,11 +39,15 @@ const RULES: [string, (p: string) => boolean][] = [
 const GoogleG = () => (<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>);
 const Eye = ({ off }: { off: boolean }) => (<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{off && <path d="M3 3l18 18" />}</svg>);
 
+/** Sign-up has no site menu or footer, so nothing pulls attention away from the form. */
+const BareShell = ({ children }: { children: React.ReactNode }) => <main className="authbare">{children}</main>;
+
 export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const lg = mode === 'login'; const { t } = useT(); const router = useRouter(); const demo = useDemo(); const toast = useToast();
   const { user, profile, config, profileErr, logout } = useApp();
   const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [show, setShow] = useState(false);
   const [inv, setInv] = useState<string | null>(null);
+  useEffect(() => { ensureAppCheck(); }, []);
   useEffect(() => { const q = new URLSearchParams(location.search).get('ref'); if (q && /^[A-Za-z0-9-]{4,20}$/.test(q)) rememberRef(q); setInv(storedRef()); }, []);
   const [human, setHuman] = useState(false); const [blocked, setBlocked] = useState('');
   useEffect(() => { try { const b = sessionStorage.getItem('tlv.blocked'); if (b) { setBlocked(b); sessionStorage.removeItem('tlv.blocked'); } } catch {} }, []);
@@ -79,13 +83,14 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const google = async () => { setErr(''); if (!lg && !agree) { setErr('Please tick the box to accept the Terms and Conditions and Privacy Policy first.'); return; } if (!lg && !human) { setErr('Please complete the slide puzzle first.'); return; } if (!lg && !(await ipOk())) { setErr('Sign-ups from your network are blocked. Contact support if this is a mistake.'); return; } setBusy(true); remember(); try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e2) { fail(e2); } };
   const reset = async () => { if (!email.trim()) { setErr('Type your email first, then press “Forgot password?”.'); return; } try { await sendReset(auth, email.trim()); toast('Password reset email sent'); } catch (e2) { fail(e2); } };
   if (!lg && !config.allowSignup) return (<PublicShell><div className="auth2"><div className="acard"><h2>Sign-ups are paused</h2><p className="mute">The site admin has paused new accounts. You can still try the demo.</p><button className="btn pri" onClick={demo}>{t('Try the live demo')}</button></div></div></PublicShell>);
+  const Shell = lg ? PublicShell : BareShell;
   return (
-    <PublicShell>
+    <Shell>
       <div className="auth2"><div className="acard">
         <Link href="/" className="alogo" aria-label="TradeLogView home"><LogoMark size={40} /><span><Wordmark name={config.cms.siteName} /></span></Link>
         {blocked && <div className="ablocked"><b>Access blocked.</b> {blocked === 'ip' ? 'Your network (IP address) is blocked from TradeLogView.' : 'This account has been blocked by an admin.'} If you think this is a mistake, email support@tradelogview.com.</div>}
         {inv && <div className="invite"><span>🎁</span><span><b>You’re invited!</b> Sign up now and get <b>{daysText(config.ref.inviteDays)} of Pro free</b>.</span></div>}
-        <p className="atag">{lg ? 'Welcome back! Log in to your journal.' : 'We help traders become profitable!'}</p>
+        {lg ? <p className="atag">Welcome back! Log in to your journal.</p> : <h1 className="atag">Create your free trading journal</h1>}
         <button type="button" className="agoogle" onClick={google} disabled={busy || (!lg && (!agree || !human))} title={!lg && (!agree || !human) ? 'Complete the puzzle and accept the Terms first (below)' : undefined}><GoogleG />{lg ? 'Log in with Google' : 'Sign up with Google'}</button>
         <div className="aor"><span>or</span></div>
         <form onSubmit={submit} noValidate>
@@ -109,6 +114,6 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         <p className="aswitch">{lg ? <>New here? <Link href="/signup">Create an account</Link></> : <>Already have an account? <Link href="/login">Sign in</Link></>}</p>
         <button type="button" className="ademo" onClick={demo}>or {t('Try the live demo')} →</button>
       </div></div>
-    </PublicShell>
+    </Shell>
   );
 }

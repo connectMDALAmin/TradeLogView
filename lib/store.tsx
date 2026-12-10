@@ -4,7 +4,7 @@ import { VERIFY_FROM } from './verify';
 import { createContext, useContext, useEffect, useMemo, useState, ReactNode, useCallback, useRef } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc, updateDoc, addDoc, query, where } from 'firebase/firestore';
-import { auth, db, resetAppCheckAndReload } from './firebase';
+import { appCheckOn, auth, db, ensureAppCheck, resetAppCheckAndReload } from './firebase';
 import { DEFAULT_CONFIG, SiteConfig, Profile, mergeConfig, trialSub, newCode, MAX_REF_DAYS } from './plans';
 import { trackSignup } from './adtrack';
 import { Trade, byClose, sampleTrades } from './stats';
@@ -86,13 +86,20 @@ export function AppProvider({ children, initialDemo = false }: { children: React
   const cfgRef = useRef(config); cfgRef.current = config;
   const demoRef = useRef(demo); demoRef.current = demo;
 
-  useEffect(() => onSnapshot(doc(db, 'config', 'site'), (s) => { setConfig(mergeConfig(s.exists() ? (s.data() as any) : null)); setCfgReady(true); }, () => { setConfig(DEFAULT_CONFIG); setCfgReady(true); }), []);
+  // Site settings: live from the database where App Check runs, otherwise from the cached server copy.
+  useEffect(() => {
+    if (appCheckOn()) return onSnapshot(doc(db, 'config', 'site'), (s) => { setConfig(mergeConfig(s.exists() ? (s.data() as any) : null)); setCfgReady(true); }, () => { setConfig(DEFAULT_CONFIG); setCfgReady(true); });
+    let live = true;
+    fetch('/api/public').then((r) => r.json()).then((j) => { if (live) { setConfig(mergeConfig(j?.config || null)); setCfgReady(true); } }).catch(() => { if (live) { setConfig(DEFAULT_CONFIG); setCfgReady(true); } });
+    return () => { live = false; };
+  }, []);
 
   useEffect(() => {
     let unsubProfile: (() => void) | null = null; let unsubRefs: (() => void) | null = null;
     const off = onAuthStateChanged(auth, async (u) => {
       if (unsubProfile) { unsubProfile(); unsubProfile = null; }
       if (!u) { setUser(null); if (!demoRef.current) { setProfile(null); setTrades([]); } setReady(true); return; }
+      ensureAppCheck(); // signed in: the database is needed from here on
       setUser(u); setTrades([]); setTradesLoaded(false); setJournal({}); setImports([]); setPlaybooks([]); setProgress(EMPTY_PROGRESS); setProgressLoaded(false); setAiCfg({ about: '', tagRules: [], agents: DEFAULT_AGENTS }); parts.current = {};
       setDemo(false);
       const ref = doc(db, 'users', u.uid);

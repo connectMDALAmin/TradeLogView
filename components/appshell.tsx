@@ -1,5 +1,6 @@
 'use client';
-import { resetAppCheckAndReload } from '@/lib/firebase';
+import { ensureAppCheck, resetAppCheckAndReload } from '@/lib/firebase';
+if (typeof window !== 'undefined') ensureAppCheck();
 import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';

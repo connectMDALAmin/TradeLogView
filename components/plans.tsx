@@ -9,12 +9,17 @@ import { Ico, Modal, useToast } from './ui';
 
 const SOON_RX = / \(coming soon\)$/;
 // Live features first; planned ones follow with a small "Soon" badge.
-const FList = ({ ls }: { ls: string[] }) => (
-  <ul className="flist">{[...ls.filter((l) => !SOON_RX.test(l)), ...ls.filter((l) => SOON_RX.test(l))].map((l) => {
-    const soon = SOON_RX.test(l);
-    return <li key={l} className={soon ? 'soon' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.7 2.7L16 10" /></svg><span>{soon ? <>{l.replace(SOON_RX, '')} <em className="soonb">Soon</em></> : l}</span></li>;
-  })}</ul>
-);
+const FList = ({ ls }: { ls: string[] }) => {
+  // On phones only the first few features show, with a button for the rest (all stay in the page for search engines).
+  const [open, setOpen] = useState(false), all = [...ls.filter((l) => !SOON_RX.test(l)), ...ls.filter((l) => SOON_RX.test(l))], SHOW = 5;
+  return (<>
+    <ul className={'flist' + (open ? ' open' : '')}>{all.map((l, i) => {
+      const soon = SOON_RX.test(l);
+      return <li key={l} className={(soon ? 'soon' : '') + (i >= SHOW ? ' fmore' : '')}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.7 2.7L16 10" /></svg><span>{soon ? <>{l.replace(SOON_RX, '')} <em className="soonb">Soon</em></> : l}</span></li>;
+    })}</ul>
+    {all.length > SHOW && <button type="button" className="fall" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Show fewer features' : `See all ${all.length} features`}</button>}
+  </>);
+};
 const isUsd = (m: { cur?: string; name: string }) => (m.cur ? m.cur === 'USD' : /usdt|usd|binance|erc20|crypto/i.test(m.name));
 
 export function PlanCards({ ctx, onDone }: { ctx: 'home' | 'billing'; onDone?: () => void }) {
