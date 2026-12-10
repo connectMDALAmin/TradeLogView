@@ -13,7 +13,7 @@ export const TOUR: TourStep[] = [
   { sel: '[data-tour="/app/reports"]', title: 'Reports', body: 'Find what makes and loses you money: by setup, mistake, symbol, weekday and hour.' },
   { sel: '[data-tour="/app/playbooks"]', title: 'Playbooks', body: 'Write the rules of your best setups, then link trades to them to check if you follow your rules.' },
   { sel: '.tctl select', optional: true, title: 'Filter everything', body: 'Pick a date range and an account here. Every page follows this filter.' },
-  { sel: '.pbtn', title: 'Your profile and help', body: 'Open this menu for your profile, plan, the help center and support tickets. You can replay this tour from here too.' },
+  { sel: '.hbtn', title: 'Help is always here', body: 'Open the help center, your support tickets or replay this tour from this button.' },
 ];
 
 export type CheckCtx = { accounts?: string[]; trades: Trade[]; journal: Record<string, unknown>; playbooks: unknown[]; refs: unknown[] };

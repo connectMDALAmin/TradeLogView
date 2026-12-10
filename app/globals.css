@@ -2018,3 +2018,11 @@ h1.atag{font-size:16px;font-weight:600;line-height:1.4;letter-spacing:0}
 /* Pricing on phones: first features, then "See all" */
 .fall{display:none}
 @media (max-width:700px){.flist:not(.open) .fmore{display:none}.fall{display:block;margin:6px 0 0;padding:6px 0;border:0;background:none;color:var(--brand2);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}}
+/* Help button beside the theme switch */
+.hbtn{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--field);border:1px solid var(--line);color:var(--ink);cursor:pointer;flex:none;font:700 17px/1 Inter,system-ui,sans-serif}
+.hbtn:hover{border-color:var(--mute)}
+.hbtn .pdot{top:0;left:auto;right:0}
+.mtop .hbtn{width:36px;height:36px}
+.hdrop{width:230px}
+.pdrop{background:var(--panel)}
+.topright{gap:8px}

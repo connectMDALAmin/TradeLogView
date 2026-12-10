@@ -69,7 +69,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const title = TITLES[path] || (path.startsWith('/app/admin') ? 'Admin' : path.startsWith('/app/trades/') ? 'Trade view' : '');
 
   // Backtesting is a full-screen workspace with its own toolbars.
-  if (path === '/app/backtest') return (<div className="app bare"><ProfileSlot.Provider value={<div className="topright"><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>}>{children}</ProfileSlot.Provider><AgentRunner /></div>);
+  if (path === '/app/backtest') return (<div className="app bare"><ProfileSlot.Provider value={<div className="topright"><HelpMenu unread={unread} /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>}>{children}</ProfileSlot.Provider><AgentRunner /></div>);
 
   return (
     <div className={'app v2 ' + (drawer ? 'dopen ' : '') + (collapsed ? 'navmini' : '')}>
@@ -84,7 +84,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
       <button className="nedge" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? 'Show menu' : 'Hide menu'} title={collapsed ? 'Show menu' : 'Hide menu'}><Ico k="chev" /></button>
       <div className="scrim" onClick={() => setDrawer(false)} />
-      <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link><span style={{ flex: 1 }} /><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></header>
+      <header className="mtop"><button className="btn bell" onClick={() => setDrawer(true)} aria-label="Open menu"><Ico k="menu" /></button><Link className="logo" href="/"><LogoMark /><Wordmark name={config.cms.siteName} /></Link><span style={{ flex: 1 }} /><HelpMenu unread={unread} /><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></header>
       <main className="main">
         <div className="top">
           <div className="ttl"><h1>{g(title)}</h1>{li && !NOFILTER.includes(path) && <p className="mute small" style={{ margin: '4px 0 0' }}>Last import: {fdate(li.at)} · <Link href="/app/import">Import more</Link></p>}</div>
@@ -95,7 +95,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <select value={acct} onChange={(e) => setAcct(e.target.value)} aria-label="Account"><option value="all">{t('All accounts')}</option>{(profile.accounts || []).map((x) => <option key={x}>{x}</option>)}</select>
           </>}
           </div>
-          <div className="topright"><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>
+          <div className="topright"><HelpMenu unread={unread} /><ThemeToggle /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>
         </div>
         {demo && <div className="trialbar"><Ico k="spark" /><span><b>You are in the demo.</b> Sample data only; nothing is saved. Create a free account to import your own trades.</span><Link className="btn sm pri" href="/signup" onClick={() => logout()}>{t('Get started')}</Link></div>}
         {notice}
@@ -120,7 +120,31 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ProfileMenu({ profile, label, onLogout, unread = 0 }: { profile: { name: string; email: string; role: string }; label: string; onLogout: () => void; unread?: number }) {
+/** Help button beside the theme switch: help center, support tickets and the tour. */
+function HelpMenu({ unread = 0 }: { unread?: number }) {
+  const [open, setOpen] = useState(false); const g = useG();
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!(e.target as Element | null)?.closest?.('.hmenu')) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', close); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const go = () => setOpen(false);
+  return (
+    <div className="pmenu hmenu">
+      <button className="hbtn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Help" title="Help">?{unread > 0 && <i className="pdot" aria-label={`${unread} unread ticket replies`} />}</button>
+      {open && <div className="pdrop hdrop" role="menu">
+        <div className="psec">{g('Help')}</div>
+        <Link href="/app/help" role="menuitem" onClick={go}><Ico k="book" />{g('Help center')}</Link>
+        <Link href="/app/support" role="menuitem" onClick={go}><Ico k="ticket" />{g('Support tickets')}{unread > 0 && <i className="nbadge">{unread}</i>}</Link>
+        <button role="menuitem" onClick={() => { go(); startTour(); }}><Ico k="playc" />{g('Take the tour')}</button>
+      </div>}
+    </div>
+  );
+}
+
+function ProfileMenu({ profile, label, onLogout }: { profile: { name: string; email: string; role: string }; label: string; onLogout: () => void; unread?: number }) {
   const [open, setOpen] = useState(false); const { t } = useT(); const g = useG(); const { me } = useMe();
   useEffect(() => {
     if (!open) return;
@@ -133,7 +157,7 @@ function ProfileMenu({ profile, label, onLogout, unread = 0 }: { profile: { name
   return (
     <div className="pmenu">
       <button className="pbtn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} title={profile.name}>
-        <Avatar name={profile.name} photo={me.photo} />{unread > 0 && <i className="pdot" aria-label={`${unread} unread`} />}<Ico k="chevd" />
+        <Avatar name={profile.name} photo={me.photo} /><Ico k="chevd" />
       </button>
       {open && <div className="pdrop" role="menu">
         <Link href="/app/account" className="phead" onClick={go}><Avatar name={profile.name} photo={me.photo} lg /><span className="ptxt"><b>{profile.name}</b><span>{profile.email}</span><span className="pplan">{label}</span></span><span className="pedit">{t('Edit')}</span></Link>
@@ -141,10 +165,6 @@ function ProfileMenu({ profile, label, onLogout, unread = 0 }: { profile: { name
         <Link href="/app/account" role="menuitem" onClick={go}><Ico k="user" />{t('Profile & settings')}</Link>
         <Link href="/app/billing" role="menuitem" onClick={go}><Ico k="card" />{t('Plan & billing')}</Link>
         {profile.role === 'admin' && <Link href="/app/admin" role="menuitem" onClick={go}><Ico k="admin" />Admin panel</Link>}
-        <div className="psec">{t('Help')}</div>
-        <Link href="/app/help" role="menuitem" onClick={go}><Ico k="book" />{g('Help center')}</Link>
-        <Link href="/app/support" role="menuitem" onClick={go}><Ico k="ticket" />{g('Support tickets')}{unread > 0 && <i className="nbadge">{unread}</i>}</Link>
-        <button role="menuitem" onClick={() => { go(); startTour(); }}><Ico k="playc" />{g('Take the tour')}</button>
         <div className="psep" />
         <div className="plang"><Ico k="globe" /><LangSelect /></div>
         <Link href="/" role="menuitem" onClick={go}><Ico k="dash" />{t('Back to website')}</Link>
