@@ -33,7 +33,7 @@ export const TOOLS: Tool[] = [
       { q: 'How many pips is a gold stop loss?', a: 'In this calculator one gold pip is a 0.10 price move. A move from 2000.00 to 1996.50 is 35 pips. Some brokers call a 0.01 move a pip instead, so check how your platform counts it.' },
       { q: 'Do contract sizes differ between brokers?', a: 'Yes, mainly for indices, oil and crypto. The calculator uses common sizes. If your broker differs, choose "Custom instrument" and enter its contract size and pip size.' },
     ],
-    related: ['r-multiple-explained', 'win-rate-vs-risk-reward', 'trading-mistakes-to-track'],
+    related: ['how-to-calculate-lot-size', 'one-percent-risk-rule', 'r-multiple-explained', 'trading-mistakes-to-track'],
   },
   {
     slug: 'pip-value-calculator', kind: 'pip', short: 'Pip value',
@@ -59,7 +59,7 @@ export const TOOLS: Tool[] = [
       { q: 'Why is the pip value different on USDJPY?', a: 'The profit is first made in Japanese yen, then converted to dollars at the current price. As the price changes, the dollar value of a pip changes slightly.' },
       { q: 'What is a pip on JPY pairs?', a: 'For pairs quoted in yen, one pip is 0.01. For most other pairs it is 0.0001.' },
     ],
-    related: ['r-multiple-explained', 'export-mt5-trade-history', 'how-to-keep-a-trading-journal'],
+    related: ['how-to-calculate-lot-size', 'r-multiple-explained', 'export-mt5-trade-history', 'how-to-keep-a-trading-journal'],
   },
   {
     slug: 'risk-reward-calculator', kind: 'rr', short: 'Risk-reward',
@@ -212,7 +212,7 @@ export const TOOLS: Tool[] = [
       { q: 'Should break-even trades count?', a: 'Most traders leave them out of win rate because they neither win nor lose. Keep them in your journal so the number of trades stays honest.' },
       { q: 'How do I find my average win and loss?', a: 'A trading journal calculates them for you. In TradeLogView they are on the dashboard and in reports for any date range or account.' },
     ],
-    related: ['risk-reward-calculator', 'win-rate-vs-risk-reward', 'profit-factor-explained'],
+    related: ['risk-reward-calculator', 'win-rate-vs-risk-reward', 'trading-expectancy-explained'],
   },
   {
     slug: 'drawdown-recovery-calculator', kind: 'drawdown', short: 'Drawdown recovery',
@@ -263,7 +263,7 @@ export const TOOLS: Tool[] = [
       { q: 'Why does risk per trade matter so much?', a: 'Losses compound. At 2% risk, ten losses in a row cost about 18%; at 5% they cost about 40%, which needs a 67% gain to recover. Smaller risk keeps a bad streak survivable.' },
       { q: 'Where do I get my win rate and R ratio?', a: 'From your trading journal, over at least 30–50 trades. TradeLogView shows both on the dashboard: win rate and average win ÷ average loss.' },
     ],
-    related: ['drawdown-recovery-calculator', 'position-size-calculator', 'r-multiple-explained'],
+    related: ['drawdown-recovery-calculator', 'position-size-calculator', 'one-percent-risk-rule'],
   },
   {
     slug: 'fibonacci-calculator', kind: 'fib', short: 'Fibonacci',
@@ -342,7 +342,7 @@ export const TOOLS: Tool[] = [
       { q: 'Is the forex market open on holidays?', a: 'It stays open on most holidays, but volume drops when a big centre is closed, for example around Christmas and New Year. Some brokers close early on those days.' },
       { q: 'Why did the session hours change by an hour?', a: 'London, New York and Sydney use daylight saving time on different dates. The clock uses each city’s real local time, so the hours in your time zone shift when one of them changes its clocks.' },
     ],
-    related: ['how-to-keep-a-trading-journal', 'trading-mistakes-to-track', 'how-to-pass-ftmo-challenge'],
+    related: ['how-to-keep-a-trading-journal', 'trading-mistakes-to-track', 'best-time-to-trade-gold'],
   },
   {
     slug: 'currency-converter', kind: 'convert', short: 'Currency converter', name: 'Currency converter',

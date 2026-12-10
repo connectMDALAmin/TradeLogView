@@ -141,7 +141,7 @@ export const LANDINGS: Landing[] = [
       { q: 'Should Profit include commission and swap?', a: 'No. Enter profit as MetaTrader shows it, before commission and swap. The template adds them in the Net P&L column.' },
       { q: 'Can I import my MT4 or MT5 history instead of typing it?', a: 'Yes, in TradeLogView: export your history from MetaTrader, save it as CSV and import it. The guides show the steps for Exness, XM, IC Markets and Pepperstone.' },
     ],
-    related: ['how-to-keep-a-trading-journal', 'trading-mistakes-to-track', 'r-multiple-explained', 'trading-journal'],
+    related: ['how-to-keep-a-trading-journal', 'trading-mistakes-to-track', 'trading-plan-template', 'trading-journal'],
   },
 {
     slug: 'ai-trading-journal',
@@ -224,7 +224,7 @@ export const LANDINGS: Landing[] = [
       { q: 'Can I journal gold and forex together?', a: 'Yes. Journal every symbol in one place and filter reports to gold whenever you want.' },
       { q: 'Is it free?', a: 'Yes. Starter is free forever, with unlimited trades and every report.' },
     ],
-    related: ['forex-trading-journal', 'mt5-trading-journal', 'export-exness-trade-history', 'ai-trading-journal'],
+    related: ['forex-trading-journal', 'mt5-trading-journal', 'export-exness-trade-history', 'best-time-to-trade-gold'],
   },
   {
     slug: 'crypto-trading-journal',
@@ -366,7 +366,7 @@ export const LANDINGS: Landing[] = [
       { q: 'How many trades do I need for the numbers to mean something?', a: 'At least 30, and 50 to 100 is better. Small samples swing a lot, so compare periods rather than judging a single week.' },
       { q: 'Is it free?', a: 'Yes. Every statistic and report is included in the free Starter plan.' },
     ],
-    related: ['win-rate-calculator', 'profit-factor-explained', 'max-drawdown-explained', 'free-trading-journal'],
+    related: ['win-rate-calculator', 'profit-factor-explained', 'max-drawdown-explained', 'trading-expectancy-explained'],
   },
 ];
 
