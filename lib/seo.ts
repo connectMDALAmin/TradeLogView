@@ -2,7 +2,7 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tradelogview.com').replace(/\/$/, '');
 export const BRAND = 'TradeLogView';
 export const DEFAULT_TITLE = 'TradeLogView – Free Trading Journal for Forex, Gold & MT4/MT5';
-export const DEFAULT_DESC = 'TradeLogView is a free, community-built trading journal. Import trades from any broker CSV or MT4/MT5, see your win rate, profit factor and R-multiples, tag mistakes and find your edge. Free forever, no card needed.';
+export const DEFAULT_DESC = 'Free trading journal for forex, gold and crypto. Import MT4/MT5 or any broker CSV, see win rate, profit factor and R-multiples, and find your edge. No card needed.';
 /** Date the public pages last changed in a meaningful way. Update it when you edit page copy, so the sitemap's lastmod stays honest. */
 export const SITE_UPDATED = '2026-12-10';
 export const YOUTUBE = 'https://www.youtube.com/@TradeLogview';

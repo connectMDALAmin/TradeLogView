@@ -6,8 +6,8 @@ import { BRAND, SITE_URL, crumbsLd, faqLd, ld, social } from '@/lib/seo';
 import { DEFAULT_CONFIG } from '@/lib/plans';
 import { PRICING_FAQ } from '@/lib/pricing';
 
-const title = 'Pricing – Free Trading Journal: Starter Free Forever, Pro Free with Partner Broker';
-const description = 'TradeLogView pricing. Starter is free forever with no card. Pro and Ultra are free when you trade through our partner broker, or paid monthly. Invite a friend and you both get a free month.';
+const title = 'Pricing – Free Trading Journal, Pro Free via Partner Broker';
+const description = 'Starter is free forever with no card. Pro and Ultra are free through our partner broker or paid monthly. Invite a friend and you both get a free month.';
 export const metadata: Metadata = { title: { absolute: title }, description, alternates: { canonical: '/pricing' }, ...social(title, description, '/pricing') };
 
 const offers = DEFAULT_CONFIG.plans.filter((p) => !p.hidden).map((p) => ({
