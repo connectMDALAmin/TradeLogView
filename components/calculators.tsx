@@ -151,6 +151,24 @@ function CompoundCalc() {
   </>);
 }
 
+function WinRateCalc() {
+  const [w, setW] = useState('40'), [l, setL] = useState('60'), [aw, setAw] = useState('150'), [al, setAl] = useState('75');
+  const W = num(w), L = num(l), AW = num(aw), AL = Math.abs(num(al)), n = W + L, ok = W >= 0 && L >= 0 && n > 0;
+  const wr = ok ? W / n : NaN, sizes = AW > 0 && AL > 0, be = sizes ? AL / (AW + AL) : NaN, ex = sizes && ok ? wr * AW - (1 - wr) * AL : NaN, pf = sizes && L > 0 ? (W * AW) / (L * AL) : NaN;
+  const pct = (x: number) => `${fmt(x * 100, 1)}%`;
+  return (<div className="calc"><div className="cform">
+    <div className="crow3"><F label="Winning trades"><In v={w} set={setW} step="1" /></F><F label="Losing trades"><In v={l} set={setL} step="1" /></F></div>
+    <div className="crow3"><F label="Average win ($)" hint="Optional."><In v={aw} set={setAw} /></F><F label="Average loss ($)" hint="Optional, as a positive number."><In v={al} set={setAl} /></F></div>
+  </div>
+    <Result label="Win rate" main={ok ? pct(wr) : undefined} empty="Enter how many trades you won and lost."
+      rows={[
+        ...(sizes ? [['Break-even win rate', pct(be)], ['Reward to risk (avg win ÷ avg loss)', `${fmt(AW / AL, 2)}`]] as [string, string][] : []),
+        ...(Number.isFinite(ex) ? [['Expectancy per trade', `${ex >= 0 ? '+' : '−'}${money(Math.abs(ex), 'USD')}`], ['Profit factor', fmt(pf, 2)], ['Verdict', wr > be ? 'Profitable over this sample' : wr < be ? 'Losing over this sample' : 'Break-even']] as [string, string][] : []),
+        ...(ok && n < 30 ? [['Sample size', `${n} trades: too few to judge, aim for 30+`]] as [string, string][] : []),
+      ]} />
+  </div>);
+}
+
 const DD_TABLE = [5, 10, 20, 30, 40, 50, 60, 75, 90];
 function DrawdownCalc() {
   const [dd, setDd] = useState('20'), [rate, setRate] = useState('3'), [bal, setBal] = useState(''), [risk, setRisk] = useState('1'), [streak, setStreak] = useState('10');
@@ -288,6 +306,6 @@ function PropCalc() {
 }
 
 export function Calculator({ kind }: { kind: ToolKind }) {
-  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc, ruin: RuinCalc, fib: FibCalc, pivot: PivotCalc, hours: MarketHours, convert: CurrencyConverter }[kind]), [kind]);
+  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc, ruin: RuinCalc, fib: FibCalc, pivot: PivotCalc, hours: MarketHours, convert: CurrencyConverter, winrate: WinRateCalc }[kind]), [kind]);
   return <C />;
 }

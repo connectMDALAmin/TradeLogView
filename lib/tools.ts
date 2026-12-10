@@ -1,6 +1,6 @@
 // Free trading calculators (/tools). Page text lives here; the math is in lib/calc.ts.
 
-export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown' | 'ruin' | 'fib' | 'pivot' | 'hours' | 'convert';
+export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown' | 'ruin' | 'fib' | 'pivot' | 'hours' | 'convert' | 'winrate';
 export type Tool = {
   slug: string; kind: ToolKind; short: string; name?: string; title: string; desc: string; h1: string; intro: string;
   steps: [string, string][]; sections: { h: string; p: string[]; formula?: string }[];
@@ -190,6 +190,29 @@ export const TOOLS: Tool[] = [
       { q: 'Is 1% a day realistic?', a: 'Very few traders sustain it. 1% a day compounds to over 1,000% a year. Base your plan on your tracked results, not on a daily target.' },
     ],
     related: ['drawdown-recovery-calculator', 'profit-factor-explained', 'position-size-calculator'],
+  },
+  {
+    slug: 'win-rate-calculator', kind: 'winrate', short: 'Win rate',
+    title: 'Win Rate Calculator – Win %, Break-Even Win Rate and Expectancy',
+    desc: 'Free trading win rate calculator: enter wins, losses and your average win and loss to get win rate, break-even win rate, profit factor and expectancy.',
+    h1: 'Win rate calculator',
+    intro: 'A high win rate is not the same as making money. Enter how many trades you won and lost, and your average win and loss, to see your win rate next to the break-even win rate for your risk-reward, your profit factor and what an average trade earns.',
+    steps: [
+      ['Enter wins and losses', 'Count your winning and losing trades. Break-even trades can be left out.'],
+      ['Add average win and loss', 'In money, from your journal or broker statement. Leave them empty to see the win rate only.'],
+      ['Compare', 'If your win rate is above the break-even win rate, your trading makes money over this sample.'],
+    ],
+    sections: [
+      { h: 'The formulas', p: ['Win rate is the share of trades that made money. Break-even win rate is the win rate at which your wins exactly pay for your losses, given how big each one is.'], formula: 'Win rate = Wins ÷ (Wins + Losses) · Break-even win rate = Avg loss ÷ (Avg win + Avg loss)' },
+      { h: 'Example', p: ['40 wins and 60 losses is a 40% win rate. If the average win is $150 and the average loss is $75, the break-even win rate is 75 ÷ 225 = 33.3%. At 40% the trader is profitable: expectancy is 0.40 × 150 − 0.60 × 75 = $15 per trade, and profit factor is (40 × 150) ÷ (60 × 75) = 1.33.'] },
+      { h: 'Why win rate alone misleads', p: ['A 70% win rate loses money if the average loss is three times the average win. A 35% win rate is fine if winners are three times the size of losers. Always read win rate together with the size of your wins and losses.', 'Also check the sample: 10 trades can show 80% or 20% by luck. Use at least 30 trades, and 50 to 100 is better.'] },
+    ],
+    faq: [
+      { q: 'What is a good win rate in trading?', a: 'There is no single number. It is good if it is above your break-even win rate. With a 1:2 risk-reward, about 34% breaks even; with 1:1, 50%.' },
+      { q: 'Should break-even trades count?', a: 'Most traders leave them out of win rate because they neither win nor lose. Keep them in your journal so the number of trades stays honest.' },
+      { q: 'How do I find my average win and loss?', a: 'A trading journal calculates them for you. In TradeLogView they are on the dashboard and in reports for any date range or account.' },
+    ],
+    related: ['risk-reward-calculator', 'win-rate-vs-risk-reward', 'profit-factor-explained'],
   },
   {
     slug: 'drawdown-recovery-calculator', kind: 'drawdown', short: 'Drawdown recovery',

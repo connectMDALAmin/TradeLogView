@@ -45,7 +45,7 @@ export default function Home() {
     <PublicShell>
       <section className="hero2"><div className="wrap">
         <div className="htext">
-          <span className="kick">{t('Trading journal · Community-built')}</span>
+          <span className="kick">{t('Free trading journal · Community-built')}</span>
           <script type="application/ld+json" dangerouslySetInnerHTML={ld([appLd, ...(c.faq.length ? [faqLd(c.faq.map((f) => ({ q: t(f.q), a: t(f.a) })))] : [])])} />
           <h1>{t(c.hero.title)}</h1>
           <p className="sub">{t(c.hero.sub)}</p>

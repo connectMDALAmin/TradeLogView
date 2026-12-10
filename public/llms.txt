@@ -6,7 +6,8 @@
 - [Trading journal](https://tradelogview.com/trading-journal): import, reports (win rate, profit factor, expectancy, drawdown, R-multiples), P&L calendar, tags, playbooks
 - [AI trading journal](https://tradelogview.com/ai-trading-journal): Ask AI chat on your own trades, Start my day plan, Review my day, AI trade review, auto-tag rules, agents
 - [Prop firm trading journal](https://tradelogview.com/prop-firm-trading-journal): separate challenge accounts, daily loss limit rules, stop-trading alert
-- [Forex trading journal](https://tradelogview.com/forex-trading-journal), [Gold trading journal](https://tradelogview.com/gold-trading-journal), [Crypto trading journal](https://tradelogview.com/crypto-trading-journal), [MT5 trading journal](https://tradelogview.com/mt5-trading-journal)
+- [Forex trading journal](https://tradelogview.com/forex-trading-journal), [Gold trading journal](https://tradelogview.com/gold-trading-journal), [Crypto trading journal](https://tradelogview.com/crypto-trading-journal), [MT5 trading journal](https://tradelogview.com/mt5-trading-journal), [MT4 trading journal](https://tradelogview.com/mt4-trading-journal), [Exness trading journal](https://tradelogview.com/exness-trading-journal)
+- [Free trading journal](https://tradelogview.com/free-trading-journal), [Trading performance tracker](https://tradelogview.com/trading-performance-tracker), [Win rate calculator](https://tradelogview.com/tools/win-rate-calculator)
 - [Pricing](https://tradelogview.com/pricing)
 - [TradeZella alternative](https://tradelogview.com/tradezella-alternative)
 
@@ -19,6 +20,9 @@
 ## Guides
 - [All guides](https://tradelogview.com/guides)
 - [How to keep a trading journal](https://tradelogview.com/guides/how-to-keep-a-trading-journal)
+- [Trading journal for beginners](https://tradelogview.com/guides/trading-journal-for-beginners)
+- [Trading psychology journal](https://tradelogview.com/guides/trading-psychology-journal)
+- [Maximum drawdown explained](https://tradelogview.com/guides/max-drawdown-explained)
 - [How to stop revenge trading](https://tradelogview.com/guides/how-to-stop-revenge-trading)
 - [Export MT5/MT4 trade history](https://tradelogview.com/guides/export-mt5-trade-history)
 - [How to pass the FTMO challenge](https://tradelogview.com/guides/how-to-pass-ftmo-challenge)

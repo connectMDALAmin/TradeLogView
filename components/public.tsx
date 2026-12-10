@@ -26,7 +26,7 @@ const IC = {
   fib: P('M4 20h16M4 4h16M4 9h16M4 14h16'), pivot: P('M4 12h16M12 4v16M8 8l8 8'),
   yt: <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="4" fill="#ff0033" /><path d="M10 9v6l5-3z" fill="#fff" /></svg>,
 };
-const TOOL_ICON: Record<string, React.ReactNode> = { size: IC.calc, pip: IC.coin, rr: IC.rr, profit: IC.trend, prop: IC.flag, margin: IC.layers, compound: IC.trend, drawdown: IC.dd, ruin: IC.dice, fib: IC.fib, pivot: IC.pivot, hours: IC.clock, convert: IC.swap };
+const TOOL_ICON: Record<string, React.ReactNode> = { size: IC.calc, pip: IC.coin, rr: IC.rr, profit: IC.trend, prop: IC.flag, margin: IC.layers, compound: IC.trend, drawdown: IC.dd, ruin: IC.dice, fib: IC.fib, pivot: IC.pivot, hours: IC.clock, convert: IC.swap, winrate: IC.rr };
 type MItem = [string, string, string, React.ReactNode];
 const RES_ITEMS: MItem[] = [
   ['/guides', 'Guides', 'Practical reading for your next session.', IC.book],
@@ -84,7 +84,7 @@ const CURVE = 'M0,360 C90,350 120,330 180,338 S280,300 330,310 S420,268 480,280 
 type FLink = [string, string, string?];
 const FCOLS: [string, FLink[]][] = [
   ['Product', [['/#features', 'Features'], ['/ai-trading-journal', 'AI coach', 'new'], ['/prop-firm-trading-journal', 'Progress tracker'], ['/#features', 'Reports and calendar'], ['/pricing', 'Pricing']]],
-  ['Trading journal', [['/trading-journal', 'Online trading journal'], ['/forex-trading-journal', 'Forex trading journal'], ['/gold-trading-journal', 'Gold (XAUUSD) journal'], ['/crypto-trading-journal', 'Crypto trading journal'], ['/mt5-trading-journal', 'MT4 / MT5 journal'], ['/prop-firm-trading-journal', 'Prop firm journal'], ['/trading-journal-template', 'Free journal template']]],
+  ['Trading journal', [['/trading-journal', 'Online trading journal'], ['/forex-trading-journal', 'Forex trading journal'], ['/gold-trading-journal', 'Gold (XAUUSD) journal'], ['/crypto-trading-journal', 'Crypto trading journal'], ['/free-trading-journal', 'Free trading journal'], ['/mt5-trading-journal', 'MT5 journal'], ['/mt4-trading-journal', 'MT4 journal'], ['/exness-trading-journal', 'Exness journal'], ['/trading-performance-tracker', 'Performance tracker'], ['/prop-firm-trading-journal', 'Prop firm journal'], ['/trading-journal-template', 'Free journal template']]],
   ['Free tools', [['/tools/position-size-calculator', 'Position size calculator'], ['/tools/pip-value-calculator', 'Pip value calculator'], ['/tools/risk-reward-calculator', 'Risk-reward calculator'], ['/tools/prop-firm-challenge-tracker', 'Prop firm challenge tracker'], ['/tools/forex-market-hours', 'Forex market hours'], ['/forex-market-clock', 'Forex market clock'], ['/tools/currency-converter', 'Currency converter'], ['/tools/margin-calculator', 'Margin calculator'], ['/tools', `All ${TOOLS.length} free tools`, 'more']]],
   ['Resources', [['/guides', 'Guides'], ['/tools', 'Free tools'], ['/resources', 'Trader’s toolkit'], ['/trading-journal-template', 'Excel journal template'], ['/resources#notion', 'Notion template'], ['/resources#checklists', 'Trading checklists'], ['/compare/best-trading-journal', 'Compare journals']]],
   ['Company', [['/app/support', 'Help'], ['/login', 'Log in'], ['/terms', 'Terms and Conditions'], ['/privacy', 'Privacy Policy'], ['#cookies', 'Cookie settings'], ['/license', 'License']]],
