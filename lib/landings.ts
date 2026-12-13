@@ -93,7 +93,7 @@ export const LANDINGS: Landing[] = [
     desc: 'A free TradeZella alternative: import MT4/MT5 or any broker CSV, get full reports, an AI coach and a Progress tracker. Starter is free forever.',
     h1: 'A community-built alternative to TradeZella',
     kicker: 'TradeZella alternative',
-    intro: 'TradeZella is a popular trading journal. TradeLogView covers the core of what most traders use a journal for — importing trades, reviewing each one, tagging setups and mistakes, and reading reports — and is built in the open by its community, with ways to use Pro for free through referrals and our IB partner.',
+    intro: 'TradeZella is a popular trading journal. TradeLogView covers the core of what most traders use a journal for — importing trades, reviewing each one, tagging setups and mistakes, and reading reports — and keeps improving with feedback from the traders who use it, with ways to use Pro for free through referrals and our IB partner.',
     sections: [
       { h: 'What you can do in TradeLogView', p: 'The everyday journaling features are here:', list: [
         'Import any broker CSV or MT4/MT5 history',
@@ -102,6 +102,9 @@ export const LANDINGS: Landing[] = [
         'Tags and tag reports for setups, mistakes and emotions',
         'Daily journal, checklist and playbooks',
         'Calendar, filters by date range and account, and reports by symbol, weekday and hour',
+        'AI coach: ask questions about your own trades and get daily plans and reviews',
+        'Backtesting with chart replay in separate practice accounts',
+        'Progress tracker that checks your trading rules automatically',
         'Ten languages, including Bangla, Hindi, Arabic and Spanish',
       ] },
       { h: 'How TradeLogView is different', p: 'Improvements come from the traders who use it. Starter is free forever, and you can earn free months of Pro by inviting friends, or get Pro free by trading through our partner broker.' },

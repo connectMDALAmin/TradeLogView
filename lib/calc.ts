@@ -184,3 +184,16 @@ export function pivots(h: number, l: number, c: number, o?: number): PivotSet[] 
   }
   return out;
 }
+
+/** Max drawdown from a starting balance and a list of trade results, in order. */
+export function maxDrawdown(start: number, results: number[]) {
+  let bal = start, peak = start, mdd = 0, mddAmt = 0, peakAt = 0, troughAt = 0, curPeakAt = 0, streak = 0, longest = 0;
+  results.forEach((r, i) => {
+    bal += r;
+    if (r < 0) { streak++; longest = Math.max(longest, streak); } else if (r > 0) streak = 0;
+    if (bal > peak) { peak = bal; curPeakAt = i + 1; }
+    const dd = peak > 0 ? (peak - bal) / peak : 0;
+    if (dd > mdd) { mdd = dd; mddAmt = peak - bal; peakAt = curPeakAt; troughAt = i + 1; }
+  });
+  return { end: bal, mdd, mddAmt, peakAt, troughAt, longest };
+}

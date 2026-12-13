@@ -1,7 +1,7 @@
 'use client';
 // Interactive calculators for /tools pages. Math: lib/calc.ts.
 import { useEffect, useMemo, useState } from 'react';
-import { ACCOUNT_CCYS, INSTRUMENTS, Inst, conversion, customInst, findInst, pipValue, positionSize, profit, riskReward, margin, compound, doublingPeriods, recoveryGain, recoveryPeriods, streakDrawdown, riskOfRuin, fibLevels, pivots } from '@/lib/calc';
+import { ACCOUNT_CCYS, INSTRUMENTS, Inst, conversion, customInst, findInst, pipValue, positionSize, profit, riskReward, margin, compound, doublingPeriods, recoveryGain, recoveryPeriods, streakDrawdown, riskOfRuin, fibLevels, pivots, maxDrawdown } from '@/lib/calc';
 import type { ToolKind } from '@/lib/tools';
 import { PRESETS, challenge } from '@/lib/prop';
 import { CurrencyConverter } from '@/components/tools2';
@@ -169,6 +169,65 @@ function WinRateCalc() {
   </div>);
 }
 
+function ProfitFactorCalc() {
+  const [gp, setGp] = useState('6000'), [gl, setGl] = useState('4500'), [n, setN] = useState('100');
+  const GP = num(gp), GL = Math.abs(num(gl)), N = num(n), ok = GP >= 0 && GL > 0;
+  const pf = ok ? GP / GL : NaN, net = GP - GL;
+  const verdict = pf < 1 ? 'Losing: losses are bigger than profits' : pf < 1.2 ? 'Thin edge: costs or a few bad trades can erase it' : pf < 1.75 ? 'Solid for most retail strategies' : pf < 3 ? 'Strong; check the sample is large enough' : 'Very high; usually a small sample or very few losses';
+  return (<div className="calc"><div className="cform">
+    <F label="Gross profit ($)" hint="Total of all winning trades."><In v={gp} set={setGp} /></F>
+    <F label="Gross loss ($)" hint="Total of all losing trades, as a positive number."><In v={gl} set={setGl} /></F>
+    <F label="Number of trades (optional)" hint="Shows the net result per trade."><In v={n} set={setN} step="1" /></F>
+  </div>
+    <Result label="Profit factor" main={ok ? fmt(pf, 2) : undefined} empty="Enter your gross profit and gross loss."
+      rows={[
+        ['Net profit', `${net >= 0 ? '+' : '−'}${money(Math.abs(net), 'USD')}`],
+        ...(N > 0 ? [['Net per trade', `${net >= 0 ? '+' : '−'}${money(Math.abs(net / N), 'USD')}`]] as [string, string][] : []),
+        ['Reading', verdict],
+        ...(N > 0 && N < 30 ? [['Sample size', `${fmt(N, 0)} trades: too few to judge, aim for 30+`]] as [string, string][] : []),
+      ]} />
+  </div>);
+}
+
+function ExpectancyCalc() {
+  const [wr, setWr] = useState('45'), [aw, setAw] = useState('150'), [al, setAl] = useState('100'), [n, setN] = useState('100'), [risk, setRisk] = useState('');
+  const W = num(wr) / 100, AW = num(aw), AL = Math.abs(num(al)), N = num(n), R = num(risk), ok = W >= 0 && W <= 1 && AW >= 0 && AL > 0;
+  const ex = ok ? W * AW - (1 - W) * AL : NaN, be = ok ? AL / (AW + AL) : NaN, exR = ok ? W * (AW / AL) - (1 - W) : NaN;
+  return (<div className="calc"><div className="cform">
+    <F label="Win rate (%)"><In v={wr} set={setWr} /></F>
+    <div className="crow3"><F label="Average win ($)"><In v={aw} set={setAw} /></F><F label="Average loss ($)" hint="As a positive number."><In v={al} set={setAl} /></F></div>
+    <div className="crow3"><F label="Trades to project"><In v={n} set={setN} step="1" /></F><F label="Risk per trade ($, optional)" hint="Shows expectancy in R."><In v={risk} set={setRisk} /></F></div>
+  </div>
+    <Result label="Expectancy per trade" main={ok ? `${ex >= 0 ? '+' : '−'}${money(Math.abs(ex), 'USD')}` : undefined} empty="Enter a win rate between 0 and 100% and your average win and loss."
+      rows={[
+        ...(R > 0 ? [['Expectancy in R', `${ex >= 0 ? '+' : '−'}${fmt(Math.abs(ex / R), 2)}R`]] as [string, string][] : [['Per 1 unit of average loss', `${exR >= 0 ? '+' : '−'}${fmt(Math.abs(exR), 2)}`]] as [string, string][]),
+        ...(N > 0 && ok ? [[`Over ${fmt(N, 0)} trades`, `${ex >= 0 ? '+' : '−'}${money(Math.abs(ex * N), 'USD')} (before costs)`]] as [string, string][] : []),
+        ['Break-even win rate', `${fmt(be * 100, 1)}%`],
+        ['Verdict', ex > 0 ? 'Positive: an edge over this sample' : ex < 0 ? 'Negative: more trades means more losses' : 'Break-even'],
+      ]} />
+  </div>);
+}
+
+function MaxDDCalc() {
+  const [start, setStart] = useState('10000'), [list, setList] = useState('400, -300, -400, 200, 700, -400, -250, 300');
+  const S = num(start), rs = list.split(/[\s,;]+/).map((x) => num(x.replace(/[$€£]/g, ''))).filter((x) => Number.isFinite(x));
+  const ok = S > 0 && rs.length > 0, r = ok ? maxDrawdown(S, rs) : null;
+  return (<div className="calc"><div className="cform">
+    <F label="Starting balance ($)"><In v={start} set={setStart} /></F>
+    <label className="cf"><span>Trade results in order ($)</span><textarea rows={5} value={list} onChange={(e) => setList(e.target.value)} placeholder="400, -300, -400, 200" /><small>Profit or loss of each closed trade, oldest first, separated by commas, spaces or new lines. You can paste a column from Excel.</small></label>
+  </div>
+    <Result label="Maximum drawdown" main={r ? `${fmt(r.mdd * 100, 2)}%` : undefined} empty="Enter a starting balance and at least one trade result."
+      rows={r ? [
+        ['Largest fall in money', money(r.mddAmt, 'USD')],
+        ['Peak → low', r.mdd > 0 ? `after trade ${r.peakAt || 'start'} → after trade ${r.troughAt}` : 'No drawdown'],
+        ['Gain needed to recover', r.mdd > 0 && r.mdd < 1 ? `${fmt(r.mdd / (1 - r.mdd) * 100, 1)}%` : '–'],
+        ['Longest losing streak', `${r.longest} trade${r.longest === 1 ? '' : 's'}`],
+        ['Ending balance', money(r.end, 'USD')],
+        ['Trades counted', String(rs.length)],
+      ] : []} />
+  </div>);
+}
+
 const DD_TABLE = [5, 10, 20, 30, 40, 50, 60, 75, 90];
 function DrawdownCalc() {
   const [dd, setDd] = useState('20'), [rate, setRate] = useState('3'), [bal, setBal] = useState(''), [risk, setRisk] = useState('1'), [streak, setStreak] = useState('10');
@@ -306,6 +365,6 @@ function PropCalc() {
 }
 
 export function Calculator({ kind }: { kind: ToolKind }) {
-  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc, ruin: RuinCalc, fib: FibCalc, pivot: PivotCalc, hours: MarketHours, convert: CurrencyConverter, winrate: WinRateCalc }[kind]), [kind]);
+  const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc, ruin: RuinCalc, fib: FibCalc, pivot: PivotCalc, hours: MarketHours, convert: CurrencyConverter, winrate: WinRateCalc, pf: ProfitFactorCalc, expectancy: ExpectancyCalc, maxdd: MaxDDCalc }[kind]), [kind]);
   return <C />;
 }

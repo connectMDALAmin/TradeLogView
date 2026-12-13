@@ -1,6 +1,6 @@
 // Free trading calculators (/tools). Page text lives here; the math is in lib/calc.ts.
 
-export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown' | 'ruin' | 'fib' | 'pivot' | 'hours' | 'convert' | 'winrate';
+export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown' | 'ruin' | 'fib' | 'pivot' | 'hours' | 'convert' | 'winrate' | 'pf' | 'expectancy' | 'maxdd';
 export type Tool = {
   slug: string; kind: ToolKind; short: string; name?: string; title: string; desc: string; h1: string; intro: string;
   steps: [string, string][]; sections: { h: string; p: string[]; formula?: string }[];
@@ -22,6 +22,8 @@ export const TOOLS: Tool[] = [
     sections: [
       { h: 'How the lot size is calculated', p: ['First the calculator works out how much money you are risking. Then it divides that by the value of your stop loss for one standard lot.'], formula: 'Lot size = Risk amount ÷ (Stop loss in pips × Pip value per lot)' },
       { h: 'Example', p: ['You have $1,000 and risk 1%, so $10. On EURUSD one pip is worth $10 for a standard lot. With a 20-pip stop, 1 lot would lose $200. To lose only $10 you trade 10 ÷ 200 = 0.05 lots.', 'On gold (XAUUSD) a pip here is a 0.10 move, worth $10 per lot. A $100 risk with a 35-pip stop gives 0.2857, rounded down to 0.28 lots.'] },
+      { h: 'More worked examples', p: ['GBPUSD, $10,000 account, 1% risk = $100, 25-pip stop: 100 ÷ (25 × $10) = 0.40 lots.', 'USDJPY at 150.00, same $100 risk, 40-pip stop: one pip on 1 lot is 1,000 JPY ÷ 150 = $6.67, so 100 ÷ (40 × 6.67) = 0.37 lots after rounding down.', 'XAUUSD, $50 risk, stop $5.00 below entry (50 pips here, at $10 per pip per lot): 50 ÷ (50 × 10) = 0.10 lots. If gold moves to your stop, you lose about $50.'] },
+      { h: 'How your risk percentage changes the lot size', p: ['Same $10,000 account, EURUSD, 20-pip stop. At 0.5% risk you can lose $50, so you trade 0.25 lots. At 1% ($100) you trade 0.50 lots. At 2% ($200) you trade 1.00 lot. The stop stays where the setup needs it; only the size changes.', 'This is why position sizing protects you: a wider stop automatically means a smaller position, so every trade costs the same if it fails.'] },
       { h: 'Why fixed-percent risk matters', p: ['Risking the same small percent on every trade keeps one bad day from wiping out weeks of work. Ten losses in a row at 1% cost about 10% of the account; at 5% they cost about 40%.', 'Log each trade in your journal with its planned risk. Then you can check whether you actually stuck to it.'] },
       { h: 'Common position sizing mistakes', p: ['Most sizing errors are not maths errors. They happen when the plan changes after the trade is open.', 'Sizing by feel instead of by stop distance is the biggest one: the same 0.10 lot is tiny on a 10-pip stop and huge on a 60-pip stop. Others are moving the stop further away after entry, which raises the risk without changing the size, adding to a losing position, and forgetting that commission makes the real loss slightly bigger than the stop alone.'] },
     ],
@@ -75,6 +77,8 @@ export const TOOLS: Tool[] = [
     sections: [
       { h: 'Risk-reward formula', p: ['Risk is the distance from entry to stop. Reward is the distance from entry to target. The ratio is reward divided by risk.'], formula: 'R:R = |Target − Entry| ÷ |Entry − Stop|' },
       { h: 'Break-even win rate', p: ['A higher ratio lets you lose more often and still break even. With 1:2 you need to win only one trade in three, about 33%. With 1:1 you need 50%, before costs.'], formula: 'Break-even win rate = 1 ÷ (1 + R:R)' },
+      { h: '1:2 and 1:3 trade examples', p: ['1:2 on EURUSD: buy at 1.0850, stop at 1.0820 (30 pips), target at 1.0910 (60 pips). At 0.50 lots the risk is $150 and the reward $300. You break even if one trade in three reaches the target.', '1:3 on gold: buy at 2,000.00, stop at 1,995.00, target at 2,015.00. The target is three times as far as the stop. At 0.10 lots (about $10 per $1 move) the risk is $50 and the reward $150, and you break even winning one trade in four.'] },
+      { h: 'Break-even win rate for common ratios', p: ['1:1 needs 50%. 1:1.5 needs 40%. 1:2 needs 33.3%. 1:3 needs 25%. 1:4 needs 20%. These are before spread and commission, which push each number up a little.', 'Compare them with the win rate your journal shows for that setup. If your real win rate is above the break-even rate, the setup makes money; if it is below, a bigger target will not save it unless price actually reaches that target often enough.'] },
       { h: 'Plan versus reality', p: ['A 1:3 plan means little if you move your stop or close early. Record the planned and the actual R of every trade in a journal. The gap between them often explains why a good strategy loses money.'] },
       { h: 'Common risk-reward mistakes', p: ['A ratio only helps when the target is realistic. Placing a target far away just to show 1:3 on paper usually lowers the win rate by more than it raises the reward.', 'Two other traps: moving the target closer once the trade is in profit, which quietly turns a 1:2 plan into 1:0.8, and judging a setup by its ratio alone. What matters is the expectancy: win rate and average win and loss together.'] },
     ],
@@ -213,6 +217,81 @@ export const TOOLS: Tool[] = [
       { q: 'How do I find my average win and loss?', a: 'A trading journal calculates them for you. In TradeLogView they are on the dashboard and in reports for any date range or account.' },
     ],
     related: ['risk-reward-calculator', 'win-rate-vs-risk-reward', 'trading-expectancy-explained'],
+  },
+  {
+    slug: 'profit-factor-calculator', kind: 'pf', short: 'Profit factor',
+    title: 'Profit Factor Calculator – Is Your Trading Profitable?',
+    desc: 'Free profit factor calculator: enter gross profit and gross loss to get your profit factor, net profit per trade and what the number means.',
+    h1: 'Profit factor calculator',
+    intro: 'Profit factor answers one question: for every dollar you lose, how many do you make? Enter the total of your winning trades and the total of your losing trades to see your profit factor and how to read it.',
+    steps: [
+      ['Add up your winners', 'Gross profit is the total of every winning trade over the period, after commission if you can.'],
+      ['Add up your losers', 'Gross loss is the total of every losing trade, entered as a positive number.'],
+      ['Read the result', 'Above 1 you made money; below 1 you lost. Add the number of trades to see the result per trade.'],
+    ],
+    sections: [
+      { h: 'Profit factor formula', p: ['Divide what your winners made by what your losers cost. Break-even trades do not change it.'], formula: 'Profit factor = Gross profit ÷ Gross loss' },
+      { h: 'Example', p: ['Over 100 trades your winners made $6,000 and your losers cost $4,500. Profit factor = 6,000 ÷ 4,500 = 1.33. Net profit is $1,500, or $15 per trade on average.'] },
+      { h: 'How to read your profit factor', p: ['Below 1.0: losing money. 1.0 to 1.2: a thin edge that spread, commission or one bad week can wipe out. 1.2 to 1.75: solid for most retail strategies. 1.75 to 3: strong, if the sample is large. Above 3: usually a small sample, or a strategy that has not met a bad period yet.'] },
+      { h: 'Profit factor, win rate and risk-reward', p: ['Profit factor combines how often you win with how big your wins are. If you know your win rate and average win and loss, you can work it out without the totals.', 'With a 40% win rate, an average win of $150 and an average loss of $75: (0.40 × 150) ÷ (0.60 × 75) = 60 ÷ 45 = 1.33. Raise either the win rate or the size of your wins and the profit factor rises.'], formula: 'Profit factor = (Win rate × Avg win) ÷ (Loss rate × Avg loss)' },
+      { h: 'Use it per setup, not just per account', p: ['An account profit factor of 1.3 can hide one setup at 2.0 and another at 0.7. Calculate it for each setup, symbol and session in your journal and stop trading the ones below 1.'] },
+    ],
+    faq: [
+      { q: 'What is a good profit factor?', a: 'Anything reliably above 1.2 after costs is a workable edge for most traders. Many good retail strategies sit between 1.3 and 2.0.' },
+      { q: 'Can profit factor be too high?', a: 'A very high number from a few dozen trades usually means the sample is small, or no losing streak has happened yet. Judge it over at least 50 to 100 trades.' },
+      { q: 'Should commission be included?', a: 'Yes. Use results after spread, commission and swap where you can. Costs lower the profit factor most for short-term trading.' },
+      { q: 'Where do I find gross profit and gross loss?', a: 'Your MetaTrader report shows them at the top. A trading journal shows them for any date range, account, symbol or setup.' },
+    ],
+    related: ['profit-factor-explained', 'expectancy-calculator', 'win-rate-calculator'],
+  },
+  {
+    slug: 'expectancy-calculator', kind: 'expectancy', short: 'Expectancy',
+    title: 'Trading Expectancy Calculator – Average Profit per Trade',
+    desc: 'Free trading expectancy calculator: enter win rate, average win and average loss to see what an average trade earns, in money and in R.',
+    h1: 'Trading expectancy calculator',
+    intro: 'Expectancy is what you earn on an average trade. It is the single number that tells you whether a strategy makes money over time. Enter your win rate and your average win and loss to see it, and what it adds up to over many trades.',
+    steps: [
+      ['Enter your win rate', 'The percent of trades that made money, from your journal or broker report.'],
+      ['Enter average win and loss', 'In money. Add your usual risk per trade to see the result in R as well.'],
+      ['Project it', 'Choose a number of trades to see the expected total before costs.'],
+    ],
+    sections: [
+      { h: 'Expectancy formula', p: ['Multiply how often you win by your average win, and subtract how often you lose times your average loss.'], formula: 'Expectancy = (Win rate × Avg win) − (Loss rate × Avg loss)' },
+      { h: 'Example', p: ['Win rate 45%, average win $150, average loss $100. Expectancy = 0.45 × 150 − 0.55 × 100 = 67.50 − 55 = $12.50 per trade. Over 100 trades that is about $1,250 before costs.', 'If you risk $100 per trade, that is 0.125R: on average each trade earns an eighth of what you risk.'] },
+      { h: 'Why expectancy beats win rate', p: ['A 70% win rate with average wins of $40 and losses of $120 has an expectancy of 0.7 × 40 − 0.3 × 120 = −$8: it loses money. A 35% win rate with wins of $300 and losses of $100 earns 0.35 × 300 − 0.65 × 100 = +$40 per trade.'] },
+      { h: 'Making the number trustworthy', p: ['Use at least 30 to 50 trades of the same setup, and more is better. Include spread and commission. Recalculate every month, because markets change and so does your execution.'] },
+    ],
+    faq: [
+      { q: 'What is a good expectancy?', a: 'Any reliably positive value after costs is an edge. In R terms, many working retail strategies sit between +0.1R and +0.3R per trade.' },
+      { q: 'What is the difference between expectancy and profit factor?', a: 'Expectancy is the average result per trade. Profit factor is gross profit divided by gross loss. Both are positive together, but expectancy tells you how much each trade is worth.' },
+      { q: 'Can I raise expectancy without changing my strategy?', a: 'Often yes: stop the setups, hours or habits whose own expectancy is negative, and stop closing winners early. Your journal shows which ones they are.' },
+    ],
+    related: ['trading-expectancy-explained', 'profit-factor-calculator', 'win-rate-calculator'],
+  },
+  {
+    slug: 'max-drawdown-calculator', kind: 'maxdd', short: 'Max drawdown',
+    title: 'Max Drawdown Calculator – From Your Trade Results',
+    desc: 'Free maximum drawdown calculator: paste your trade results to get your max drawdown in % and money, the gain needed to recover and your longest losing streak.',
+    h1: 'Maximum drawdown calculator',
+    intro: 'Paste the profit or loss of each trade, in order, and the calculator walks through your balance to find the largest fall from a peak. You also get the gain needed to recover and your longest losing streak.',
+    steps: [
+      ['Enter the starting balance', 'The account balance before the first trade in your list.'],
+      ['Paste your results', 'The profit or loss of each closed trade, oldest first. A column copied from Excel or a broker report works.'],
+      ['Read the drawdown', 'You get the maximum drawdown in % and money, where it happened and how much you need to recover.'],
+    ],
+    sections: [
+      { h: 'How maximum drawdown is calculated', p: ['After each trade, the calculator keeps the highest balance so far (the peak) and measures how far the current balance is below it. The largest of those falls is the maximum drawdown.'], formula: 'Drawdown = (Peak − Balance) ÷ Peak · Max drawdown = largest drawdown in the list' },
+      { h: 'Example', p: ['Start at $10,000. Results: +400, −300, −400, +200, +700, −400, −250, +300. The balance peaks at $10,400, falls to $9,700, then makes a new high of $10,600. The maximum drawdown is $700, or 6.73% of the $10,400 peak, even though the account ends in profit at $10,250.'] },
+      { h: 'Closed trades versus equity', p: ['This calculator uses closed trades, which gives the balance drawdown. Equity drawdown also counts open trades at their floating loss, so it is the same or deeper. Prop firms usually measure their limits on equity, so leave yourself a margin.'] },
+      { h: 'What to do with the number', p: ['Compare it with the limit you can live with, or your prop firm’s maximum loss. If your normal drawdown is close to the limit, lower your risk per trade: halving the risk roughly halves the drawdown.'] },
+    ],
+    faq: [
+      { q: 'What is a good maximum drawdown?', a: 'It depends on your goals. Many traders aim to keep it under 10–20%. Prop firm challenges usually stop you at 5–10%, and daily limits are often 4–5%.' },
+      { q: 'Is max drawdown the same as my biggest loss?', a: 'No. A drawdown is usually several losses in a row, measured from the highest balance before them.' },
+      { q: 'Can I paste results from MetaTrader?', a: 'Yes. Copy the Profit column from your history (oldest trade first) and paste it. Add commission and swap to each trade first if you want the exact figure.' },
+      { q: 'Does it need trades in order?', a: 'Yes. Drawdown depends on the order of results, so list them from oldest to newest.' },
+    ],
+    related: ['max-drawdown-explained', 'drawdown-recovery-calculator', 'prop-firm-daily-drawdown-explained'],
   },
   {
     slug: 'drawdown-recovery-calculator', kind: 'drawdown', short: 'Drawdown recovery',

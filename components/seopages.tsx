@@ -12,6 +12,7 @@ import { MarketHours } from './markethours';
 import { HoursTables, placeFacts } from './hoursseo';
 import { PLACES, Place } from '@/lib/places';
 import { crumbsLd, faqLd, ld, SITE_URL, BRAND } from '@/lib/seo';
+import { CLUSTERS, Cluster, clusterOfGuide, clusterOfTool } from '@/lib/clusters';
 
 const titleOf = (slug: string): [string, string] | null => {
   const g = GUIDES.find((x) => x.slug === slug); if (g) return [g.h1, '/guides/' + g.slug];
@@ -24,6 +25,13 @@ const Related = ({ slugs }: { slugs: string[] }) => {
   const items = slugs.map(titleOf).filter(Boolean) as [string, string][];
   if (!items.length) return null;
   return (<aside className="seorel"><h2>Keep reading</h2><ul>{items.map(([t, h]) => <li key={h}><Link href={h}>{t} →</Link></li>)}</ul></aside>);
+};
+/** Other pages in the same topic, so every guide and tool links to its neighbours. */
+const TopicLinks = ({ c, not, skip = [] }: { c?: Cluster; not: string; skip?: string[] }) => {
+  if (!c) return null;
+  const items = [...c.guides, ...c.tools, ...c.landings].filter((x, i, a) => x !== not && !skip.includes(x) && a.indexOf(x) === i).map(titleOf).filter(Boolean) as [string, string][];
+  if (!items.length) return null;
+  return (<aside className="seorel"><h2>More on {c.name.toLowerCase()}</h2><ul>{items.slice(0, 8).map(([t, h]) => <li key={h}><Link href={h}>{t} →</Link></li>)}</ul><p className="small"><Link href={'/guides#' + c.id}>All {c.name.toLowerCase()} guides →</Link></p></aside>);
 };
 // The closing call to action now lives in the footer of every public page.
 
@@ -64,6 +72,7 @@ export function GuidePage({ g }: { g: Guide }) {
       {g.faq && <section className="faq"><h2>Frequently asked questions</h2>{g.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>}
       <p className="mute small">This guide is educational and is not financial advice. Trading carries a high risk of loss.</p>
       <Related slugs={g.related} />
+      <TopicLinks c={clusterOfGuide(g.slug)} not={g.slug} skip={g.related} />
     </article></section>
   </PublicShell>);
 }
@@ -74,8 +83,13 @@ export function GuidesIndex() {
     <section className="band"><div className="wrap seo">
       <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <span>Guides</span></nav>
       <h1>Trading journal guides</h1>
-      <p className="seolead">Practical, plain-language guides to journaling your trades and reading your numbers: profit factor, R-multiples, win rate, common mistakes and exporting your MetaTrader history.</p>
-      <div className="seogrid">{GUIDES.map((g) => <Link key={g.slug} href={'/guides/' + g.slug} className="seocard"><b>{g.h1}</b><span>{g.desc}</span><small>{g.minutes} min read →</small></Link>)}</div>
+      <p className="seolead">Practical, plain-language guides to journaling your trades and reading your numbers, grouped by topic: journaling, statistics, risk, psychology, MetaTrader and prop firms.</p>
+      <nav className="chips" aria-label="Topics" style={{ marginBottom: 8 }}>{CLUSTERS.map((c) => <a key={c.id} className="chip" href={'#' + c.id}>{c.name}</a>)}</nav>
+      {CLUSTERS.map((c) => { const tl = c.tools.map(titleOf).filter(Boolean) as [string, string][]; return (<section key={c.id} id={c.id} style={{ scrollMarginTop: 80 }}>
+        <h2>{c.name}</h2><p className="mute">{c.intro}</p>
+        <div className="seogrid">{c.guides.map((s) => GUIDES.find((g) => g.slug === s)).filter((g): g is Guide => !!g).map((g) => <Link key={g.slug} href={'/guides/' + g.slug} className="seocard"><b>{g.h1}</b><span>{g.desc}</span><small>{g.minutes} min read →</small></Link>)}</div>
+        {tl.length > 0 && <p className="small">Free tools: {tl.map(([t, h], i) => <span key={h}>{i ? ' · ' : ''}<Link href={h}>{t.replace(/ \(.*\)$/, '')}</Link></span>)}</p>}
+      </section>); })}
       <h2>Trading journal for your market</h2>
       <div className="seogrid">{LANDINGS.map((l) => <Link key={l.slug} href={'/' + l.slug} className="seocard"><b>{l.h1}</b><span>{l.desc}</span><small>Learn more →</small></Link>)}</div>
       <h2>Compare trading journals</h2>
@@ -108,9 +122,10 @@ export function ToolPage({ t }: { t: Tool }) {
       <section><h2>How to use it</h2><ol className="seosteps">{t.steps.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}</ol></section>
       {t.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.formula && <p className="formula"><code>{s.formula}</code></p>}{s.p.map((p, i) => <p key={i}>{p}</p>)}</section>)}
       <section className="faq"><h2>Frequently asked questions</h2>{t.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
+      <Related slugs={t.related} />
+      <TopicLinks c={clusterOfTool(t.slug)} not={t.slug} skip={t.related} />
       <h2>More free tools</h2>
       <ToolLinks not={t.slug} />
-      <Related slugs={t.related} />
     </div></section>
   </PublicShell>);
 }

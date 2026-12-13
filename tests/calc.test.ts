@@ -89,3 +89,10 @@ test('fibonacci and pivots', () => {
   const cam = Object.fromEntries(p[2].levels); assert.ok(Math.abs(cam.R3 - 105.5) < 1e-9);
   assert.equal(pivots(90, 110, 100), null);
 });
+
+test('max drawdown from trade results', async () => {
+  const { maxDrawdown } = await import('../lib/calc');
+  const r = maxDrawdown(10000, [400, -300, -400, 200, 700, -400, -250, 300]);
+  near(r.mdd * 100, 6.73); near(r.mddAmt, 700); assert.equal(r.peakAt, 1); assert.equal(r.troughAt, 3); assert.equal(r.longest, 2); near(r.end, 10250);
+  assert.equal(maxDrawdown(1000, [10, 20]).mdd, 0);
+});

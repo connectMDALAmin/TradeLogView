@@ -1,7 +1,7 @@
 // Comparison pages (/compare). Facts about other products come from their own pricing pages,
 // checked on CHECKED; update them when prices change. Only list TradeLogView features that exist today.
 
-export const CHECKED = '2026-12-03';
+export const CHECKED = '2026-12-13';
 
 export type Tool = {
   id: string; name: string; site: string; pricing: string;
@@ -13,9 +13,9 @@ export const TOOLS_CMP: Record<string, Tool> = {
   tradelogview: {
     id: 'tradelogview', name: 'TradeLogView', site: 'https://tradelogview.com', pricing: 'https://tradelogview.com/pricing',
     price: 'Pro $19/mo ($15/mo yearly), or free with our partner broker', free: 'Starter free forever; +1 month of Pro per referral', trial: 'No card needed',
-    sync: 'No — CSV and MT4/MT5 history import', replay: 'Coming soon', ai: 'Coming soon (what-if analysis today)',
-    good: ['Starter is free forever, and Pro can stay free through the partner broker or referrals', 'Built for forex, gold and MT4/MT5 traders, including cent accounts', 'Free position size, pip value, risk-reward and profit calculators', 'Ten languages, including Bangla and Hindi'],
-    watch: ['No direct broker sync yet: you import a CSV or MT4/MT5 history file', 'No trade replay, backtesting or AI coach yet', 'No mobile app; it works in the phone browser'],
+    sync: 'No — CSV and MT4/MT5 history import', replay: 'Chart-replay backtesting (3 practice accounts free, unlimited on Pro); replay of your own trades coming soon', ai: 'Yes — AI coach, Ask AI and AI agents (5 credits a month free, 1,500 on Pro)',
+    good: ['Starter is free forever, and Pro can stay free through the partner broker or referrals', 'AI coach and chart-replay backtesting, with a little of both on the free plan', 'Built for forex, gold and MT4/MT5 traders, including cent accounts', 'Free position size, pip value, risk-reward and profit calculators', 'Ten languages, including Bangla and Hindi'],
+    watch: ['No direct broker sync yet: you import a CSV or MT4/MT5 history file', 'Replay of your own past trades and automated backtest runs are not out yet', 'No mobile app; it works in the phone browser'],
   },
   tradezella: {
     id: 'tradezella', name: 'TradeZella', site: 'https://www.tradezella.com', pricing: 'https://www.tradezella.com/pricing',
@@ -70,7 +70,7 @@ export const COMPARES: Cmp[] = [
     intro: 'Every journal below records your trades and shows your win rate and profit factor. They differ in price, broker sync, replay and AI. Here is how the main ones compare, with prices taken from each company’s own pricing page.',
     tools: ['tradelogview', 'tradezella', 'tradervue', 'edgewonk', 'tradersync'],
     verdict: [
-      { h: 'If you want the most features', p: 'TradeZella Pro and TraderSync’s higher plans add trade replay, backtesting and AI on top of the journal. You pay $50–$80 a month for that.' },
+      { h: 'If you want the most features', p: 'TradeZella Pro and TraderSync’s higher plans add trade replay, automated backtesting and AI on top of the journal. You pay $50–$80 a month for that. TradeLogView Pro includes an AI coach and chart-replay backtesting for $19 a month.' },
       { h: 'If you trade MT4 or MT5', p: 'Edgewonk syncs MT4 and MT5 directly. TradeLogView imports your MT4/MT5 history file and handles cent accounts, gold and indices, and you can start free.' },
       { h: 'If you want to start free', p: 'Tradervue has a limited free plan. TradeLogView’s Starter plan is free forever, and Pro is free when you trade through its partner broker or invite friends.' },
     ],
@@ -91,7 +91,7 @@ export const COMPARES: Cmp[] = [
     verdict: [
       { h: 'Choose TradeZella if', p: 'you want trade replay, automated backtesting and AI in one place, and $59 a month for Pro is within budget.' },
       { h: 'Choose Tradervue if', p: 'you want to start on a free plan, share trades with a mentor, and mainly trade stocks.' },
-      { h: 'Consider TradeLogView if', p: 'you trade forex, gold or indices on MT4/MT5 and want a journal you can start free, with Pro free through the partner broker.' },
+      { h: 'Consider TradeLogView if', p: 'you trade forex, gold or indices on MT4/MT5 and want a journal with an AI coach and chart-replay backtesting that you can start free, with Pro free through the partner broker.' },
     ],
     faq: [
       { q: 'Is TradeZella better than Tradervue?', a: 'TradeZella has more built-in tools such as replay, backtesting and AI. Tradervue costs less to start, has a free plan and a strong mentor feature. Which is better depends on whether you will use those extra tools.' },
@@ -109,7 +109,7 @@ export const COMPARES: Cmp[] = [
     verdict: [
       { h: 'Choose TradeZella if', p: 'you want trade replay, backtesting and AI credits, and you track one account (Essential) or are happy to pay for Pro.' },
       { h: 'Choose Edgewonk if', p: 'you trade MT4/MT5, want direct sync and a single price for every feature, and prefer paying yearly ($197).' },
-      { h: 'Consider TradeLogView if', p: 'you want to try a journal free before paying anything, and an MT4/MT5 history import is enough for you.' },
+      { h: 'Consider TradeLogView if', p: 'you want to try a journal, an AI coach and chart-replay backtesting free before paying anything, and an MT4/MT5 history import is enough for you.' },
     ],
     faq: [
       { q: 'Does Edgewonk have a free trial?', a: 'Its pricing page does not list a free trial. It offers a 14-day money-back guarantee instead.' },
