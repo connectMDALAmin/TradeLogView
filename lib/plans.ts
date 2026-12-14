@@ -94,9 +94,11 @@ function migrateCms(c: SiteConfig['cms']): SiteConfig['cms'] {
 }
 
 /** The free plan was renamed (Free, 7-day trial -> Starter, 1 month). Only untouched old defaults are changed. */
+// AI credits were raised in Dec 2026 (Starter 5 -> 50, Pro 1,500 -> 2,000, Ultra 3,000 -> 5,000). Saved configs still on the old defaults move up; custom values stay.
+const OLD_AI: Record<string, number> = { free: 5, pro: 1500, ultra: 3000 };
 function migratePlans(ps: Plan[]): Plan[] {
   const D = (id: string) => DEFAULT_CONFIG.plans.find((x) => x.id === id) as Plan;
-  return ps.map((p) => {
+  return ps.map((p) => (OLD_AI[p.id] === p.ai && D(p.id) ? { ...p, ai: D(p.id).ai } : p)).map((p) => {
     if (p.id === 'free') {
       const q = { ...p, name: p.name === 'Free' ? 'Starter' : p.name };
       // Starter became free forever (Dec 2026). Saved configs that still have the old trial defaults move to the new Starter.
