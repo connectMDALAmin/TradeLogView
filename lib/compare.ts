@@ -1,7 +1,7 @@
 // Comparison pages (/compare). Facts about other products come from their own pricing pages,
 // checked on CHECKED; update them when prices change. Only list TradeLogView features that exist today.
 
-export const CHECKED = '2026-12-13';
+export const CHECKED = '2026-12-15';
 
 export type Tool = {
   id: string; name: string; site: string; pricing: string;
@@ -45,6 +45,13 @@ export const TOOLS_CMP: Record<string, Tool> = {
     good: ['iOS and Android apps', 'AI insights and trade replay', 'Wide broker support'],
     watch: ['AI and finer replay sit in the higher plans', 'No refunds once billed'],
   },
+  tradetally: {
+    id: 'tradetally', name: 'TradeTally', site: 'https://tradetally.io', pricing: 'https://tradetally.io/pricing',
+    price: 'Pro $15/mo or $135/yr', free: 'Free plan with unlimited stored trades and 200 AI credits a month', trial: '14-day Pro trial after your first 20 imported trades, no card',
+    sync: 'Pro only — Schwab, Interactive Brokers, TradeStation, Alpaca, Webull, OANDA, Trading 212', replay: 'Not listed', ai: 'Yes — 200 AI credits a month free, 1,000 on Pro',
+    good: ['Generous free plan: unlimited trades and 200 AI credits a month', 'Behavioral analysis (revenge trading, size creep) on Pro', 'iOS app'],
+    watch: ['Broker sync is Pro-only and lists mostly US stock brokers plus OANDA', 'MT4/MT5 import is not listed on the pricing page', 'No trade replay or backtesting listed'],
+  },
 };
 
 export type Cmp = {
@@ -58,6 +65,7 @@ const SRC: Record<string, [string, string]> = {
   tradervue: ['Tradervue pricing', 'https://www.tradervue.com/site/pricing/'],
   edgewonk: ['Edgewonk pricing', 'https://edgewonk.com/pricing'],
   tradersync: ['TraderSync pricing', 'https://tradersync.com/pricing/'],
+  tradetally: ['TradeTally pricing', 'https://tradetally.io/pricing'],
   tradelogview: ['TradeLogView pricing', 'https://tradelogview.com/pricing'],
 };
 
@@ -65,21 +73,21 @@ export const COMPARES: Cmp[] = [
   {
     slug: 'best-trading-journal', kicker: 'Comparison',
     title: 'Best Trading Journal Software 2026: Top Apps Compared',
-    desc: 'Compare the best trading journals in 2026 — TradeZella, Tradervue, Edgewonk, TraderSync and TradeLogView — by price, free plan, broker sync, replay and AI.',
+    desc: 'Compare the best trading journals in 2026: TradeZella, Tradervue, Edgewonk, TraderSync, TradeTally and TradeLogView by price, free plan, sync, replay and AI.',
     h1: 'Best trading journal software in 2026',
     intro: 'Every journal below records your trades and shows your win rate and profit factor. They differ in price, broker sync, replay and AI. Here is how the main ones compare, with prices taken from each company’s own pricing page.',
-    tools: ['tradelogview', 'tradezella', 'tradervue', 'edgewonk', 'tradersync'],
+    tools: ['tradelogview', 'tradezella', 'tradervue', 'edgewonk', 'tradersync', 'tradetally'],
     verdict: [
       { h: 'If you want the most features', p: 'TradeZella Pro and TraderSync’s higher plans add trade replay, automated backtesting and AI on top of the journal. You pay $50–$80 a month for that. TradeLogView Pro includes an AI coach and chart-replay backtesting for $19 a month.' },
       { h: 'If you trade MT4 or MT5', p: 'Edgewonk syncs MT4 and MT5 directly. TradeLogView imports your MT4/MT5 history file and handles cent accounts, gold and indices, and you can start free.' },
-      { h: 'If you want to start free', p: 'Tradervue has a limited free plan. TradeLogView’s Starter plan is free forever, and Pro is free when you trade through its partner broker or invite friends.' },
+      { h: 'If you want to start free', p: 'Three have real free plans. TradeTally’s free plan has unlimited trades and the most free AI credits. Tradervue’s is limited. TradeLogView’s Starter is free forever and adds MT4/MT5 import and chart-replay backtesting, and Pro is free through its partner broker or referrals.' },
     ],
     faq: [
       { q: 'Which trading journal is best for beginners?', a: 'One you will actually use every day. Start with a free option such as Tradervue’s free plan or TradeLogView’s free-forever Starter plan, log every trade for a few weeks, then decide whether you need replay or AI.' },
-      { q: 'Is there a free trading journal?', a: 'Yes. Tradervue has a limited free plan, and TradeLogView’s Starter plan is free forever, with Pro free through referrals or its partner broker. A spreadsheet also works, but you lose the automatic statistics.' },
+      { q: 'Is there a free trading journal?', a: 'Yes. TradeTally and TradeLogView have free plans with no time limit, and Tradervue has a limited free plan. A spreadsheet also works, but you lose the automatic statistics.' },
       { q: 'Do I need broker auto-sync?', a: 'It saves time if you trade every day. If you trade a few times a week, importing a CSV or MT4/MT5 history file once a week works just as well.' },
     ],
-    sources: [SRC.tradezella, SRC.tradervue, SRC.edgewonk, SRC.tradersync, SRC.tradelogview], related: ['tradezella-alternative', 'how-to-keep-a-trading-journal', 'profit-factor-explained'],
+    sources: [SRC.tradezella, SRC.tradervue, SRC.edgewonk, SRC.tradersync, SRC.tradetally, SRC.tradelogview], related: ['tradezella-alternative', 'tradetally-vs-tradelogview', 'how-to-keep-a-trading-journal'],
   },
   {
     slug: 'tradezella-vs-tradervue', kicker: 'TradeZella vs Tradervue',
@@ -116,6 +124,26 @@ export const COMPARES: Cmp[] = [
       { q: 'Which is better for MT5, TradeZella or Edgewonk?', a: 'Both import MT5 trades. Edgewonk lists direct MT4 and MT5 sync on its pricing page, and has one plan with every feature.' },
     ],
     sources: [SRC.tradezella, SRC.edgewonk, SRC.tradelogview], related: ['best-trading-journal', 'mt5-trading-journal', 'export-mt5-trade-history'],
+  },
+  {
+    slug: 'tradetally-vs-tradelogview', kicker: 'TradeTally vs TradeLogView',
+    title: 'TradeTally vs TradeLogView (2026): Free Trading Journals',
+    desc: 'TradeTally vs TradeLogView: two trading journals with free plans. Compare price, AI credits, broker sync, MT4/MT5 import and backtesting.',
+    h1: 'TradeTally vs TradeLogView',
+    intro: 'Both journals have a free plan with no time limit and no card, so the choice comes down to what you trade. TradeTally leans toward US stock and options traders with broker sync; TradeLogView is built for forex, gold and MT4/MT5 traders, with chart-replay backtesting. Prices and features below come from each company’s own pricing page.',
+    tools: ['tradetally', 'tradelogview'],
+    verdict: [
+      { h: 'Choose TradeTally if', p: 'you trade US stocks or options with Schwab, Interactive Brokers, TradeStation, Webull or Alpaca, want broker sync for $15 a month, use the free AI chat a lot, or want an iOS app.' },
+      { h: 'Choose TradeLogView if', p: 'you trade forex, gold or indices on MT4/MT5, including cent and prop firm accounts, and want chart-replay backtesting, a prop firm challenge tracker and Pro that can stay free through the partner broker or referrals.' },
+      { h: 'Try both free', p: 'Neither needs a card. Import the same month of trades into each and keep the one whose reports you actually open every week.' },
+    ],
+    faq: [
+      { q: 'Is TradeTally free?', a: 'Yes. Its pricing page lists a free plan with unlimited stored trades, file import and 200 AI credits a month. Pro costs $15 a month or $135 a year and adds broker sync and behavioral analysis.' },
+      { q: 'What is a good TradeTally alternative for forex and MT5?', a: 'TradeLogView imports MetaTrader 4 and 5 history reports and any broker CSV, handles gold, indices and cent accounts, and has chart-replay backtesting on the free plan. TradeTally’s pricing page does not list MT4/MT5 import.' },
+      { q: 'Which has more free AI?', a: 'TradeTally: 200 AI credits a month on its free plan. TradeLogView’s free plan includes 5 AI credits a month, and Pro includes 1,500.' },
+      { q: 'Does either sync with my broker automatically?', a: 'TradeTally syncs several US brokers and OANDA on Pro. TradeLogView has no direct broker sync yet; you import a file, which takes about a minute a week.' },
+    ],
+    sources: [SRC.tradetally, SRC.tradelogview], related: ['best-trading-journal', 'free-trading-journal', 'mt5-trading-journal'],
   },
 ];
 
