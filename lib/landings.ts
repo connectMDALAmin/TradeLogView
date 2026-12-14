@@ -168,7 +168,7 @@ export const LANDINGS: Landing[] = [
     ],
     steps: [['Import your history', 'Upload your broker CSV or MT4/MT5 export.'], ['Ask your first question', 'Press Ctrl/⌘ + K and ask what is costing you money.'], ['Plan and review each day', 'Use Start my day before the session and Review my day after it.'], ['Turn findings into rules', 'Add the fix to your Progress tracker and watch your discipline score.']],
     faq: [
-      { q: 'Is the AI coach free?', a: 'Starter includes a few AI credits every month for free. Pro and Ultra include many more. Each question, plan or review uses a small number of credits, and failed answers use none.' },
+      { q: 'Is the AI coach free?', a: 'Starter includes 50 AI credits every month for free. Pro and Ultra include many more. Each question, plan or review uses a small number of credits, and failed answers use none.' },
       { q: 'Does the AI make up numbers?', a: 'No. Code calculates every statistic from your trades and the AI only explains them. When a question needs a filter, such as one symbol on one weekday, the AI asks for that query and code runs it.' },
       { q: 'Does it give trading signals?', a: 'No. It never tells you to buy or sell and does not predict markets. It coaches your process: risk, rules, timing and habits.' },
       { q: 'Can it see my charts?', a: 'No. It works from your trade data, tags and notes. It will tell you when a question needs chart reading.' },

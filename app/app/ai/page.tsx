@@ -82,7 +82,7 @@ function ReportsTab() {
         <button className="btn pri" disabled={busy || !available || left < cost} onClick={make}>{busy ? 'Writing your report…' : `Create AI report · ${cost} credits`}</button>
       </div>
       {credits && <p className="small" style={{ margin: 0 }}><b>{unlimited ? 'Unlimited' : `${left} of ${credits.limit}`}</b> <span className="mute">AI credits left this month{unlimited ? '' : ' · resets on the 1st'}</span>
-        {!unlimited && left < cost && <> · <Link href="/app/billing" style={{ textDecoration: 'underline' }}>Get Pro for 1,500 credits a month</Link></>}</p>}
+        {!unlimited && left < cost && <> · <Link href="/app/billing" style={{ textDecoration: 'underline' }}>Get Pro for 2,000 credits a month</Link></>}</p>}
       {!available && <p className="small warnbox" style={{ margin: 0 }}>The AI coach is being set up. Please check back soon.</p>}
     </div>
     {reports === null ? <div className="card"><p className="mute">Loading…</p></div>

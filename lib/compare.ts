@@ -13,7 +13,7 @@ export const TOOLS_CMP: Record<string, Tool> = {
   tradelogview: {
     id: 'tradelogview', name: 'TradeLogView', site: 'https://tradelogview.com', pricing: 'https://tradelogview.com/pricing',
     price: 'Pro $19/mo ($15/mo yearly), or free with our partner broker', free: 'Starter free forever; +1 month of Pro per referral', trial: 'No card needed',
-    sync: 'No — CSV and MT4/MT5 history import', replay: 'Chart-replay backtesting (3 practice accounts free, unlimited on Pro); replay of your own trades coming soon', ai: 'Yes — AI coach, Ask AI and AI agents (5 credits a month free, 1,500 on Pro)',
+    sync: 'No — CSV and MT4/MT5 history import', replay: 'Chart-replay backtesting (3 practice accounts free, unlimited on Pro); replay of your own trades coming soon', ai: 'Yes — AI coach, Ask AI and AI agents (50 credits a month free, 2,000 on Pro)',
     good: ['Starter is free forever, and Pro can stay free through the partner broker or referrals', 'AI coach and chart-replay backtesting, with a little of both on the free plan', 'Built for forex, gold and MT4/MT5 traders, including cent accounts', 'Free position size, pip value, risk-reward and profit calculators', 'Ten languages, including Bangla and Hindi'],
     watch: ['No direct broker sync yet: you import a CSV or MT4/MT5 history file', 'Replay of your own past trades and automated backtest runs are not out yet', 'No mobile app; it works in the phone browser'],
   },
@@ -140,7 +140,7 @@ export const COMPARES: Cmp[] = [
     faq: [
       { q: 'Is TradeTally free?', a: 'Yes. Its pricing page lists a free plan with unlimited stored trades, file import and 200 AI credits a month. Pro costs $15 a month or $135 a year and adds broker sync and behavioral analysis.' },
       { q: 'What is a good TradeTally alternative for forex and MT5?', a: 'TradeLogView imports MetaTrader 4 and 5 history reports and any broker CSV, handles gold, indices and cent accounts, and has chart-replay backtesting on the free plan. TradeTally’s pricing page does not list MT4/MT5 import.' },
-      { q: 'Which has more free AI?', a: 'TradeTally: 200 AI credits a month on its free plan. TradeLogView’s free plan includes 5 AI credits a month, and Pro includes 1,500.' },
+      { q: 'Which has more free AI?', a: 'TradeTally: 200 AI credits a month on its free plan. TradeLogView’s free plan includes 50 AI credits a month, and Pro includes 2,000, more than TradeTally Pro’s 1,000.' },
       { q: 'Does either sync with my broker automatically?', a: 'TradeTally syncs several US brokers and OANDA on Pro. TradeLogView has no direct broker sync yet; you import a file, which takes about a minute a week.' },
     ],
     sources: [SRC.tradetally, SRC.tradelogview], related: ['best-trading-journal', 'free-trading-journal', 'mt5-trading-journal'],

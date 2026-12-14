@@ -43,9 +43,9 @@ export const ERC20_ADDR = '0xd03909B55Cb2d3eD64D1A92F861888234e3213a3';
 
 export const DEFAULT_CONFIG: SiteConfig = {
   plans: [
-    { id: 'free', name: 'Starter', tag: 'Free forever', m: 0, a: 0, trialDays: 0, ibLots: 0, accounts: 2, ai: 5, strategies: 2, sessions: 3, runs: 0, invites: 0, seconds: false, replay: false, priority: false, popular: false, hidden: false, extra: 'Unlimited trades\nCSV and MT4/MT5 import\nEvery report, calendar and share cards' },
-    { id: 'pro', name: 'Pro', tag: 'for serious traders', m: 19, a: 15, trialDays: 0, ibLots: 5, accounts: 50, ai: 1500, strategies: -1, sessions: -1, runs: 10, invites: 5, seconds: true, replay: true, priority: false, popular: true, hidden: false, extra: 'AI agents\nAutomated journaling and trade analysis\nNo ads' },
-    { id: 'ultra', name: 'Ultra', tag: 'for power users', m: 49, a: 37, trialDays: 0, ibLots: 20, accounts: -1, ai: 3000, strategies: -1, sessions: -1, runs: 100, invites: -1, seconds: true, replay: true, priority: true, popular: false, hidden: false, extra: '' },
+    { id: 'free', name: 'Starter', tag: 'Free forever', m: 0, a: 0, trialDays: 0, ibLots: 0, accounts: 2, ai: 50, strategies: 2, sessions: 3, runs: 0, invites: 0, seconds: false, replay: false, priority: false, popular: false, hidden: false, extra: 'Unlimited trades\nCSV and MT4/MT5 import\nEvery report, calendar and share cards' },
+    { id: 'pro', name: 'Pro', tag: 'for serious traders', m: 19, a: 15, trialDays: 0, ibLots: 5, accounts: 50, ai: 2000, strategies: -1, sessions: -1, runs: 10, invites: 5, seconds: true, replay: true, priority: false, popular: true, hidden: false, extra: 'AI agents\nAutomated journaling and trade analysis\nNo ads' },
+    { id: 'ultra', name: 'Ultra', tag: 'for power users', m: 49, a: 37, trialDays: 0, ibLots: 20, accounts: -1, ai: 5000, strategies: -1, sessions: -1, runs: 100, invites: -1, seconds: true, replay: true, priority: true, popular: false, hidden: false, extra: '' },
   ],
   pay: {
     rate: 120,
