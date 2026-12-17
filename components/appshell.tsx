@@ -27,12 +27,12 @@ import { NoticeBell } from '@/components/noticebell';
 // Sidebar: the work. Personal things (profile, plan, help, tickets) live in the profile menu only.
 const NAV_GROUPS: [string, [string, string, string][]][] = [
   ['Journal', [['/app', 'Dashboard', 'dash'], ['/app/trades', 'Trades', 'trades'], ['/app/journal', 'Journal', 'journal'], ['/app/calendar', 'Calendar', 'cal'], ['/app/reports', 'Reports', 'reports'], ['/app/import', 'Import', 'import']]],
-  ['Improve', [['/app/progress', 'Progress tracker', 'target'], ['/app/ai', 'AI coach', 'spark'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/backtest', 'Backtesting', 'flask']]],
+  ['Improve', [['/app/progress', 'Progress tracker', 'target'], ['/app/ai', 'AI coach', 'spark'], ['/app/copilot', 'AI Copilot', 'activity'], ['/app/playbooks', 'Playbooks', 'play'], ['/app/backtest', 'Backtesting', 'flask']]],
   ['Grow', [['/app/share', 'Share & mentors', 'users'], ['/app/referrals', 'Refer & earn', 'gift']]],
 ];
-const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/progress': 'Progress tracker', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Profile & settings', '/app/support': 'Support tickets', '/app/help': 'Help center', '/app/referrals': 'Refer & earn', '/app/share': 'Share & mentors', '/app/ai': 'AI coach', '/app/backtest': 'Backtesting', '/app/admin': 'Admin' };
+const TITLES: Record<string, string> = { '/app': 'Dashboard', '/app/trades': 'Trades', '/app/journal': 'Journal', '/app/reports': 'Reports', '/app/calendar': 'P&L calendar', '/app/progress': 'Progress tracker', '/app/playbooks': 'Playbooks', '/app/import': 'Import trades', '/app/billing': 'Plan & access', '/app/account': 'Profile & settings', '/app/support': 'Support tickets', '/app/help': 'Help center', '/app/referrals': 'Refer & earn', '/app/share': 'Share & mentors', '/app/ai': 'AI coach', '/app/copilot': 'AI Copilot', '/app/backtest': 'Backtesting', '/app/admin': 'Admin' };
 const SOON: [string, string][] = [];
-const NOFILTER = ['/app/backtest', '/app/progress', '/app/help', '/app/trades/', '/app/playbooks', '/app/support', '/app/referrals', '/app/share', '/app/ai', '/app/import', '/app/billing', '/app/account', '/app/admin'];
+const NOFILTER = ['/app/backtest', '/app/copilot', '/app/progress', '/app/help', '/app/trades/', '/app/playbooks', '/app/support', '/app/referrals', '/app/share', '/app/ai', '/app/import', '/app/billing', '/app/account', '/app/admin'];
 const OPEN_WHEN_LOCKED = ['/app/help', '/app/billing', '/app/account', '/app/support', '/app/referrals'];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -60,7 +60,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const plan = planOf(config, profile);
   const label = isAdmin ? 'Admin' : a.active ? (a.via === 'free' ? `${plan.name} · Free forever` : `${plan.name} · ${VIA[a.via]} · ${Math.ceil(a.left)}d left`) : 'Access ended';
-  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={g(n[1])} data-tour={n[0]}><Ico k={n[2]} /><span className="lbl">{g(n[1])}</span>{n[0] === '/app/referrals' && <i className="badge newb">+{config.ref.rewardDays}d</i>}{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
+  const link = (n: [string, string, string]) => <Link key={n[0]} href={n[0]} className={'nitem' + (path === n[0] ? ' on' : '')} title={g(n[1])} data-tour={n[0]}><Ico k={n[2]} /><span className="lbl">{g(n[1])}</span>{n[0] === '/app/referrals' && <i className="badge newb">+{config.ref.rewardDays}d</i>}{n[0] === '/app/copilot' && <i className="badge newb">New</i>}{n[0] === '/app/support' && unread > 0 && !isAdmin && <i className="nbadge">{unread}</i>}</Link>;
   const li = imports.find((x) => !x.undone);
   const notice = (() => {
     if (isAdmin || demo) return null;
@@ -77,6 +77,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (config.maint?.on && !staff && !demo) return (<div className="lscreen"><div className="card" style={{ maxWidth: 460, textAlign: 'center', padding: '28px 24px' }}><LogoMark size={40} /><h2>We’ll be right back</h2><p className="mute">{config.maint.msg}</p><button className="btn" onClick={async () => { await logout(); router.push('/'); }}>Log out</button></div></div>);
   const feat = featureOfPath(path), off = feat && !featureOn(config, profile, feat);
   const page = off ? <div className="card" style={{ maxWidth: 520 }}><h3 style={{ marginTop: 0 }}>Not available right now</h3><p className="mute">This part of TradeLogView is turned off for your account at the moment. Please check back later or contact support.</p><Link className="btn" href="/app">Back to the dashboard</Link></div> : children;
+  // The AI Copilot is a full-screen workspace too, with its own header.
+  if (path === '/app/copilot' && !off) return (<div className="app bare">{children}<AgentRunner /></div>);
   if (path === '/app/backtest' && !off) return (<div className="app bare"><ProfileSlot.Provider value={<div className="topright"><NoticeBell /><HelpMenu unread={unread} /><ProfileMenu unread={unread} profile={profile} label={demo ? 'Demo · nothing is saved' : label} onLogout={async () => { await logout(); router.push('/'); }} /></div>}>{children}</ProfileSlot.Provider><AgentRunner /></div>);
 
   return (
