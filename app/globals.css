@@ -2246,6 +2246,6 @@ h1.atag{font-size:16px;font-weight:600;line-height:1.4;letter-spacing:0}
   .cpmain{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(240px,1fr) auto;padding:8px;gap:8px}
   .cpright{max-height:46dvh;overflow:auto}.cpmtf,.cppulse,.cpwhy,.cpwarn,.cpai-top,.cpai-foot,.cpbadge,.cpbrief-l,.cplogo b{display:none}
   .cpai{flex-direction:row;flex-wrap:wrap;justify-content:center;padding:8px;gap:6px}.cporb{width:76px;height:76px}.cporb .core{inset:8px}.cpai-t{font-size:14px}.cpai-cap{max-height:34px;font-size:11px;flex-basis:100%}
-  .cpideawrap{padding:8px}.cpai-btns .cqbtn{min-height:38px}.cptile{padding:4px 8px}.cptile.on .v b{font-size:14px}.cphead{padding:6px 8px;gap:8px}.cpfoot-m{display:none}
+  .cptool{overflow-x:auto;scrollbar-width:none}.cpideawrap{padding:8px}.cpai-btns .cqbtn{min-height:38px}.cptile{padding:4px 8px}.cptile.on .v b{font-size:14px}.cphead{padding:6px 8px;gap:8px}.cpfoot-m{display:none}
 }
 @media (prefers-reduced-motion:reduce){.cporb .ring,.cporb .core,.cporb .spin,.cporb .bar,.cpbrief-run,.cpcall,.cpwatch i,.cpbrief-l i{animation:none!important}.cpbrief-v{overflow-x:auto;scrollbar-width:none}}
