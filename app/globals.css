@@ -2141,8 +2141,7 @@ h1.atag{font-size:16px;font-weight:600;line-height:1.4;letter-spacing:0}
 .tk-live{display:inline-flex;align-items:center;gap:7px;padding:0 14px 0 max(5vw,16px);height:100%;color:var(--mute);letter-spacing:.08em;font-size:12px;border-right:1px solid var(--line);flex:none;background:inherit}
 .tk-live i{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 0 color-mix(in srgb,var(--up) 55%,transparent);animation:tkpulse 2s infinite}
 .tk-view{flex:1;overflow:hidden;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 40px),transparent)}
-.tk-track{display:flex;width:max-content;height:100%;animation:tkscroll 80s linear 6s infinite}
-.tkbar:hover .tk-track,.tkbar:focus-within .tk-track{animation-play-state:paused}
+.tk-track{display:flex;width:max-content;height:100%;will-change:transform}
 .tk-row{display:flex;list-style:none;margin:0;padding:0;height:100%}
 .tk-row li{display:inline-flex;align-items:center;gap:8px;padding:0 18px;white-space:nowrap;border-radius:6px;transition:background .6s}
 .tk-row b{font-weight:700;color:var(--ink)}.tk-p{color:color-mix(in srgb,var(--ink) 82%,transparent)}
@@ -2152,5 +2151,5 @@ h1.atag{font-size:16px;font-weight:600;line-height:1.4;letter-spacing:0}
 @keyframes tkscroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes tkpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--up) 55%,transparent)}70%{box-shadow:0 0 0 7px transparent}100%{box-shadow:0 0 0 0 transparent}}
 @media(max-width:600px){.tkbar{height:32px;font-size:12px}.tk-live{padding:0 10px 0 12px}.tk-row li{padding:0 12px;gap:6px}}
-@media(prefers-reduced-motion:reduce){.tk-track{animation:none}.tk-view{overflow-x:auto;scrollbar-width:none}.tk-live i{animation:none}}
+@media(prefers-reduced-motion:reduce){.tk-track{transform:none!important}.tk-view{overflow-x:auto;scrollbar-width:none}.tk-live i{animation:none}}
 @media print{.tkbar{display:none}}

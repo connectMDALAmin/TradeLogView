@@ -9,6 +9,31 @@ export function MarketTicker() {
   const [ticks, setTicks] = useState<Tick[]>([]);
   const [flash, setFlash] = useState<Record<string, 'up' | 'down'>>({});
   const prev = useRef<Record<string, number>>({});
+  const track = useRef<HTMLDivElement>(null), hover = useRef(false);
+  const has = ticks.length > 0;
+
+  // Scroll by hand: wait 2 s, then speed up gently from a crawl to a comfortable reading speed.
+  useEffect(() => {
+    const el = track.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const START = 2000, RAMP = 5000, MIN = 6, MAX = 38; // ms, ms, px/s, px/s
+    let raf = 0, x = 0, v = 0, last = 0;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+      const since = now - t0 - START;
+      let target = 0;
+      if (since > 0) { const k = Math.min(1, since / RAMP); target = MIN + (MAX - MIN) * k * k * (3 - 2 * k); }
+      if (hover.current) target = 0;
+      v += (target - v) * Math.min(1, dt * (hover.current ? 6 : 2.5));
+      const half = el.scrollWidth / 2;
+      x -= v * dt; if (half > 0 && -x >= half) x += half;
+      el.style.transform = `translate3d(${x.toFixed(2)}px,0,0)`;
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [has]);
 
   useEffect(() => {
     let dead = false, timer: ReturnType<typeof setTimeout> | undefined;
@@ -45,10 +70,10 @@ export function MarketTicker() {
   );
 
   return (
-    <div className="tkbar" role="region" aria-label="Live market prices" title="Market prices from public quote feeds, may be delayed. Not financial advice.">
+    <div className="tkbar" onMouseEnter={() => (hover.current = true)} onMouseLeave={() => (hover.current = false)} onFocus={() => (hover.current = true)} onBlur={() => (hover.current = false)} role="region" aria-label="Live market prices" title="Market prices from public quote feeds, may be delayed. Not financial advice.">
       <span className="tk-live"><i aria-hidden="true" />LIVE</span>
       <div className="tk-view">
-        {ticks.length ? <div className="tk-track" style={{ animationDuration: `${Math.max(40, ticks.length * 5)}s` }}>{row('a')}{row('b', true)}</div>
+        {ticks.length ? <div className="tk-track" ref={track}>{row('a')}{row('b', true)}</div>
           : <div className="tk-wait">Loading market prices…</div>}
       </div>
     </div>
