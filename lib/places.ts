@@ -13,6 +13,16 @@ export const PLACES: Place[] = [
   { slug: 'malaysia', country: 'Malaysia', tz: 'Asia/Kuala_Lumpur', zone: 'MYT', city: 'Kuala Lumpur' },
   { slug: 'uk', country: 'the UK', tz: 'Europe/London', zone: 'GMT/BST', city: 'London' },
   { slug: 'usa', country: 'the USA (Eastern Time)', tz: 'America/New_York', zone: 'ET', city: 'New York' },
+  { slug: 'ghana', country: 'Ghana', tz: 'Africa/Accra', zone: 'GMT', city: 'Accra' },
+  { slug: 'egypt', country: 'Egypt', tz: 'Africa/Cairo', zone: 'EET/EEST', city: 'Cairo' },
+  { slug: 'saudi-arabia', country: 'Saudi Arabia', tz: 'Asia/Riyadh', zone: 'AST (UTC+3)', city: 'Riyadh' },
+  { slug: 'turkey', country: 'Turkey', tz: 'Europe/Istanbul', zone: 'TRT', city: 'Istanbul' },
+  { slug: 'germany', country: 'Germany', tz: 'Europe/Berlin', zone: 'CET/CEST', city: 'Frankfurt' },
+  { slug: 'sri-lanka', country: 'Sri Lanka', tz: 'Asia/Colombo', zone: 'SLST', city: 'Colombo' },
+  { slug: 'nepal', country: 'Nepal', tz: 'Asia/Kathmandu', zone: 'NPT', city: 'Kathmandu' },
+  { slug: 'thailand', country: 'Thailand', tz: 'Asia/Bangkok', zone: 'ICT', city: 'Bangkok' },
+  { slug: 'vietnam', country: 'Vietnam', tz: 'Asia/Ho_Chi_Minh', zone: 'ICT', city: 'Ho Chi Minh City' },
+  { slug: 'singapore', country: 'Singapore', tz: 'Asia/Singapore', zone: 'SGT', city: 'Singapore' },
   { slug: 'australia', country: 'Australia (Sydney)', tz: 'Australia/Sydney', zone: 'AEST/AEDT', city: 'Sydney' },
 ];
 export const findPlace = (slug: string) => PLACES.find((p) => p.slug === slug);

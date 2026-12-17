@@ -19,7 +19,7 @@ export const CLUSTERS: Cluster[] = [
     id: 'risk', name: 'Risk and position sizing',
     intro: 'How much to risk, how to size every trade and how to plan stops and targets.',
     guides: ['how-to-calculate-lot-size', 'one-percent-risk-rule'],
-    tools: ['position-size-calculator', 'pip-value-calculator', 'risk-reward-calculator', 'margin-calculator', 'profit-calculator', 'compounding-calculator'], landings: [],
+    tools: ['position-size-calculator', 'pip-value-calculator', 'risk-reward-calculator', 'margin-calculator', 'profit-calculator', 'gold-pip-calculator', 'compounding-calculator'], landings: [],
   },
   {
     id: 'psychology', name: 'Trading psychology and discipline',

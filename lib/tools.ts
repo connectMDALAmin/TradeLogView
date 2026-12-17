@@ -2,7 +2,7 @@
 
 export type ToolKind = 'size' | 'pip' | 'rr' | 'profit' | 'prop' | 'margin' | 'compound' | 'drawdown' | 'ruin' | 'fib' | 'pivot' | 'hours' | 'convert' | 'winrate' | 'pf' | 'expectancy' | 'maxdd';
 export type Tool = {
-  slug: string; kind: ToolKind; short: string; name?: string; title: string; desc: string; h1: string; intro: string;
+  slug: string; kind: ToolKind; short: string; name?: string; sym?: string; title: string; desc: string; h1: string; intro: string;
   steps: [string, string][]; sections: { h: string; p: string[]; formula?: string }[];
   faq: { q: string; a: string }[]; related: string[];
 };
@@ -118,6 +118,33 @@ export const TOOLS: Tool[] = [
     related: ['profit-factor-explained', 'how-to-keep-a-trading-journal', 'trading-mistakes-to-track'],
   },
   {
+    slug: 'gold-pip-calculator', kind: 'profit', sym: 'XAUUSD', short: 'Gold pip', name: 'Gold pip & profit calculator',
+    title: 'Gold Pip Calculator (XAUUSD) – Pips to Dollars & Profit',
+    desc: 'Free gold pip and profit calculator for XAUUSD. Enter your lot size, open and close price to see the pips, the value of one pip and your profit or loss in dollars.',
+    h1: 'Gold pip calculator (XAUUSD pips and profit)',
+    intro: 'Work out what a gold trade makes or loses. Enter the lot size and the open and close price, and the calculator shows the move in pips, the value of one pip and the profit or loss in your account currency. Gold is preselected; switch to silver or any other instrument in the list.',
+    steps: [
+      ['Check the instrument', 'XAUUSD is selected. Most brokers use 100 ounces for 1 lot; if yours differs, choose "Custom instrument" and enter its contract size.'],
+      ['Enter the trade', 'Pick buy or sell, then type the lot size, open price and close price.'],
+      ['Read the result', 'You see the profit or loss, the pips, the price move and the value of one pip for your lot size.'],
+    ],
+    sections: [
+      { h: 'How many dollars is one gold pip?', p: ['Here a gold pip is a 0.10 move in price, for example from 4000.00 to 4000.10. With the usual contract of 100 ounces per lot, one pip is worth $10 on 1 lot, $1 on 0.10 lot and $0.10 on 0.01 lot.', 'A $1 move in gold, such as 4000.00 to 4001.00, is 10 pips: $100 on 1 lot, $10 on 0.10 lot and $1 on 0.01 lot.'], formula: 'Profit = Price move × 100 oz × Lots' },
+      { h: 'Pips, points and why traders disagree', p: ['There is no single official pip for gold. Many traders and this calculator count 0.10 as a pip. MetaTrader shows prices to two decimals, so its "points" are 0.01 moves: 10 points make one pip here, and a $1 move is 100 points.', 'The money is the same whichever word you use. If a signal or a course quotes a gold stop "in pips", check whether it means 0.10 or 0.01 moves before you size the trade.'] },
+      { h: 'Worked examples', p: ['Buy 0.10 lot at 4000.00, close at 4012.50: the move is 12.50, or 125 pips. Profit = 12.50 × 100 × 0.10 = $125.', 'Sell 0.05 lot at 4020.00, close at 4026.00: price moved 6.00 against you, 60 pips. Loss = 6.00 × 100 × 0.05 = $30.', 'Stop loss in money: with 0.20 lot, a stop $4.00 away (40 pips) costs 4 × 100 × 0.20 = $80 if hit.'] },
+      { h: 'Margin for a gold trade', p: ['One lot of gold at 4000.00 controls 100 ounces, a position worth $400,000. At 1:100 leverage that needs $4,000 margin; 0.10 lot needs $400, and at 1:500 it needs $80. Many brokers give gold lower leverage than currency pairs, so check yours in the margin calculator.'] },
+      { h: 'Size gold trades from the stop, not the lot', p: ['Gold moves several dollars in minutes during the London and New York sessions, so the same 0.10 lot can mean very different risk on different days. Decide the stop first, then use the position size calculator to find the lot that risks the amount you planned.', 'Log every gold trade with its session and its planned risk. Gold results often differ a lot between the Asian, London and New York sessions.'] },
+    ],
+    faq: [
+      { q: 'How much is 1 pip in gold?', a: 'Counting a pip as a 0.10 move: $10 on 1 standard lot (100 oz), $1 on 0.10 lot and $0.10 on 0.01 lot. If you count 0.01 as a pip, each one is worth a tenth of that.' },
+      { q: 'How much does gold make per $1 move?', a: '$100 on 1 lot, $10 on 0.10 lot and $1 on 0.01 lot, with a contract size of 100 ounces.' },
+      { q: 'How many pips is 4000 to 4010 on gold?', a: 'A $10 move is 100 pips when a pip is 0.10, or 1,000 points in MetaTrader. On 0.10 lot that is $100.' },
+      { q: 'Is 0.01 lot of gold the same at every broker?', a: 'Most brokers use 100 ounces per lot, so 0.01 lot is 1 ounce. A few use other sizes, and cent accounts are 100 times smaller. Check the contract size in your platform: in MT5, right-click XAUUSD in Market Watch and choose Specification.' },
+      { q: 'Does the calculator include spread and swap?', a: 'No. Spread, commission and overnight swap make the real result a little worse, especially for trades held for days.' },
+    ],
+    related: ['best-time-to-trade-gold', 'how-to-calculate-lot-size', 'one-percent-risk-rule'],
+  },
+  {
     slug: 'prop-firm-challenge-tracker', kind: 'prop', short: 'Prop firm challenge tracker',
     title: 'Prop Firm Challenge Tracker – FTMO & FundedNext Daily Loss',
     desc: 'Free prop firm challenge tracker: see how much you can still lose today and how far you are from max loss and target. FTMO, FundedNext, The5ers.',
@@ -144,7 +171,7 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: 'margin-calculator', kind: 'margin', short: 'Margin',
-    title: 'Margin Calculator – Required Margin for Forex & Gold',
+    title: 'Forex Margin Calculator – Required Margin for Forex & Gold',
     desc: 'Free forex margin calculator. Enter lot size, price and leverage to see the margin a trade needs, plus margin level and the most you can open with your equity.',
     h1: 'Forex margin calculator',
     intro: 'Find out how much margin a trade will lock up before you open it. Pick the instrument, enter the lot size, price and your leverage. Add your equity to see the margin level and the largest position your account can hold.',
@@ -155,7 +182,8 @@ export const TOOLS: Tool[] = [
     ],
     sections: [
       { h: 'How margin is calculated', p: ['Margin is the deposit your broker holds while a trade is open. It is the position value divided by your leverage, converted to your account currency.'], formula: 'Margin = Lots × Contract size × Price ÷ Leverage' },
-      { h: 'Example', p: ['1 lot of EURUSD at 1.1000 is 100,000 × 1.1000 = $110,000 of currency. At 1:100 leverage the margin is $1,100. At 1:500 it is $220. 0.1 lot of gold at $2,000 is 10 ounces, worth $20,000; at 1:200 that needs $100 of margin.'] },
+      { h: 'Example', p: ['1 lot of EURUSD at 1.1000 is 100,000 × 1.1000 = $110,000 of currency. At 1:100 leverage the margin is $1,100. At 1:500 it is $220. 0.1 lot of gold at $4,000 is 10 ounces, worth $40,000; at 1:200 that needs $200 of margin.'] },
+      { h: 'How to calculate margin in forex, step by step', p: ['1. Find the position value in the quote currency: lots × contract size × price. For a USD-based pair such as USDJPY, the value is simply lots × 100,000 in USD, because the base currency is the dollar.', '2. Divide by your leverage. 0.5 lot of USDJPY at 1:100 is 50,000 ÷ 100 = $500.', '3. Convert to your account currency if it differs. 1 lot of GBPUSD at 1.2700 is $127,000; at 1:100 that is $1,270, which on a EUR account at EURUSD 1.10 is about €1,155.', 'The calculator above does all three steps, and asks for an exchange rate only when one is needed.'] },
       { h: 'Margin level and margin calls', p: ['Margin level is equity divided by used margin, as a percentage. Brokers send a margin call when it falls to a set level, often 100%, and start closing trades at the stop-out level, often 20–50%. Check your broker’s numbers.', 'Low margin does not mean low risk. Leverage changes how much money is locked up, not how much you lose per pip. Size trades by your stop loss with the position size calculator.'] },
       { h: 'Leverage limits', p: ['Brokers and regulators set different leverage for different markets. Retail traders in the EU and UK, for example, are limited to 1:30 on major currency pairs and less on gold, indices and crypto. Many brokers also lower leverage around news or on large accounts.'] },
       { h: 'Margin is not your risk', p: ['Margin is the deposit your broker holds while a position is open. It is not the amount you can lose. Your risk is set by your stop loss and position size.', 'High leverage lowers the margin you need, which makes it easy to open positions that are far too big for your account. Size every trade from your stop loss first, then check that the margin fits.'] },
@@ -164,10 +192,11 @@ export const TOOLS: Tool[] = [
       { q: 'What is free margin?', a: 'Free margin is your equity minus the margin used by open positions. It is the room you have for new trades and for open trades to move against you.' },
       { q: 'What happens at the stop-out level?', a: 'When your margin level falls to the broker’s stop-out level, the platform starts closing positions automatically, usually the biggest loser first. The level differs between brokers and account types, so check yours.' },
       { q: 'What is the margin for 1 lot of EURUSD?', a: 'At a price of 1.1000 it is $1,100 with 1:100 leverage, $220 with 1:500 and about $3,667 with 1:30.' },
+      { q: 'How much margin does gold (XAUUSD) need?', a: 'With 100 ounces per lot and gold at $4,000, 0.01 lot needs $4 at 1:100, 0.10 lot needs $40 at 1:1000 or $400 at 1:100, and 1 lot needs $4,000 at 1:100. Many brokers set lower leverage on gold than on currency pairs.' },
       { q: 'Does higher leverage mean more risk?', a: 'Not by itself. Your loss per pip depends on lot size, not leverage. High leverage lets you open bigger positions with the same money, which is where the risk comes from.' },
       { q: 'What margin level is safe?', a: 'There is no single number, but staying well above your broker’s margin call level (for example above 500%) leaves room for a few losing trades without a forced close.' },
     ],
-    related: ['position-size-calculator', 'pip-value-calculator', 'forex-trading-journal'],
+    related: ['position-size-calculator', 'gold-pip-calculator', 'forex-trading-journal'],
   },
   {
     slug: 'compounding-calculator', kind: 'compound', short: 'Compounding',

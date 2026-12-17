@@ -727,7 +727,7 @@ export const GUIDES: Guide[] = [
       { q: 'Can I trade gold on weekends?', a: 'No. Spot gold (XAUUSD) on forex brokers trades from Sunday evening to Friday evening New York time, with a short daily break.' },
       { q: 'Is the Asian session bad for gold?', a: 'Not always, but it is usually quieter. Range strategies can work there, while breakout traders often wait for London.' },
     ],
-    related: ['forex-market-hours', 'gold-trading-journal', 'how-to-calculate-lot-size'],
+    related: ['forex-market-hours', 'gold-pip-calculator', 'gold-trading-journal', 'how-to-calculate-lot-size'],
   },
 ];
 

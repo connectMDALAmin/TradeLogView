@@ -227,7 +227,7 @@ export const LANDINGS: Landing[] = [
       { q: 'Can I journal gold and forex together?', a: 'Yes. Journal every symbol in one place and filter reports to gold whenever you want.' },
       { q: 'Is it free?', a: 'Yes. Starter is free forever, with unlimited trades and every report.' },
     ],
-    related: ['forex-trading-journal', 'mt5-trading-journal', 'export-exness-trade-history', 'best-time-to-trade-gold'],
+    related: ['forex-trading-journal', 'mt5-trading-journal', 'gold-pip-calculator', 'best-time-to-trade-gold'],
   },
   {
     slug: 'crypto-trading-journal',

@@ -53,7 +53,14 @@ export function HoursTables({ place }: { place?: Place }) {
 }
 
 /** Text facts for a country page (used for its intro and FAQ). */
+/** Gold (XAUUSD) at most brokers: opens Sunday 18:00 New York time and pauses daily 17:00–18:00 New York time. */
+function gold(tz: string, d: { y: number; m: number; d: number }) {
+  const wd = new Date(Date.UTC(d.y, d.m - 1, d.d)).getUTCDay(), sun = zonedToUtc(d.y, d.m, d.d - wd, 18, 'America/New_York');
+  const a = zonedToUtc(d.y, d.m, d.d, 17, 'America/New_York'), b = zonedToUtc(d.y, d.m, d.d, 18, 'America/New_York');
+  return { open: `${DAYS[partsIn(sun, tz).wd]} ${at(sun, tz)}`, pause: `${at(a, tz)} – ${at(b, tz, a)}` };
+}
 export function placeFacts(pl: Place) {
-  const w = weekly(pl.tz, WIN), s = weekly(pl.tz, SUM);
-  return { overlapWin: overlap(pl.tz, WIN), overlapSum: overlap(pl.tz, SUM), openWin: w.open, openSum: s.open, closeWin: w.close, closeSum: s.close, rows: sessionRows(pl.tz) };
+  const w = weekly(pl.tz, WIN), s = weekly(pl.tz, SUM), gw = gold(pl.tz, WIN), gs = gold(pl.tz, SUM);
+  return { overlapWin: overlap(pl.tz, WIN), overlapSum: overlap(pl.tz, SUM), openWin: w.open, openSum: s.open, closeWin: w.close, closeSum: s.close, rows: sessionRows(pl.tz),
+    goldOpenWin: gw.open, goldOpenSum: gs.open, goldPauseWin: gw.pause, goldPauseSum: gs.pause };
 }

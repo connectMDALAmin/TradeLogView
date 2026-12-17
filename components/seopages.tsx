@@ -115,7 +115,7 @@ export function ToolPage({ t }: { t: Tool }) {
       <span className="kick">{t.kind === 'prop' ? 'Free prop firm tool' : t.kind === 'hours' || t.kind === 'convert' ? 'Free trading tool' : 'Free trading calculator'}</span>
       <h1>{t.h1}</h1>
       <p className="seolead">{t.intro}</p>
-      <Calculator kind={t.kind} />
+      <Calculator kind={t.kind} sym={t.sym} />
       <AdSlot place="tool" n={t.slug.length} />
       {t.kind === 'hours' && <HoursTables />}
       <p className="mute small">{t.kind === 'prop' ? <>Presets follow each firm&apos;s published rules as of {new Date(PROP_CHECKED + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Firms change rules and some count limits differently, so your firm&apos;s dashboard is always the final word. Not affiliated with any prop firm. Not financial advice.</> : <>Results are estimates for planning. Contract sizes and pip conventions differ between brokers; check your broker&apos;s specifications. Not financial advice.</>}</p>
@@ -139,6 +139,8 @@ export function HoursPlacePage({ pl }: { pl: Place }) {
     { q: `What is the best time to trade forex in ${cname}?`, a: `For EURUSD, GBPUSD, gold and US indices, the London–New York overlap: ${f.overlapWin} in winter and ${f.overlapSum} in summer, ${pl.city} time. Volume and moves are usually largest then.` },
     { q: `When is the London session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'london')!.win} in winter and ${f.rows.find((r) => r.s.id === 'london')!.sum} in summer, ${pl.city} time.` },
     { q: `When is the New York session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'newyork')!.win} in winter and ${f.rows.find((r) => r.s.id === 'newyork')!.sum} in summer, ${pl.city} time.` },
+    { q: `What time does the gold market open in ${cname}?`, a: `At most brokers gold (XAUUSD) opens about an hour after forex, at Sunday 18:00 New York time: ${f.goldOpenWin} ${pl.city} time in winter and ${f.goldOpenSum} in summer. It then pauses for about an hour each day, ${f.goldPauseWin} in winter and ${f.goldPauseSum} in summer. The busiest gold hours are the London–New York overlap. Check your broker's trading hours, as some differ by a few minutes.` },
+    { q: `Is the forex market open today in ${cname}?`, a: `It is open from ${f.openWin} to ${f.closeWin} ${pl.city} time in winter (${f.openSum} to ${f.closeSum} in summer), every week. The live clock at the top of this page shows whether each session is open right now.` },
     { q: `When is the Tokyo (Asian) session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'tokyo')!.win} in winter and ${f.rows.find((r) => r.s.id === 'tokyo')!.sum} in summer, ${pl.city} time. Tokyo does not use daylight saving, but its hours in ${pl.zone} can still shift if ${cname} changes its clocks.` },
   ];
   const app = { '@context': 'https://schema.org', '@type': 'WebApplication', name: h1, url: SITE_URL + path, applicationCategory: 'FinanceApplication', operatingSystem: 'Any (web browser)', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@type': 'Organization', name: BRAND, url: SITE_URL } };
@@ -153,6 +155,7 @@ export function HoursPlacePage({ pl }: { pl: Place }) {
       <HoursTables place={pl} />
       <section><h2>Trading the sessions from {cname}</h2>
         <p>Plan your day around the sessions you can actually watch. Many traders in {cname} focus on one session, test it for a few weeks in their journal and compare the results with other sessions before trading more hours.</p>
+        <p>Gold (XAUUSD) follows almost the same week as forex, but at most brokers it opens about an hour later on Sunday ({f.goldOpenWin} in {cname}, winter) and pauses for about an hour each day ({f.goldPauseWin}). Its biggest moves usually come in the London session and the London–New York overlap.</p>
         <p>Log the session of every trade. TradeLogView tags your trades by time and shows your profit by hour and weekday, so you can see which session suits you best.</p></section>
       <section className="faq"><h2>Frequently asked questions</h2>{faq.map((x) => <details key={x.q}><summary>{x.q}</summary><p>{x.a}</p></details>)}</section>
       <h2>Forex market hours in other countries</h2>

@@ -55,8 +55,15 @@ function Result({ main, label, rows, empty }: { main?: string; label: string; ro
   </div>);
 }
 
-function SizeCalc() {
-  const m = useMarket('EURUSD');
+/** Example prices for the default instrument (gold pages start on XAUUSD). */
+const EX: Record<string, { o: string; c: string; s: string; t: string; lots: string }> = {
+  EURUSD: { o: '1.1000', c: '1.1050', s: '1.0980', t: '1.1060', lots: '0.5' },
+  XAUUSD: { o: '4000.00', c: '4012.50', s: '3995.00', t: '4015.00', lots: '0.10' },
+};
+type P = { sym?: string };
+
+function SizeCalc({ sym = 'EURUSD' }: P) {
+  const m = useMarket(sym);
   const [bal, setBal] = useState('1000'), [mode, setMode] = useState<'pct' | 'amt'>('pct'), [risk, setRisk] = useState('1'), [stop, setStop] = useState('20');
   const r = positionSize({ i: m.inst, acct: m.acct, balance: num(bal), riskPct: mode === 'pct' ? num(risk) : undefined, riskAmt: mode === 'amt' ? num(risk) : undefined, stopPips: num(stop), price: m.price, rate: m.rate });
   return (<div className="calc"><div className="cform">
@@ -74,9 +81,9 @@ function SizeCalc() {
   </div>);
 }
 
-function PipCalc() {
-  const m = useMarket('EURUSD');
-  const [lots, setLots] = useState('1');
+function PipCalc({ sym = 'EURUSD' }: P) {
+  const m = useMarket(sym);
+  const [lots, setLots] = useState(sym === 'XAUUSD' ? '0.10' : '1');
   const v = pipValue(m.inst, num(lots), m.acct, m.price, m.rate);
   return (<div className="calc"><div className="cform">{m.ui()}<F label="Lot size" hint="1 = standard, 0.1 = mini, 0.01 = micro"><In v={lots} set={setLots} /></F></div>
     <Result label="Value of 1 pip" main={Number.isFinite(v) && v > 0 ? money(v, m.acct) : undefined} empty="Fill in the fields to see the pip value."
@@ -84,9 +91,9 @@ function PipCalc() {
   </div>);
 }
 
-function RRCalc() {
-  const m = useMarket('EURUSD');
-  const [e, setE] = useState('1.1000'), [s, setS] = useState('1.0980'), [t, setT] = useState('1.1060'), [lots, setLots] = useState('');
+function RRCalc({ sym = 'EURUSD' }: P) {
+  const m = useMarket(sym), x = EX[sym] || EX.EURUSD;
+  const [e, setE] = useState(x.o), [s, setS] = useState(x.s), [t, setT] = useState(x.t), [lots, setLots] = useState('');
   const r = riskReward(num(e), num(s), num(t), m.inst.pip);
   const pv = num(lots) > 0 ? pipValue(m.inst, num(lots), m.acct, num(e), m.rate) : NaN;
   const rows: [string, string][] = r ? [['Direction', r.side === 'long' ? 'Buy (long)' : 'Sell (short)'], ['Risk', `${fmt(r.riskPips, 1)} pips`], ['Reward', `${fmt(r.rewardPips, 1)} pips`],
@@ -98,9 +105,10 @@ function RRCalc() {
   </div>);
 }
 
-function ProfitCalc() {
-  const m = useMarket('EURUSD');
-  const [side, setSide] = useState<'long' | 'short'>('long'), [lots, setLots] = useState('0.5'), [o, setO] = useState('1.1000'), [c, setC] = useState('1.1050');
+function ProfitCalc({ sym = 'EURUSD' }: P) {
+  const m = useMarket(sym), x = EX[sym] || EX.EURUSD;
+  const [side, setSide] = useState<'long' | 'short'>('long'), [lots, setLots] = useState(x.lots), [o, setO] = useState(x.o), [c, setC] = useState(x.c);
+  const pv = pipValue(m.inst, num(lots), m.acct, num(c), m.rate);
   const r = profit(m.inst, side, num(lots), num(o), num(c), m.acct, m.rate);
   return (<div className="calc"><div className="cform">{m.ui({ needPrice: true })}
     <div className="cf"><span>Direction</span><div className="seg" role="group" aria-label="Direction">
@@ -108,13 +116,13 @@ function ProfitCalc() {
       <button type="button" className={side === 'short' ? 'on' : ''} onClick={() => setSide('short')}>Sell</button></div></div>
     <F label="Lot size"><In v={lots} set={setLots} /></F><F label="Open price"><In v={o} set={setO} /></F><F label="Close price"><In v={c} set={setC} /></F></div>
     <Result label={r && r.pnl < 0 ? 'Loss' : 'Profit'} main={r ? money(r.pnl, m.acct) : undefined} empty="Fill in the fields to see the result."
-      rows={r ? [['Pips', fmt(r.pips, 1)], ['Commission and swap', 'Not included']] : []} />
+      rows={r ? [['Pips', fmt(r.pips, 1)], ['Price move', fmt(Math.abs(num(c) - num(o)), m.inst.dp ?? 5)], ...(Number.isFinite(pv) && pv > 0 ? [['Value of 1 pip', money(pv, m.acct)]] as [string, string][] : []), ['Commission and swap', 'Not included']] : []} />
   </div>);
 }
 
-function MarginCalc() {
-  const m = useMarket('EURUSD');
-  const [lots, setLots] = useState('1'), [px, setPx] = useState('1.1000'), [lev, setLev] = useState('100'), [eq, setEq] = useState('');
+function MarginCalc({ sym = 'EURUSD' }: P) {
+  const m = useMarket(sym), x = EX[sym] || EX.EURUSD;
+  const [lots, setLots] = useState(sym === 'XAUUSD' ? x.lots : '1'), [px, setPx] = useState(x.o), [lev, setLev] = useState('100'), [eq, setEq] = useState('');
   const r = margin(m.inst, num(lots), num(px), num(lev), m.acct, m.rate);
   const e = num(eq), lvl = r && e > 0 ? e / r.margin * 100 : NaN, maxLots = r && e > 0 ? Math.floor(e / (r.margin / num(lots)) * 100) / 100 : NaN;
   return (<div className="calc"><div className="cform">{m.ui({ needPrice: true })}
@@ -364,7 +372,8 @@ function PropCalc() {
   </div>);
 }
 
-export function Calculator({ kind }: { kind: ToolKind }) {
+export function Calculator({ kind, sym }: { kind: ToolKind; sym?: string }) {
   const C = useMemo(() => ({ size: SizeCalc, pip: PipCalc, rr: RRCalc, profit: ProfitCalc, prop: PropCalc, margin: MarginCalc, compound: CompoundCalc, drawdown: DrawdownCalc, ruin: RuinCalc, fib: FibCalc, pivot: PivotCalc, hours: MarketHours, convert: CurrencyConverter, winrate: WinRateCalc, pf: ProfitFactorCalc, expectancy: ExpectancyCalc, maxdd: MaxDDCalc }[kind]), [kind]);
-  return <C />;
+  const CC = C as React.ComponentType<{ sym?: string }>;
+  return <CC {...(sym ? { sym } : {})} />;
 }
