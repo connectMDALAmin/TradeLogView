@@ -205,7 +205,7 @@ export default function Copilot() {
   const ideaCard = (i: Idea, b = false) => (
     <div className={'cpidea' + (b ? ' b' : '')}>
       <div className="cpidea-h">
-        <span className={'cptag ' + i.dir}>{i.dir === 'long' ? '▲ LONG' : '▼ SHORT'}{b ? ' · PLAN B' : ' IDEA'}</span>
+        <span className={'cqtag ' + i.dir}>{i.dir === 'long' ? '▲ LONG' : '▼ SHORT'}{b ? ' · PLAN B' : ' IDEA'}</span>
         <span className="mute">{a!.tf} · {i.status}</span>
         <span className={'cpconf ' + i.confidence}>{i.confidence}</span>
       </div>
@@ -239,7 +239,7 @@ export default function Copilot() {
             );
           })}
         </div>
-        <div className="cpstat">
+        <div className="cqstat">
           <div><small>SESSION</small><b className="ac">{a?.lv.session ?? '…'}{a && a.lv.session !== 'Closed' ? ' · open' : ''}</b></div>
           <div><small>NEW YORK IN</small><b className="mono">{mmss((nyOpen - now) / 1000)}</b></div>
         </div>
@@ -249,7 +249,7 @@ export default function Copilot() {
 
       <div className="cpmain">
         <section className="cpleft" aria-label="Chart">
-          <div className="cpcard cpchartcard">
+          <div className="cqcard cpchartcard">
             <div className="cptool">
               <div className="cptfs" role="group" aria-label="Timeframe">{TFS.map((t) => <button key={t} aria-pressed={tf === t} className={tf === t ? 'on' : ''} onClick={() => setTf(t)}>{t}</button>)}</div>
               <div className="cplegend"><span className="ob">Order block</span><span className="fvg">FVG</span><span className="liq">Sweep</span><span>BOS / CHoCH</span></div>
@@ -264,7 +264,7 @@ export default function Copilot() {
           </div>
 
           <div className="cplow">
-            <div className="cpcard cpcat">
+            <div className="cqcard cpcat">
               <div className="cph"><h2>Next catalyst</h2>{ev && ev.t > nowS && <span className="mono">in {mmss(ev.t - nowS)}</span>}</div>
               {ev ? <>
                 <div className="cpcat-t">US {ev.title}</div>
@@ -273,11 +273,11 @@ export default function Copilot() {
               {a?.newsMove && <div className="cpcat-s"><b className="mono">{fmt(a.newsMove.median, dp)}</b><span>median 15-min move after this week's {a.newsMove.n} high-impact US release{a.newsMove.n === 1 ? '' : 's'}</span></div>}
               <div className="mute xs">Copilot lowers confidence 30 min before high-impact news.</div>
             </div>
-            <div className="cpcard">
+            <div className="cqcard">
               <div className="cph"><h2>Rule check</h2>{a && <span className="ac2">{a.checks.filter((c) => c.ok).length} of {a.checks.filter((c) => c.ok !== null).length} pass</span>}</div>
               <ul className="cpchecks">{(a?.checks || []).map((c, k) => <li key={k}><i className={c.ok === null ? 'na' : c.ok ? 'ok' : 'no'}>{c.ok === null ? '–' : c.ok ? '✓' : '!'}</i>{c.text}</li>)}</ul>
             </div>
-            <div className="cpcard">
+            <div className="cqcard">
               <div className="cph"><div className="cptabs" role="tablist"><button role="tab" aria-selected={tab === 'ideas'} className={tab === 'ideas' ? 'on' : ''} onClick={() => setTab('ideas')}>Today's ideas</button><button role="tab" aria-selected={tab === 'demo'} className={tab === 'demo' ? 'on' : ''} onClick={() => setTab('demo')}>Demo practice</button></div></div>
               {tab === 'ideas' ? <ul className="cplist">{hist.slice(0, 6).map((h, k) => <li key={k}><span className="mono mute">{hhmm(h.t)}</span><b className={h.dir}>{h.dir === 'long' ? '▲ LONG' : h.dir === 'short' ? '▼ SHORT' : '◆ WAIT'}</b><span className="tx">{h.what}</span><em>{h.status}</em></li>)}{!hist.length && <li className="mute">Ideas appear here as Copilot finds them.</li>}</ul>
                 : <ul className="cplist">{demos.slice(0, 6).map((d) => <li key={d.id}><span className="mono mute">{hhmm(d.at)}</span><b className={d.dir}>{d.dir === 'long' ? '▲' : '▼'} {d.sym}</b><span className="tx mono">{fmt(d.entry, d.dp)}</span><em className={d.r != null ? (d.r > 0 ? 'up' : d.r < 0 ? 'down' : '') : ''}>{d.state === 'closed' ? `${d.result}${d.r != null ? ` (${d.r > 0 ? '+' : ''}${d.r.toFixed(1)}R)` : ''}` : d.state === 'open' ? (d.hit ? `Open · TP${d.hit} hit` : 'Open') : 'Waiting for entry'}</em></li>)}{!demos.length && <li className="mute">Tap “Practice on demo” on an idea. Copilot tracks it on this device; no broker, no real money.</li>}</ul>}
@@ -286,7 +286,7 @@ export default function Copilot() {
         </section>
 
         <aside className="cpright" aria-label="AI Copilot">
-          <div className={'cpcard cpai ' + voice}>
+          <div className={'cqcard cpai ' + voice}>
             <div className="cpai-top"><span><i />Live · watching {sym}</span><span>Auto update · next in <b className="mono">{mmss((nextAuto - now) / 1000)}</b></span></div>
             <Orb state={muted && voice !== 'off' ? 'idle' : voice} label={orbLabel} onClick={voice === 'off' ? start : listen} />
             <div className="cpai-t">{title}</div>
@@ -294,29 +294,29 @@ export default function Copilot() {
             <div className="cpai-cap" aria-live="polite">{voice === 'off' ? 'Copilot reads the chart, the dollar, oil and the news calendar, and tells you what changed every few minutes. Tap the orb to turn on the voice.' : caption}</div>
             {typeBox && <form className="cpai-type" onSubmit={(e) => { e.preventDefault(); ask(typed); setTyped(''); }}><label className="sr" htmlFor="cpq">Ask Copilot</label><input id="cpq" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Ask about the chart…" maxLength={300} /><button className="btn sm">Ask</button></form>}
             <div className="cpai-btns">
-              <button className="cpbtn ai" onClick={voice === 'off' ? start : listen}>{voice === 'off' ? 'Start Copilot' : voice === 'listening' ? 'Stop & answer' : 'Tap to talk'}</button>
-              <button className="cpbtn" aria-pressed={muted} onClick={() => { const v = !muted; setMuted(v); if (v) window.speechSynthesis?.cancel(); }}>{muted ? 'Unmute' : 'Mute'}</button>
-              <button className="cpbtn" disabled title="More languages are coming">English</button>
+              <button className="cqbtn ai" onClick={voice === 'off' ? start : listen}>{voice === 'off' ? 'Start Copilot' : voice === 'listening' ? 'Stop & answer' : 'Tap to talk'}</button>
+              <button className="cqbtn" aria-pressed={muted} onClick={() => { const v = !muted; setMuted(v); if (v) window.speechSynthesis?.cancel(); }}>{muted ? 'Unmute' : 'Mute'}</button>
+              <button className="cqbtn" disabled title="More languages are coming">English</button>
             </div>
             <div className="cpai-foot">Questions use 1 AI credit. Updates are free.</div>
           </div>
 
-          <div className="cpcard cpmtf">{(a?.mtf || []).map((b) => <div key={b.tf} className={'cpbias ' + tone(b.bias)} title={b.why}><small className="mono">{b.tf}</small><b>{b.bias === 'bull' ? '▲ Bullish' : b.bias === 'bear' ? '▼ Bearish' : '◆ Neutral'}</b></div>)}</div>
+          <div className="cqcard cpmtf">{(a?.mtf || []).map((b) => <div key={b.tf} className={'cpbias ' + tone(b.bias)} title={b.why}><small className="mono">{b.tf}</small><b>{b.bias === 'bull' ? '▲ Bullish' : b.bias === 'bear' ? '▼ Bearish' : '◆ Neutral'}</b></div>)}</div>
 
-          <div className="cpcard cpideawrap">
+          <div className="cqcard cpideawrap">
             {a?.idea ? <>
               {ideaCard(a.idea)}
               <p className="cpwhy">{a.idea.why}</p>
               {showB && a.planB && ideaCard(a.planB, true)}
               <div className="cpai-btns">
-                <button className="cpbtn demo" onClick={() => practise(a.idea!)}>Practice on demo</button>
-                <button className="cpbtn" onClick={() => { if (vRef.current === 'off') { setVoice('idle'); vRef.current = 'idle'; } ask('Explain the current idea, why the stop and targets are there, and what would change it.'); }}>Explain by voice</button>
+                <button className="cqbtn demo" onClick={() => practise(a.idea!)}>Practice on demo</button>
+                <button className="cqbtn" onClick={() => { if (vRef.current === 'off') { setVoice('idle'); vRef.current = 'idle'; } ask('Explain the current idea, why the stop and targets are there, and what would change it.'); }}>Explain by voice</button>
               </div>
             </> : <div className="cpnoidea"><b>No idea right now</b><p>{a ? a.wait : 'Reading the market…'}</p></div>}
             <div className="cpwarn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18h.01" /></svg>Educational analysis, not financial advice. Copilot never places trades. Practise on a demo account and risk 1% or less.</div>
           </div>
 
-          <div className="cpcard cppulse">
+          <div className="cqcard cppulse">
             <h2>Live pulse</h2>
             <ul>{pulse.slice(0, 8).map((p, k) => <li key={k}><span className="mono">{hhmm(p.t)}</span><i className={p.tone} /><span>{p.text}</span></li>)}</ul>
           </div>
