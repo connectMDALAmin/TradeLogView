@@ -5,11 +5,13 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 type Def = [sym: string, label: string, dp?: number];
+// XAUUSD and XAGUSD are spot prices from gold-api.com (see spot() below); the futures here give their daily % change.
 const SYMS: Def[] = [
-  ['EURUSD=X', 'EUR/USD', 4], ['GBPUSD=X', 'GBP/USD', 4], ['JPY=X', 'USD/JPY', 2], ['GC=F', 'GOLD', 2],
-  ['BTC-USD', 'BTC', 0], ['ETH-USD', 'ETH', 2], ['^GSPC', 'S&P 500', 2], ['^IXIC', 'NASDAQ', 2],
-  ['AUDUSD=X', 'AUD/USD', 4], ['CAD=X', 'USD/CAD', 4], ['CHF=X', 'USD/CHF', 4], ['SI=F', 'SILVER', 2],
-  ['CL=F', 'OIL', 2], ['^DJI', 'DOW', 2], ['^GDAXI', 'DAX', 2], ['^FTSE', 'FTSE 100', 2], ['^N225', 'NIKKEI', 2],
+  ['GC=F', 'XAUUSD', 2], ['DX-Y.NYB', 'DXY', 3], ['SI=F', 'XAGUSD', 3], ['CL=F', 'OIL (WTI)', 2], ['BZ=F', 'BRENT', 2],
+  ['EURUSD=X', 'EUR/USD', 4], ['GBPUSD=X', 'GBP/USD', 4], ['JPY=X', 'USD/JPY', 2],
+  ['BTC-USD', 'BTC', 0], ['ETH-USD', 'ETH', 2], ['^GSPC', 'S&P 500', 2],
+  ['^IXIC', 'NASDAQ', 2], ['AUDUSD=X', 'AUD/USD', 4], ['CAD=X', 'USD/CAD', 4], ['CHF=X', 'USD/CHF', 4],
+  ['^DJI', 'DOW', 2], ['^GDAXI', 'DAX', 2], ['^FTSE', 'FTSE 100', 2], ['^N225', 'NIKKEI', 2],
   ['SOL-USD', 'SOL', 2], ['XRP-USD', 'XRP', 4], ['BNB-USD', 'BNB', 2], ['DOGE-USD', 'DOGE', 4],
 ];
 export type Tick = { s: string; p: number; c: number; dp: number };
@@ -29,12 +31,25 @@ async function batch(defs: Def[]): Promise<Tick[]> {
   });
 }
 
+/** Spot gold and silver in USD; null if the feed is down (then the futures price is shown instead). */
+async function spot(metal: 'XAU' | 'XAG'): Promise<number | null> {
+  try {
+    const r = await fetch('https://api.gold-api.com/price/' + metal, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    const p = Number((await r.json())?.price);
+    return r.ok && Number.isFinite(p) && p > 0 ? p : null;
+  } catch { return null; }
+}
+
 export async function GET() {
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120' };
   if (cache && Date.now() - cache.at < 30e3) return new Response(cache.body, { headers });
   try {
-    const parts = await Promise.allSettled([batch(SYMS.slice(0, 11)), batch(SYMS.slice(11))]);
-    const ticks = parts.flatMap((x) => (x.status === 'fulfilled' ? x.value : []));
+    const [a, b, xau, xag] = await Promise.allSettled([batch(SYMS.slice(0, 11)), batch(SYMS.slice(11)), spot('XAU'), spot('XAG')]);
+    const ticks = [a, b].flatMap((x) => (x.status === 'fulfilled' ? x.value : []));
+    for (const [s, r] of [['XAUUSD', xau], ['XAGUSD', xag]] as const) {
+      const v = r.status === 'fulfilled' ? r.value : null, t = ticks.find((x) => x.s === s);
+      if (v && t) t.p = v;
+    }
     if (!ticks.length) throw new Error('no quotes');
     const order = new Map(SYMS.map((d, i) => [d[1], i]));
     ticks.sort((a, b) => (order.get(a.s) ?? 0) - (order.get(b.s) ?? 0));
