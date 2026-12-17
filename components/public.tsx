@@ -1,5 +1,6 @@
 'use client';
 import { openCookieSettings } from '@/lib/consent';
+import { MarketTicker } from '@/components/ticker';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -73,6 +74,7 @@ export function PublicNav() {
           : <><Link className="btn sm" href="/login">{t('Log in')}</Link><Link className="btn pri sm" href="/signup">{t('Get started')}</Link></>}
       </nav>
     </header>
+    <MarketTicker />
   </>);
 }
 
