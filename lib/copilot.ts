@@ -165,15 +165,21 @@ export function buildIdea(dir: Dir, bars: Bar[], zones: Zone[], lv: Levels, A: n
   const entryTop = Math.max(z.top, z.bot), entryBot = Math.min(z.top, z.bot), entry = dir === 'long' ? Math.min(price, (entryTop + entryBot) / 2) : Math.max(price, (entryTop + entryBot) / 2);
   const recent = sw.filter((s) => s.kind === (dir === 'long' ? 'low' : 'high') && s.i > bars.length - 40).map((s) => s.p);
   const ext = dir === 'long' ? Math.min(entryBot, ...recent.filter((p) => p < entry && p > entry - A * 3)) : Math.max(entryTop, ...recent.filter((p) => p > entry && p < entry + A * 3));
-  const sl = dir === 'long' ? ext - A * 0.15 : ext + A * 0.15, risk = Math.abs(entry - sl);
-  if (!(risk > A * 0.2) || risk > A * 5) return null;
-  const liq = liquidity(dir, entry, lv, sw), sgn = dir === 'long' ? 1 : -1, tps: Target[] = [];
-  for (const want of [1, 2, 3]) {
-    const prev = tps.length ? Math.abs(tps[tps.length - 1].p - entry) / risk : 0;
-    const hit = liq.find((x) => { const r = Math.abs(x.p - entry) / risk; return r >= Math.max(want === 1 ? 1 : want - 0.3, prev + 0.4); });
-    const p = hit ? hit.p : entry + sgn * risk * (want === 1 ? 1.5 : want === 2 ? 2.5 : 4);
-    tps.push({ p, r: Math.round((Math.abs(p - entry) / risk) * 10) / 10, why: hit ? hit.why : `${want === 1 ? 1.5 : want === 2 ? 2.5 : 4}R` });
-  }
+  const sgn = dir === 'long' ? 1 : -1;
+  let sl = dir === 'long' ? ext - A * 0.15 : ext + A * 0.15;
+  if (Math.abs(entry - sl) < A * 0.6) sl = entry - sgn * A * 0.6; // a stop inside normal noise gets hit for nothing
+  const risk = Math.abs(entry - sl);
+  if (!(risk > 0) || risk > A * 5) return null;
+  // TP1: the nearest liquidity if it is 1–2.5R away, else 1.5R. TP2 and TP3: the next liquidity levels beyond, else R multiples.
+  const liq = liquidity(dir, entry, lv, sw).map((x) => ({ ...x, r: Math.abs(x.p - entry) / risk })), tps: Target[] = [];
+  const at = (r: number, why = `${r}R`): Target => ({ p: entry + sgn * risk * r, r, why });
+  const l1 = liq.find((x) => x.r >= 1);
+  tps.push(l1 && l1.r <= 2.5 ? { p: l1.p, r: l1.r, why: l1.why } : at(1.5));
+  const l2 = liq.find((x) => x.r >= Math.max(2, tps[0].r + 0.5));
+  tps.push(l2 && l2.r <= 6 ? { p: l2.p, r: l2.r, why: l2.why } : at(Math.max(2.5, Math.ceil((tps[0].r + 1) * 2) / 2)));
+  const l3 = liq.find((x) => x.r >= tps[1].r + 0.8);
+  tps.push(l3 && l3.r <= 10 ? { p: l3.p, r: l3.r, why: l3.why } : at(Math.max(4, Math.ceil((tps[1].r + 1.5) * 2) / 2)));
+  for (const t of tps) t.r = Math.round(t.r * 10) / 10;
   const status: Idea['status'] = (dir === 'long' ? price < sl : price > sl) ? 'invalid' : price <= entryTop && price >= entryBot ? 'in zone' : 'waiting';
   const r = (n: number) => fmt(n, dp);
   return {
