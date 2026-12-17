@@ -48,7 +48,7 @@ export function MarketTicker() {
     <div className="tkbar" role="region" aria-label="Live market prices" title="Market prices from public quote feeds, may be delayed. Not financial advice.">
       <span className="tk-live"><i aria-hidden="true" />LIVE</span>
       <div className="tk-view">
-        {ticks.length ? <div className="tk-track" style={{ animationDuration: `${Math.max(30, ticks.length * 4)}s` }}>{row('a')}{row('b', true)}</div>
+        {ticks.length ? <div className="tk-track" style={{ animationDuration: `${Math.max(40, ticks.length * 5)}s` }}>{row('a')}{row('b', true)}</div>
           : <div className="tk-wait">Loading market prices…</div>}
       </div>
     </div>
