@@ -5,8 +5,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '@/lib/store';
 import { aiFetch } from '@/lib/aiclient';
-import { fmt, spoken, SYMS, type Analysis, type Bar, type CalEvent, type Idea, type Sym, type TF } from '@/lib/copilot';
+import { fmt, SYMS, type Analysis, type Bar, type CalEvent, type Idea, type Sym, type TF } from '@/lib/copilot';
 import { CpChart, type Callout } from '@/components/cpchart';
+import { useT } from '@/lib/i18n';
+import { CP_LANGS, explain, explainSpoken, forSpeech, isCpLang, speechLang, spokenIn, ui, type CpLang } from '@/lib/cpi18n';
 
 type Market = { bars: Bar[]; analysis: Analysis | null; upcoming: CalEvent[]; source: string; at: number };
 type Tick = { s: string; p: number; c: number; dp: number };
@@ -38,6 +40,10 @@ function Orb({ state, onClick, label }: { state: Voice; onClick: () => void; lab
 
 export default function Copilot() {
   const { user, demo } = useApp();
+  const { lang: siteLang } = useT();
+  const [lang, setLangS] = useState<CpLang>('en');
+  useEffect(() => { const v = load<string>('tlv.cp.lang', ''); setLangS(isCpLang(v) ? v : isCpLang(siteLang) ? siteLang : 'en'); }, [siteLang]);
+  const L = (k: Parameters<typeof ui>[1]) => ui(lang, k);
   const [sym, setSym] = useState<Sym>('XAUUSD');
   const [tf, setTf] = useState<TF>('M15');
   const [m, setM] = useState<Market | null>(null);
@@ -58,8 +64,9 @@ export default function Copilot() {
   const [callouts, setCallouts] = useState<Callout[]>([]);
   const lastKey = useRef<string | null | undefined>(undefined);
   const recRef = useRef<any>(null);
-  const vRef = useRef<Voice>('off'), mRef = useRef(false);
-  vRef.current = voice; mRef.current = muted;
+  const vRef = useRef<Voice>('off'), mRef = useRef(false), langRef = useRef<CpLang>('en'), userRef = useRef(user), demoRef = useRef(demo);
+  vRef.current = voice; mRef.current = muted; langRef.current = lang; userRef.current = user; demoRef.current = demo;
+  const audioRef = useRef<HTMLAudioElement | null>(null), sayId = useRef(0), hdOffUntil = useRef(0);
   const a = m?.analysis || null;
   const dp = SYMS[sym].dp;
 
@@ -81,17 +88,46 @@ export default function Copilot() {
   useEffect(() => { setDemos(load('tlv.cp.demo', [])); setHist(load('tlv.cp.ideas.' + new Date().toISOString().slice(0, 10), [])); }, []);
 
   // --- voice --------------------------------------------------------------
-  const speak = useCallback((text: string) => {
-    setCaption(text);
-    const ss = typeof window !== 'undefined' ? window.speechSynthesis : null;
-    if (!ss || mRef.current || vRef.current === 'off') return;
-    ss.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/–/g, ' to ').replace(/(\d),(\d{3})/g, '$1$2'));
-    const vs = ss.getVoices(); u.voice = vs.find((v) => /en-US/i.test(v.lang) && /Google|Natural|Aria|Jenny|Samantha/i.test(v.name)) || vs.find((v) => /^en/i.test(v.lang)) || null;
-    u.lang = 'en-US'; u.rate = 1.03;
-    u.onstart = () => setVoice('speaking'); u.onend = () => setVoice((v) => (v === 'speaking' ? 'idle' : v)); u.onerror = () => setVoice((v) => (v === 'speaking' ? 'idle' : v));
-    ss.speak(u);
+  // Stop whatever is speaking (HD audio or the browser voice).
+  const hush = useCallback(() => {
+    sayId.current++;
+    try { window.speechSynthesis?.cancel(); } catch {}
+    const au = audioRef.current; if (au) { au.pause(); audioRef.current = null; }
   }, []);
+  // Browser voice: the most natural voice the device has for the language, sentence by sentence.
+  const browserSay = (text: string, l: CpLang, id: number) => {
+    const ss = window.speechSynthesis; if (!ss) { setVoice((v) => (v === 'speaking' ? 'idle' : v)); return; }
+    const tag = l === 'en' ? /^en/i : l === 'bn' ? /^bn/i : /^hi/i;
+    const score = (v: SpeechSynthesisVoice) => (/Natural|Neural|Online|Premium|Enhanced|Wavenet/i.test(v.name) ? 4 : 0) + (/Google/i.test(v.name) ? 2 : 0) + (/en-US|bn-BD|hi-IN/i.test(v.lang) ? 1 : 0);
+    const best = ss.getVoices().filter((v) => tag.test(v.lang)).sort((x, y) => score(y) - score(x))[0] || null;
+    const parts = text.split(/(?<=[.!?।])\s+/).filter(Boolean);
+    parts.forEach((t, k) => {
+      const u = new SpeechSynthesisUtterance(t); u.voice = best; u.lang = speechLang(l); u.rate = l === 'en' ? 0.98 : 0.95; u.pitch = 1;
+      if (k === 0) u.onstart = () => id === sayId.current && setVoice('speaking');
+      if (k === parts.length - 1) { u.onend = () => setVoice((v) => (v === 'speaking' ? 'idle' : v)); u.onerror = u.onend; }
+      ss.speak(u);
+    });
+  };
+  const speak = useCallback(async (text: string) => {
+    setCaption(text);
+    if (typeof window === 'undefined' || mRef.current || vRef.current === 'off') return;
+    hush(); const id = sayId.current, l = langRef.current, said = forSpeech(text, l);
+    const u = userRef.current;
+    if (u && !demoRef.current && Date.now() > hdOffUntil.current) {
+      try {
+        const r = await fetch('/api/copilot/tts', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await u.getIdToken()) }, body: JSON.stringify({ text: said, lang: l }) });
+        if (id !== sayId.current) return;
+        if (!r.ok) { hdOffUntil.current = Date.now() + (r.status === 429 ? 6 * 3600_000 : 10 * 60_000); throw new Error('hd'); }
+        const url = URL.createObjectURL(await r.blob());
+        if (id !== sayId.current) { URL.revokeObjectURL(url); return; }
+        const au = new Audio(url); audioRef.current = au;
+        const done = () => { URL.revokeObjectURL(url); if (audioRef.current === au) audioRef.current = null; setVoice((v) => (v === 'speaking' ? 'idle' : v)); };
+        au.onplay = () => setVoice('speaking'); au.onended = done; au.onerror = done;
+        await au.play(); return;
+      } catch { if (id !== sayId.current || mRef.current) return; }
+    }
+    browserSay(said, l, id);
+  }, [hush]); // eslint-disable-line
 
   const addPulse = (text: string, tone: Pulse['tone']) => setPulse((p) => [{ t: Date.now(), text, tone }, ...p].slice(0, 12));
 
@@ -100,7 +136,7 @@ export default function Copilot() {
     if (!a) return;
     const key = a.idea?.key ?? null, changed = lastKey.current !== undefined && lastKey.current !== key;
     if (lastKey.current === undefined || changed) {
-      const text = spoken(a, lastKey.current === undefined ? undefined : lastKey.current);
+      const text = spokenIn(a, langRef.current, lastKey.current === undefined ? undefined : lastKey.current);
       if (changed) {
         addPulse(a.idea ? `${a.idea.dir === 'long' ? 'Long' : 'Short'} idea: entry ${fmt(a.idea.entryBot, a.dp)}–${fmt(a.idea.entryTop, a.dp)}, stop ${fmt(a.idea.sl, a.dp)}.` : 'Idea cancelled. ' + a.wait, a.idea ? a.idea.dir : 'warn');
         speak(text); setNextAuto(Date.now() + AUTO_MS);
@@ -124,34 +160,36 @@ export default function Copilot() {
   useEffect(() => {
     if (!a || now < nextAuto) return;
     setNextAuto(Date.now() + AUTO_MS);
-    const text = spoken(a); addPulse(`Update: ${SYMS[a.sym].name} ${fmt(a.price, a.dp)}. ${a.idea ? `${a.idea.dir} idea ${a.idea.status}.` : 'No idea yet.'}`, 'info'); speak(text);
+    const text = spokenIn(a, langRef.current); addPulse(`Update: ${SYMS[a.sym].name} ${fmt(a.price, a.dp)}. ${a.idea ? `${a.idea.dir} idea ${a.idea.status}.` : 'No idea yet.'}`, 'info'); speak(text);
   }, [now, nextAuto, a, speak]);
 
   const ask = useCallback(async (q: string) => {
     if (!q.trim()) return;
-    if (!user || demo) { setVoice((v) => (v === 'off' ? v : 'idle')); speak('Please sign up or log in to ask Copilot questions. Automatic updates keep running.'); return; }
-    setVoice('thinking'); setHeard(q); setCaption('Thinking…');
+    if (!user || demo) { setVoice((v) => (v === 'off' ? v : 'idle')); speak(ui(langRef.current, 'signIn')); return; }
+    setVoice('thinking'); setHeard(q); setCaption(ui(langRef.current, 'thinking'));
     try {
-      const d = await aiFetch(user, '/api/copilot', { action: 'ask', sym, tf, question: q });
+      const d = await aiFetch(user, '/api/copilot', { action: 'ask', sym, tf, question: q, lang: langRef.current });
       addPulse('You asked: ' + q.slice(0, 80), 'info'); setVoice('idle'); speak(d.answer);
-    } catch (e: any) { setVoice('idle'); speak(e.message || 'Something went wrong. Please try again.'); }
+    } catch (e: any) { setVoice('idle'); speak(e.message || ui(langRef.current, 'error')); }
   }, [user, demo, sym, tf, speak]);
 
   const SR = typeof window !== 'undefined' ? ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition) : null;
   const listen = () => {
     if (vRef.current === 'off') { setVoice('idle'); vRef.current = 'idle'; }
-    window.speechSynthesis?.cancel();
-    if (!SR) { setTypeBox(true); setCaption('Voice input works in Chrome and Edge. Type your question instead.'); return; }
+    hush();
+    if (!SR) { setTypeBox(true); setCaption(L('noSR')); return; }
     if (recRef.current) { try { recRef.current.stop(); } catch {} recRef.current = null; return; }
-    const rec = new SR(); recRef.current = rec; rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 1;
+    const rec = new SR(); recRef.current = rec; rec.lang = speechLang(lang); rec.interimResults = true; rec.maxAlternatives = 1;
     let final = '';
-    rec.onstart = () => { setVoice('listening'); setCaption('Listening… ask about the chart, levels or the idea.'); setHeard(''); };
+    rec.onstart = () => { setVoice('listening'); setCaption(L('listenCap')); setHeard(''); };
     rec.onresult = (e: any) => { let s = ''; for (let i = 0; i < e.results.length; i++) { s += e.results[i][0].transcript; if (e.results[i].isFinal) final = s; } setHeard(s); };
-    rec.onerror = (e: any) => { recRef.current = null; setVoice('idle'); setCaption(e.error === 'not-allowed' ? 'Microphone access was blocked. Allow it in the browser, or type your question.' : 'I didn’t catch that. Tap and try again.'); if (e.error === 'not-allowed') setTypeBox(true); };
+    rec.onerror = (e: any) => { recRef.current = null; setVoice('idle'); setCaption(e.error === 'not-allowed' ? L('blocked') : L('missed')); if (e.error === 'not-allowed') setTypeBox(true); };
     rec.onend = () => { recRef.current = null; if (final.trim()) ask(final); else setVoice((v) => (v === 'listening' ? 'idle' : v)); };
     rec.start();
   };
-  const start = () => { setVoice('idle'); vRef.current = 'idle'; if (a) speak(spoken(a)); };
+  const start = () => { setVoice('idle'); vRef.current = 'idle'; if (a) speak(spokenIn(a, lang)); };
+  const pickLang = (l: CpLang) => { setLangS(l); langRef.current = l; save('tlv.cp.lang', l); if (a && vRef.current !== 'off') speak(spokenIn(a, l)); else if (a) setCaption(spokenIn(a, l)); };
+  const explainIdea = (i: Idea) => { if (vRef.current === 'off') { setVoice('idle'); vRef.current = 'idle'; } speak(explainSpoken(a!, i, lang)); };
 
   // --- demo practice (this device only) ------------------------------------
   useEffect(() => {
@@ -200,7 +238,7 @@ export default function Copilot() {
   }, [a, m?.upcoming, dxy?.c, nowS - (nowS % 60)]); // eslint-disable-line
   const ev = a?.nextEvent;
   const orbLabel = voice === 'off' ? 'Start Copilot voice' : voice === 'listening' ? 'Stop listening' : 'Talk to Copilot';
-  const title = voice === 'off' ? 'Tap to start Copilot' : muted ? 'Muted · still watching' : voice === 'listening' ? 'Listening…' : voice === 'thinking' ? 'Thinking…' : voice === 'speaking' ? 'Copilot is speaking' : 'Watching the market';
+  const title = voice === 'off' ? L('start') : muted ? L('muted') : voice === 'listening' ? L('listening') : voice === 'thinking' ? L('thinking') : voice === 'speaking' ? L('speaking') : L('watching');
   const tone = (b: string) => (b === 'bull' ? 'up' : b === 'bear' ? 'down' : 'flat');
   const ideaCard = (i: Idea, b = false) => (
     <div className={'cpidea' + (b ? ' b' : '')}>
@@ -291,14 +329,14 @@ export default function Copilot() {
             <Orb state={muted && voice !== 'off' ? 'idle' : voice} label={orbLabel} onClick={voice === 'off' ? start : listen} />
             <div className="cpai-t">{title}</div>
             {heard && (voice === 'listening' || voice === 'thinking') && <div className="cpai-heard">“{heard}”</div>}
-            <div className="cpai-cap" aria-live="polite">{voice === 'off' ? 'Copilot reads the chart, the dollar, oil and the news calendar, and tells you what changed every few minutes. Tap the orb to turn on the voice.' : caption}</div>
-            {typeBox && <form className="cpai-type" onSubmit={(e) => { e.preventDefault(); ask(typed); setTyped(''); }}><label className="sr" htmlFor="cpq">Ask Copilot</label><input id="cpq" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Ask about the chart…" maxLength={300} /><button className="btn sm">Ask</button></form>}
+            <div className="cpai-cap" aria-live="polite">{voice === 'off' ? L('intro') : caption}</div>
+            {typeBox && <form className="cpai-type" onSubmit={(e) => { e.preventDefault(); ask(typed); setTyped(''); }}><label className="sr" htmlFor="cpq">Ask Copilot</label><input id="cpq" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={L('ask')} maxLength={300} /><button className="btn sm">{L('askBtn')}</button></form>}
             <div className="cpai-btns">
-              <button className="cqbtn ai" onClick={voice === 'off' ? start : listen}>{voice === 'off' ? 'Start Copilot' : voice === 'listening' ? 'Stop & answer' : 'Tap to talk'}</button>
-              <button className="cqbtn" aria-pressed={muted} onClick={() => { const v = !muted; setMuted(v); if (v) window.speechSynthesis?.cancel(); }}>{muted ? 'Unmute' : 'Mute'}</button>
-              <button className="cqbtn" disabled title="More languages are coming">English</button>
+              <button className="cqbtn ai" onClick={voice === 'off' ? start : listen}>{voice === 'off' ? L('startBtn') : voice === 'listening' ? L('stopAns') : L('talk')}</button>
+              <button className="cqbtn" aria-pressed={muted} onClick={() => { const v = !muted; setMuted(v); mRef.current = v; if (v) { hush(); setVoice((x) => (x === 'speaking' ? 'idle' : x)); } }}>{muted ? L('unmute') : L('mute')}</button>
             </div>
-            <div className="cpai-foot">Questions use 1 AI credit. Updates are free.</div>
+            <div className="cplang" role="group" aria-label={L('lang')}>{CP_LANGS.map((x) => <button key={x.id} lang={x.speech} aria-pressed={lang === x.id} className={lang === x.id ? 'on' : ''} onClick={() => pickLang(x.id)}>{x.name}</button>)}</div>
+            <div className="cpai-foot">{L('foot')}</div>
           </div>
 
           <div className="cqcard cpmtf">{(a?.mtf || []).map((b) => <div key={b.tf} className={'cpbias ' + tone(b.bias)} title={b.why}><small className="mono">{b.tf}</small><b>{b.bias === 'bull' ? '▲ Bullish' : b.bias === 'bear' ? '▼ Bearish' : '◆ Neutral'}</b></div>)}</div>
@@ -306,11 +344,14 @@ export default function Copilot() {
           <div className="cqcard cpideawrap">
             {a?.idea ? <>
               {ideaCard(a.idea)}
-              <p className="cpwhy">{a.idea.why}</p>
-              {showB && a.planB && ideaCard(a.planB, true)}
+              <div className="cpexp" lang={speechLang(lang)}>
+                <h3>{L('why')}</h3>
+                {explain(a, a.idea, lang).map((r, k) => <div key={k} className={'cpexp-r ' + r.k}><b>{r.label}{r.price && <span className="mono">{r.price}</span>}</b><p>{r.text}</p></div>)}
+              </div>
+              {showB && a.planB && <>{ideaCard(a.planB, true)}<div className="cpexp b" lang={speechLang(lang)}>{explain(a, a.planB, lang).slice(0, 2).map((r, k) => <div key={k} className={'cpexp-r ' + r.k}><b>{r.label}{r.price && <span className="mono">{r.price}</span>}</b><p>{r.text}</p></div>)}</div></>}
               <div className="cpai-btns">
-                <button className="cqbtn demo" onClick={() => practise(a.idea!)}>Practice on demo</button>
-                <button className="cqbtn" onClick={() => { if (vRef.current === 'off') { setVoice('idle'); vRef.current = 'idle'; } ask('Explain the current idea, why the stop and targets are there, and what would change it.'); }}>Explain by voice</button>
+                <button className="cqbtn demo" onClick={() => practise(a.idea!)}>{L('practice')}</button>
+                <button className="cqbtn" onClick={() => explainIdea(a.idea!)}>{L('explain')}</button>
               </div>
             </> : <div className="cpnoidea"><b>No idea right now</b><p>{a ? a.wait : 'Reading the market…'}</p></div>}
             <div className="cpwarn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18h.01" /></svg>Educational analysis, not financial advice. Copilot never places trades. Practise on a demo account and risk 1% or less.</div>

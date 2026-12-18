@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agg, analyse, fvgs, newsMoves, sessionOf, spoken, structure, swings, type Bar } from '../lib/copilot';
+import { agg, analyse, fvgs, newsMoves, sessionOf, spoken, structure, swings, type Bar, type Idea } from '../lib/copilot';
+import { explain, explainSpoken, forSpeech, spokenIn } from '../lib/cpi18n';
 
 // A wave: uptrend with pullbacks, as 5-minute bars, ending on a Wednesday in London.
 function path(points: [number, number][], step = 300, start = Date.UTC(2026, 11, 14, 0, 0) / 1000): Bar[] {
@@ -73,4 +74,24 @@ test('newsMoves takes the median 15-minute range after past high-impact US relea
   const ev = (k: number) => ({ title: 'X', country: 'USD', t: t0 + k * 300, impact: 'High' as const });
   const r = newsMoves(m5, [ev(0), ev(6), ev(12), { ...ev(3), impact: 'Low' as const }], t0 + 24 * 300);
   assert.ok(r && r.n >= 1 && r.median > 0);
+});
+
+test('Copilot explains entry, stop and every target in English, Bangla and Hindi', () => {
+  const pts: [number, number][] = [[0, 3500]];
+  for (let k = 1; k <= 40; k++) pts.push([k * 24, 3500 + k * 6 + (k % 2 ? 9 : -9)]);
+  const m5 = path(pts), h1 = agg(m5, 3600), d1 = path([[0, 3300], [30, 3420], [40, 3390], [60, 3500], [70, 3480], [90, m5[m5.length - 1].c]], 86400, m5[0].t - 90 * 86400);
+  const a = analyse({ sym: 'XAUUSD', tf: 'M15', m5, h1, d1, now: m5[m5.length - 1].t + 300, events: [] })!;
+  const ideas = [a.idea, a.planB].filter(Boolean) as Idea[];
+  if (!ideas.length) return;
+  for (const i of ideas) {
+    assert.ok(i.slBasis, 'stop basis recorded');
+    for (const l of ['en', 'bn', 'hi'] as const) {
+      const rows = explain(a, i, l);
+      assert.deepEqual(rows.map((r) => r.k), ['entry', 'sl', ...i.tps.map(() => 'tp'), 'plan']);
+      for (const r of rows) assert.ok(r.text.length > 20 && !/undefined|NaN/.test(r.text), `${l} ${r.k}: ${r.text}`);
+      assert.ok(!/undefined|NaN/.test(explainSpoken(a, i, l)) && !/undefined|NaN/.test(spokenIn(a, l)));
+    }
+  }
+  assert.match(spokenIn(a, 'bn'), /অ্যানালাইসিস/); assert.match(spokenIn(a, 'hi'), /एनालिसिस/);
+  assert.equal(forSpeech('3,651.52–3,660.10', 'en'), '3651.52 to 3660.10');
 });

@@ -138,6 +138,8 @@ export type Target = { p: number; r: number; why: string };
 export type Idea = {
   dir: Dir; entryTop: number; entryBot: number; entry: number; sl: number; tps: Target[]; zone: Zone | null;
   why: string; invalidation: string; status: 'waiting' | 'in zone' | 'invalid'; confidence: 'low' | 'medium' | 'high'; key: string;
+  /** Why the stop sits where it does: beyond the entry zone, beyond a recent swing, or the minimum distance (0.6 ATR). */
+  slBasis?: { kind: 'zone' | 'swing' | 'min' | 'flip'; p: number };
 };
 export type Check = { ok: boolean | null; text: string };
 export type CalEvent = { title: string; country: string; t: number; impact: 'High' | 'Medium' | 'Low'; forecast?: string; previous?: string };
@@ -167,7 +169,8 @@ export function buildIdea(dir: Dir, bars: Bar[], zones: Zone[], lv: Levels, A: n
   const ext = dir === 'long' ? Math.min(entryBot, ...recent.filter((p) => p < entry && p > entry - A * 3)) : Math.max(entryTop, ...recent.filter((p) => p > entry && p < entry + A * 3));
   const sgn = dir === 'long' ? 1 : -1;
   let sl = dir === 'long' ? ext - A * 0.15 : ext + A * 0.15;
-  if (Math.abs(entry - sl) < A * 0.6) sl = entry - sgn * A * 0.6; // a stop inside normal noise gets hit for nothing
+  let slBasis: NonNullable<Idea['slBasis']> = { kind: ext === (dir === 'long' ? entryBot : entryTop) ? 'zone' : 'swing', p: ext };
+  if (Math.abs(entry - sl) < A * 0.6) { sl = entry - sgn * A * 0.6; slBasis = { kind: 'min', p: ext }; } // a stop inside normal noise gets hit for nothing
   const risk = Math.abs(entry - sl);
   if (!(risk > 0) || risk > A * 5) return null;
   // TP1: the nearest liquidity if it is 1–2.5R away, else 1.5R. TP2 and TP3: the next liquidity levels beyond, else R multiples.
@@ -183,7 +186,7 @@ export function buildIdea(dir: Dir, bars: Bar[], zones: Zone[], lv: Levels, A: n
   const status: Idea['status'] = (dir === 'long' ? price < sl : price > sl) ? 'invalid' : price <= entryTop && price >= entryBot ? 'in zone' : 'waiting';
   const r = (n: number) => fmt(n, dp);
   return {
-    dir, entryTop, entryBot, entry, sl, tps, zone: z, why, confidence: conf, status,
+    dir, entryTop, entryBot, entry, sl, tps, zone: z, why, confidence: conf, status, slBasis,
     invalidation: `${dir === 'long' ? 'Close below' : 'Close above'} ${r(sl)}`,
     key: `${dir}:${r(entryBot)}:${r(sl)}`,
   };
@@ -220,7 +223,7 @@ export function analyse(x: Input): Analysis | null {
     planB = buildIdea(opp, exec, zones, lv, A, dp, `If price ${opp === 'short' ? 'closes below' : 'closes above'} ${fmt(idea.sl, dp)}, the ${idea.dir} idea is invalid and this ${opp} plan takes over.`, 'low');
     if (!planB) {
       const e = idea.sl + (opp === 'short' ? -1 : 1) * A * 0.2, risk = Math.abs(idea.entry - idea.sl), s = e + (opp === 'short' ? 1 : -1) * risk, sg = opp === 'short' ? -1 : 1;
-      planB = { dir: opp, entryTop: Math.max(e, idea.sl), entryBot: Math.min(e, idea.sl), entry: e, sl: s, zone: null, confidence: 'low', status: 'waiting',
+      planB = { dir: opp, entryTop: Math.max(e, idea.sl), entryBot: Math.min(e, idea.sl), entry: e, sl: s, zone: null, confidence: 'low', status: 'waiting', slBasis: { kind: 'flip', p: idea.sl },
         tps: [1.5, 2.5, 4].map((r) => ({ p: e + sg * risk * r, r, why: `${r}R` })), why: `If price closes ${opp === 'short' ? 'below' : 'above'} ${fmt(idea.sl, dp)}, the ${idea.dir} idea is invalid and a ${opp} becomes the plan.`,
         invalidation: `${opp === 'short' ? 'Close above' : 'Close below'} ${fmt(s, dp)}`, key: `B:${opp}:${fmt(e, dp)}` };
     }
@@ -281,13 +284,14 @@ export function factSheet(a: Analysis) {
   };
 }
 
-export const COPILOT_SYSTEM = `You are TradeLogView Copilot, a live market analysis assistant speaking out loud to a trader who is looking at a chart.
+export const copilotSystem = (lang = 'Speak in plain English, like a calm analyst') => `You are TradeLogView Copilot, a live market analysis assistant speaking out loud to a trader who is looking at a chart.
 Rules:
 - Analysis and education only. Never tell the trader to place, enter or close a real trade, and never say you will trade for them. If they ask whether to buy or sell, explain what the chart shows and suggest practising the idea on a demo account.
 - Use only the numbers in the facts below. Never invent prices, news, levels or statistics. If something is not in the facts, say you don't have it.
-- Speak in plain English, like a calm analyst: short sentences, no markdown, no lists, no emojis. 40 to 110 words.
+- ${lang}: short sentences, no markdown, no lists, no emojis. 40 to 110 words.
 - When you mention an idea, say the entry zone, stop and targets, and what would invalidate it. Mention risk (for example, risk 1% or less on demo) when you discuss a setup.
 - If high-impact news is within 30 minutes, warn that price can move fast.
 - End with a brief reminder that this is not financial advice when you discuss a setup.`;
+export const COPILOT_SYSTEM = copilotSystem();
 
 export const copilotPrompt = (facts: unknown, question: string) => `Facts (calculated by code just now):\n${JSON.stringify(facts)}\n\nTrader asks: ${question.slice(0, 600)}`;

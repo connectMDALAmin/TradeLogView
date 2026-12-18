@@ -1,9 +1,10 @@
 // AI Copilot.
 // GET  /api/copilot?sym=XAUUSD&tf=M15        → candles for the chart + the code-made analysis + this week's calendar (public, cached)
-// POST /api/copilot {action:'ask', sym, tf, question}  → a spoken answer from the AI, based only on the analysis (sign-in, 1 credit)
+// POST /api/copilot {action:'ask', sym, tf, question, lang}  → a spoken answer from the AI, based only on the analysis (sign-in, 1 credit)
 // Analysis only: nothing here places or manages trades.
-import { agg, analyse, COPILOT_SYSTEM, copilotPrompt, factSheet, isSym, isTF, type Sym, type TF } from '@/lib/copilot';
+import { agg, analyse, copilotSystem, copilotPrompt, factSheet, isSym, isTF, type Sym, type TF } from '@/lib/copilot';
 import { calendar, candles } from '@/lib/marketdata';
+import { aiLangRule, isCpLang } from '@/lib/cpi18n';
 import { providerChain } from '@/lib/ai';
 import { callAI } from '@/lib/aiserver';
 import { charge, ctx, hasKey, json, noCredits } from '@/lib/aictx';
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   if (b?.action !== 'ask') return json({ error: 'Unknown action.' }, 400);
   const sym = isSym(b.sym) ? b.sym : 'XAUUSD', tf = isTF(b.tf) ? b.tf : 'M15';
-  const question = String(b.question || '').trim().slice(0, 600);
+  const question = String(b.question || '').trim().slice(0, 600), lang = isCpLang(b.lang) ? b.lang : 'en';
   if (question.length < 2) return json({ error: 'Ask a question about the chart.' }, 400);
   const cost = c.cfg.ai.cost.chat;
   if (c.used + cost > c.limit) return json(noCredits(c, cost, 'a Copilot answer'), 403);
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
   try { a = (await load(sym, tf)).a; } catch { return json({ error: 'Market data is not available right now. No credits were used.' }, 503); }
   if (!a) return json({ error: 'Not enough market data yet. No credits were used.' }, 503);
   let res;
-  try { res = await callAI(chain, { system: COPILOT_SYSTEM, prompt: copilotPrompt(factSheet(a), question), maxTokens: 900, timeoutMs: 30_000 }); }
+  try { res = await callAI(chain, { system: copilotSystem(aiLangRule(lang)), prompt: copilotPrompt(factSheet(a), question), maxTokens: 900, timeoutMs: 30_000 }); }
   catch (e: any) { return json({ error: 'The AI is busy right now. No credits were used; please try again in a minute.', ...(c.admin ? { attempts: e?.attempts } : {}) }, 503); }
   const answer = res.text.replace(/[*#`_>]+/g, '').replace(/\s+\n/g, '\n').trim().slice(0, 1400);
   if (!answer) return json({ error: 'The AI answer was empty. No credits were used; please try again.' }, 502);
