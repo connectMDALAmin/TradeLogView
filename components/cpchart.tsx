@@ -50,6 +50,9 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
     const dp = a?.dp ?? 2;
     x.series.applyOptions({ priceFormat: { type: 'price', precision: dp, minMove: 1 / 10 ** dp } });
     x.series.setData(bars.map((b) => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
+    // Fit the price scale to the setup too, so SL and every TP stay on screen.
+    const lv = [a?.idea, showB ? a?.planB : null].flatMap((i) => (i ? [i.sl, i.entry, ...i.tps.map((t) => t.p)] : []));
+    x.series.applyOptions({ autoscaleInfoProvider: (orig: () => any) => { const r = orig(); if (!r?.priceRange || !lv.length) return r; return { ...r, priceRange: { minValue: Math.min(r.priceRange.minValue, ...lv), maxValue: Math.max(r.priceRange.maxValue, ...lv) } }; } });
     if (x.key !== viewKey) { x.key = viewKey; x.chart.timeScale().scrollToRealTime(); }
     for (const l of x.lines) x.series.removePriceLine(l);
     x.lines = [];
@@ -109,11 +112,10 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
         i.tps.forEach((t, n) => ln('t' + n, y(t.p), 'cppos-tp', `TP${n + 1} ${fmt(t.p, a.dp)}`));
         // Keep tags from overlapping and inside the chart.
         tags.sort((p, q) => p.v - q.v);
-        let prev = -Infinity;
-        tags.forEach((t, n) => {
-          const top = Math.max(4, Math.min(H - 22, Math.max(t.v - 10, prev + 21))); prev = top;
-          items.push(<div key={k + 'g' + n} className={`cppos-tag ${t.cls}${b ? ' cppos-b' : ''}`} style={{ left: x2 + 4, top }}>{t.text}</div>);
-        });
+        const tops = tags.map((t) => t.v - 10);
+        for (let n = 0; n < tops.length; n++) tops[n] = Math.max(4, n ? Math.max(tops[n], tops[n - 1] + 21) : tops[n]);
+        for (let n = tops.length - 1; n >= 0; n--) tops[n] = Math.min(H - 22, n < tops.length - 1 ? Math.min(tops[n], tops[n + 1] - 21) : tops[n]);
+        tags.forEach((t, n) => items.push(<div key={k + 'g' + n} className={`cppos-tag ${t.cls}${b ? ' cppos-b' : ''}`} style={{ left: x2 + 4, top: tops[n] }}>{t.text}</div>));
       }
       const t1 = y(i.tps[0].p), t2 = y(i.tps[Math.min(1, i.tps.length - 1)].p);
       if (e != null && t1 != null && t2 != null && c != null) {
