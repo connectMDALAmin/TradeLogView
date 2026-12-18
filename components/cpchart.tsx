@@ -95,8 +95,10 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
     const pos = (i: Idea, b: boolean) => {
       const k = b ? 'B' : 'I';
       const sig = [...(a.events || [])].filter((ev) => ev.dir === i.dir).sort((p, q) => q.t - p.t)[0]?.t ?? i.zone?.t ?? bars[Math.max(0, bars.length - 25)].t;
-      const tagW = 104, x2 = Math.max(0, right - tagW - 6);
-      const x1 = Math.max(0, Math.min(xt(sig), x2 - 60)), w = x2 - x1;
+      // Fixed length like a drawn position tool: from the signal candle to ~10 bars past the last candle, never into the tag column.
+      const tagW = 104, maxX = Math.max(0, right - tagW - 6), sx = xt(sig);
+      const x2 = Math.min(maxX, Math.max(lastX + step * 10, sx + step * 24));
+      const x1 = Math.max(0, Math.min(sx, x2 - 60)), w = x2 - x1;
       const last = i.tps[i.tps.length - 1], e = y(i.entry), tp = y(last.p), s = y(i.sl), c = y(bars[bars.length - 1].c);
       if (w > 30 && e != null && tp != null && s != null) {
         const zone = (kk: string, a1: number, a2: number, cls: string) => <div key={k + kk} className={`cppos-zone ${cls}${b ? ' cppos-b' : ''}`} style={{ left: x1, top: Math.min(a1, a2), width: w, height: Math.max(2, Math.abs(a2 - a1)) }} />;
