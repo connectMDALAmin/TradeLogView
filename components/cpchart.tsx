@@ -53,7 +53,7 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
     if (x.key !== viewKey) { x.key = viewKey; x.chart.timeScale().scrollToRealTime(); }
     for (const l of x.lines) x.series.removePriceLine(l);
     x.lines = [];
-    const line = (price: number, color: string, title: string, style = 0, width = 1) => x.lines.push(x.series.createPriceLine({ price, color, title, lineStyle: style, lineWidth: width, axisLabelVisible: true }));
+    const line = (price: number, color: string, title: string, style = 0, width = 1) => x.lines.push(x.series.createPriceLine({ price, color, title: '', lineVisible: false, lineStyle: style, lineWidth: width, axisLabelVisible: true }));
     const draw = (i: Idea, b: boolean) => {
       const g = b ? '#FF8A7A' : '#3FD99A', st = b ? 2 : 0;
       i.tps.forEach((t, k) => line(t.p, b ? '#FF8A7A' : g, `${b ? 'B ' : ''}TP${k + 1} ${t.r}R`, b ? 2 : 1));
@@ -88,21 +88,32 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
     };
     const items: React.ReactNode[] = [];
     a.zones.slice(0, 4).forEach((z, k) => items.push(rect('z' + k, xt(z.t), right, z.top, z.bot, z.dir === 'long' ? (z.kind === 'FVG' ? 'rgba(159,232,112,.08)' : 'rgba(62,230,208,.08)') : 'rgba(255,107,90,.07)', z.dir === 'long' ? (z.kind === 'FVG' ? 'rgba(159,232,112,.38)' : 'rgba(62,230,208,.38)') : 'rgba(255,107,90,.35)', `${z.dir === 'long' ? 'Bull' : 'Bear'} ${z.kind}`, z.dir === 'long' ? (z.kind === 'FVG' ? '#9FE870' : '#3EE6D0') : '#FF8A7A')));
-    // Long/short position tool (TradingView style): green target box, red stop box, entry line, TP ticks and labels.
+    // Position box: starts at the signal candle, gradient stop and target zones, lines with price tags on the right.
     const pos = (i: Idea, b: boolean) => {
-      const k = b ? 'B' : 'I', x1 = Math.max(0, Math.min(lastX + step, right)), x2 = Math.min(fx(28), right), w = x2 - x1;
+      const k = b ? 'B' : 'I';
+      const sig = [...(a.events || [])].filter((ev) => ev.dir === i.dir).sort((p, q) => q.t - p.t)[0]?.t ?? i.zone?.t ?? bars[Math.max(0, bars.length - 25)].t;
+      const tagW = 104, x2 = Math.max(0, right - tagW - 6);
+      const x1 = Math.max(0, Math.min(xt(sig), x2 - 60)), w = x2 - x1;
       const last = i.tps[i.tps.length - 1], e = y(i.entry), tp = y(last.p), s = y(i.sl), c = y(bars[bars.length - 1].c);
-      if (w > 40 && e != null && tp != null && s != null) {
-        const pct = (p: number) => `${(Math.abs(p - i.entry) / i.entry * 100).toFixed(2)}%`;
-        const box = (kk: string, a1: number, a2: number, cls: string) => <div key={k + kk} className={`cppos-box ${cls}${b ? ' cppos-b' : ''}`} style={{ left: x1, top: Math.min(a1, a2), width: w, height: Math.max(2, Math.abs(a2 - a1)) }} />;
-        items.push(box('w', e, tp, 'cppos-win'), box('l', e, s, 'cppos-loss'));
-        items.push(<div key={k + 'e'} className="cppos-entry" style={{ left: x1, top: e, width: w }} />);
-        i.tps.slice(0, -1).forEach((t, n) => { const v = y(t.p); if (v != null) items.push(<div key={k + 't' + n} className="cppos-tp" style={{ left: x1, top: v, width: w }}><span>{`TP${n + 1} · ${t.r}R`}</span></div>); });
-        const up = tp < e; // target above entry on screen (long)
-        const pill = (kk: string, top: number, cls: string, text: string) => <div key={k + kk} className={`cppos-pill ${cls}`} style={{ left: x1 + w / 2, top: Math.max(4, Math.min(H - 24, top)) }}>{text}</div>;
-        items.push(pill('pt', up ? tp - 22 : tp + 4, 'cppos-pill-win', `${b ? 'Plan B · ' : ''}Target: ${fmt(last.p, a.dp)} (${pct(last.p)}) · ${last.r}R`));
-        items.push(pill('ps', up ? s + 4 : s - 22, 'cppos-pill-loss', `Stop: ${fmt(i.sl, a.dp)} (${pct(i.sl)})`));
-        items.push(pill('pe', e - 9, 'cppos-pill-mid', `${i.dir === 'long' ? 'Long' : 'Short'} ${fmt(i.entry, a.dp)} · R:R 1 : ${last.r}`));
+      if (w > 30 && e != null && tp != null && s != null) {
+        const zone = (kk: string, a1: number, a2: number, cls: string) => <div key={k + kk} className={`cppos-zone ${cls}${b ? ' cppos-b' : ''}`} style={{ left: x1, top: Math.min(a1, a2), width: w, height: Math.max(2, Math.abs(a2 - a1)) }} />;
+        items.push(zone('l', e, s, 'cppos-loss'), zone('w', e, tp, 'cppos-win'));
+        const tags: { v: number; cls: string; text: string }[] = [];
+        const ln = (kk: string, v: number | null, cls: string, text: string) => {
+          if (v == null) return;
+          items.push(<div key={k + kk} className={`cppos-ln ${cls}${b ? ' cppos-b' : ''}`} style={{ left: x1, top: v, width: w }} />);
+          tags.push({ v, cls, text: (b ? 'B ' : '') + text });
+        };
+        ln('s', s, 'cppos-sl', `SL ${fmt(i.sl, a.dp)}`);
+        ln('e', e, 'cppos-en', `Entry ${fmt(i.entry, a.dp)}`);
+        i.tps.forEach((t, n) => ln('t' + n, y(t.p), 'cppos-tp', `TP${n + 1} ${fmt(t.p, a.dp)}`));
+        // Keep tags from overlapping and inside the chart.
+        tags.sort((p, q) => p.v - q.v);
+        let prev = -Infinity;
+        tags.forEach((t, n) => {
+          const top = Math.max(4, Math.min(H - 22, Math.max(t.v - 10, prev + 21))); prev = top;
+          items.push(<div key={k + 'g' + n} className={`cppos-tag ${t.cls}${b ? ' cppos-b' : ''}`} style={{ left: x2 + 4, top }}>{t.text}</div>);
+        });
       }
       const t1 = y(i.tps[0].p), t2 = y(i.tps[Math.min(1, i.tps.length - 1)].p);
       if (e != null && t1 != null && t2 != null && c != null) {
