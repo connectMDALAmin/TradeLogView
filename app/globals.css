@@ -2186,11 +2186,11 @@ h1.atag{font-size:16px;font-weight:600;line-height:1.4;letter-spacing:0}
 .cplegend{display:flex;gap:6px}.cplegend span{font-size:11px;padding:4px 9px;border-radius:99px;background:var(--cin);color:#B4C2D0}.cplegend .ob{background:rgba(62,230,208,.12);color:var(--cac)}.cplegend .fvg{background:rgba(159,232,112,.12);color:var(--clime)}.cplegend .liq{background:rgba(245,197,66,.12);color:var(--cgold)}
 .cpplanb{margin-left:auto;flex:none;min-height:30px;border-radius:9px;border:1px solid #3A2626;background:#140C0C;color:#FF8A7A!important;padding:4px 10px;font-size:12px;font-weight:600}.cpplanb.on{background:#2A1414}
 .cpchartwrap{position:relative;flex:1;min-height:0}
-.cpchart{position:absolute;inset:0}.cpcanvas{position:absolute;inset:0}.cplayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.cpchart{position:absolute;inset:0}.cpcanvas{position:absolute;inset:0;z-index:0}.cplayer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 .cpz{position:absolute;border:1px solid;border-radius:3px}.cpz span{position:absolute;left:5px;top:1px;font-size:10px;font-weight:600;white-space:nowrap}
 .cppos-box{position:absolute}.cppos-win{background:rgba(8,153,129,.24)}.cppos-loss{background:rgba(242,54,69,.22)}.cppos-b{opacity:.55;outline:1px dashed rgba(230,237,243,.35);outline-offset:-1px}
 .cppos-entry{position:absolute;height:0;border-top:1px solid rgba(230,237,243,.75)}
-.cppos-tp{position:absolute;height:0;border-top:1px dashed rgba(63,217,154,.7)}.cppos-tp span{position:absolute;right:4px;top:-14px;font-size:10px;font-weight:600;color:#7FE8C2;white-space:nowrap}
+.cppos-tp{position:absolute;height:0;border-top:1px dashed rgba(63,217,154,.7)}.cppos-tp span{position:absolute;left:4px;top:-14px;font-size:10px;font-weight:600;color:#7FE8C2;white-space:nowrap}
 .cppos-pill{position:absolute;transform:translateX(-50%);padding:2px 8px;border-radius:3px;font-size:11px;font-weight:600;line-height:16px;color:#fff;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis}
 .cppos-pill-win{background:#089981}.cppos-pill-loss{background:#F23645}.cppos-pill-mid{background:#2A3542;box-shadow:0 0 0 1px rgba(230,237,243,.25)}
 @media (max-width:600px){.cppos-pill{font-size:10px;padding:1px 6px}}

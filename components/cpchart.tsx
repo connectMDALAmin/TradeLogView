@@ -99,7 +99,7 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
         items.push(<div key={k + 'e'} className="cppos-entry" style={{ left: x1, top: e, width: w }} />);
         i.tps.slice(0, -1).forEach((t, n) => { const v = y(t.p); if (v != null) items.push(<div key={k + 't' + n} className="cppos-tp" style={{ left: x1, top: v, width: w }}><span>{`TP${n + 1} · ${t.r}R`}</span></div>); });
         const up = tp < e; // target above entry on screen (long)
-        const pill = (kk: string, top: number, cls: string, text: string) => <div key={k + kk} className={`cppos-pill ${cls}`} style={{ left: x1 + w / 2, top }}>{text}</div>;
+        const pill = (kk: string, top: number, cls: string, text: string) => <div key={k + kk} className={`cppos-pill ${cls}`} style={{ left: x1 + w / 2, top: Math.max(4, Math.min(H - 24, top)) }}>{text}</div>;
         items.push(pill('pt', up ? tp - 22 : tp + 4, 'cppos-pill-win', `${b ? 'Plan B · ' : ''}Target: ${fmt(last.p, a.dp)} (${pct(last.p)}) · ${last.r}R`));
         items.push(pill('ps', up ? s + 4 : s - 22, 'cppos-pill-loss', `Stop: ${fmt(i.sl, a.dp)} (${pct(i.sl)})`));
         items.push(pill('pe', e - 9, 'cppos-pill-mid', `${i.dir === 'long' ? 'Long' : 'Short'} ${fmt(i.entry, a.dp)} · R:R 1 : ${last.r}`));
