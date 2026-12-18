@@ -1,7 +1,7 @@
 // Comparison pages (/compare). Facts about other products come from their own pricing pages,
 // checked on CHECKED; update them when prices change. Only list TradeLogView features that exist today.
 
-export const CHECKED = '2026-12-15';
+export const CHECKED = '2026-12-18';
 
 export type Tool = {
   id: string; name: string; site: string; pricing: string;
@@ -19,7 +19,7 @@ export const TOOLS_CMP: Record<string, Tool> = {
   },
   tradezella: {
     id: 'tradezella', name: 'TradeZella', site: 'https://www.tradezella.com', pricing: 'https://www.tradezella.com/pricing',
-    price: 'Essential $35/mo, Pro $59/mo', free: 'No free plan', trial: 'None listed on the pricing page',
+    price: 'Essential $35/mo ($315/yr), Pro $59/mo ($531/yr)', free: 'No free plan', trial: 'None listed on the pricing page',
     sync: 'Yes (auto-sync, upload or manual)', replay: 'Pro plan (1-second chart)', ai: 'Yes — 500 or 1,500 AI credits a month',
     good: ['Polished journal with a large set of reports', 'Trade replay and automated backtesting on Pro', 'Broker auto-sync on both plans'],
     watch: ['The cheapest plan tracks one active account', 'Replay and automated backtests need Pro at $59 a month', 'No free plan'],
@@ -87,14 +87,14 @@ export const COMPARES: Cmp[] = [
       { q: 'Is there a free trading journal?', a: 'Yes. TradeTally and TradeLogView have free plans with no time limit, and Tradervue has a limited free plan. A spreadsheet also works, but you lose the automatic statistics.' },
       { q: 'Do I need broker auto-sync?', a: 'It saves time if you trade every day. If you trade a few times a week, importing a CSV or MT4/MT5 history file once a week works just as well.' },
     ],
-    sources: [SRC.tradezella, SRC.tradervue, SRC.edgewonk, SRC.tradersync, SRC.tradetally, SRC.tradelogview], related: ['tradezella-alternative', 'tradetally-vs-tradelogview', 'how-to-keep-a-trading-journal'],
+    sources: [SRC.tradezella, SRC.tradervue, SRC.edgewonk, SRC.tradersync, SRC.tradetally, SRC.tradelogview], related: ['tradezella-vs-tradervue', 'tradezella-alternative', 'tradetally-vs-tradelogview', 'how-to-keep-a-trading-journal'],
   },
   {
     slug: 'tradezella-vs-tradervue', kicker: 'TradeZella vs Tradervue',
-    title: 'TradeZella vs Tradervue (2026): Price and Features',
-    desc: 'TradeZella vs Tradervue compared: prices, free plan, broker sync, trade replay, AI and who each one suits — plus a cheaper alternative for forex and MT5 traders.',
-    h1: 'TradeZella vs Tradervue',
-    intro: 'TradeZella is the newer, feature-heavy journal with replay and AI. Tradervue is the long-running one with a free plan and mentor tools. Here is how they compare on price and features.',
+    title: 'Tradervue vs TradeZella (2026): Pricing, Features, Free Plan',
+    desc: 'Tradervue vs TradeZella: monthly and yearly prices, free plan, broker sync, trade replay, AI and account limits, checked on each pricing page, and who each one suits.',
+    h1: 'Tradervue vs TradeZella: which trading journal is better?',
+    intro: 'Tradervue is the long-running journal with a free plan, unlimited accounts and mentor tools. TradeZella is the newer, feature-heavy one with trade replay, backtesting and AI credits. The short answer: Tradervue costs less to start and suits stock traders who share trades with a mentor; TradeZella gives you more built-in tools if you will pay $59 a month for Pro. Details below come from each company’s own pricing page.',
     tools: ['tradezella', 'tradervue', 'tradelogview'],
     verdict: [
       { h: 'Choose TradeZella if', p: 'you want trade replay, automated backtesting and AI in one place, and $59 a month for Pro is within budget.' },
@@ -103,7 +103,11 @@ export const COMPARES: Cmp[] = [
     ],
     faq: [
       { q: 'Is TradeZella better than Tradervue?', a: 'TradeZella has more built-in tools such as replay, backtesting and AI. Tradervue costs less to start, has a free plan and a strong mentor feature. Which is better depends on whether you will use those extra tools.' },
-      { q: 'Which is cheaper, TradeZella or Tradervue?', a: 'On monthly billing Tradervue Silver ($29.95) costs less than TradeZella Essential ($35), and Tradervue also has a limited free plan. Check both pricing pages for current yearly offers.' },
+      { q: 'Which is cheaper, TradeZella or Tradervue?', a: 'On monthly billing Tradervue Silver ($29.95) costs less than TradeZella Essential ($35), and Tradervue also has a limited free plan. Paid yearly, TradeZella Essential works out to about $26 a month ($315 a year); Tradervue’s pricing page lists no yearly price.' },
+      { q: 'How many accounts can I track?', a: 'Tradervue’s paid plans list unlimited trading accounts. TradeZella Essential tracks one active account (archived accounts are unlimited); Pro allows up to 50 active accounts.' },
+      { q: 'Do Tradervue and TradeZella have AI?', a: 'TradeZella includes AI credits: 500 a month on Essential and 1,500 on Pro. Tradervue’s pricing page does not list AI features.' },
+      { q: 'Do both sync with my broker?', a: 'Yes. Both list broker sync on their paid plans. If you trade forex on MT4 or MT5, check that your broker is on their supported list before paying, or use a journal that imports the MetaTrader history file.' },
+      { q: 'Which is better for forex traders?', a: 'Both started with stock traders in mind. TradeZella’s replay and backtesting work across markets; Tradervue is strongest for stocks. For forex, gold and MT4/MT5 accounts, including cent and prop firm accounts, TradeLogView is built for that and starts free.' },
     ],
     sources: [SRC.tradezella, SRC.tradervue, SRC.tradelogview], related: ['best-trading-journal', 'tradezella-alternative', 'how-to-keep-a-trading-journal'],
   },
