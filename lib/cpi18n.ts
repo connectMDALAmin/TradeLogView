@@ -21,6 +21,7 @@ const UI = {
     signIn: 'Please sign up or log in to ask Copilot questions. Automatic updates keep running.', missed: 'I didn’t catch that. Tap and try again.',
     blocked: 'Microphone access was blocked. Allow it in the browser, or type your question.', noSR: 'Voice input works in Chrome and Edge. Type your question instead.',
     ask: 'Ask about the chart…', askBtn: 'Ask', lang: 'Copilot language', error: 'Something went wrong. Please try again.',
+    noVoice: 'HD voice is busy and this device has no voice for this language, so the answer is shown as text.',
   },
   bn: {
     start: 'কপাইলট চালু করতে ট্যাপ করুন', startBtn: 'কপাইলট চালু করুন', talk: 'কথা বলতে ট্যাপ করুন', stopAns: 'থামুন ও উত্তর দিন', mute: 'মিউট', unmute: 'আনমিউট',
@@ -31,6 +32,7 @@ const UI = {
     signIn: 'কপাইলটকে প্রশ্ন করতে সাইন আপ বা লগ ইন করুন। অটো আপডেট চলতে থাকবে।', missed: 'বুঝতে পারিনি। আবার ট্যাপ করে বলুন।',
     blocked: 'মাইক্রোফোন ব্লক করা আছে। ব্রাউজারে অনুমতি দিন, অথবা প্রশ্ন লিখে পাঠান।', noSR: 'ভয়েস ইনপুট Chrome আর Edge এ কাজ করে। প্রশ্ন লিখে পাঠান।',
     ask: 'চার্ট নিয়ে প্রশ্ন করুন…', askBtn: 'জিজ্ঞেস', lang: 'কপাইলটের ভাষা', error: 'কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।',
+    noVoice: 'HD ভয়েস এখন ব্যস্ত, আর এই ডিভাইসে বাংলা ভয়েস নেই, তাই উত্তরটা লেখায় দেখানো হচ্ছে।',
   },
   hi: {
     start: 'Copilot शुरू करने के लिए टैप करें', startBtn: 'Copilot शुरू करें', talk: 'बोलने के लिए टैप करें', stopAns: 'रोकें और जवाब दें', mute: 'म्यूट', unmute: 'अनम्यूट',
@@ -41,6 +43,7 @@ const UI = {
     signIn: 'Copilot से सवाल पूछने के लिए साइन अप या लॉग इन करें। अपने-आप होने वाले अपडेट चलते रहेंगे।', missed: 'समझ नहीं आया। फिर से टैप करके बोलें।',
     blocked: 'माइक्रोफ़ोन ब्लॉक है। ब्राउज़र में अनुमति दें, या अपना सवाल लिखें।', noSR: 'आवाज़ से सवाल Chrome और Edge में काम करता है। सवाल लिखकर पूछें।',
     ask: 'चार्ट के बारे में पूछें…', askBtn: 'पूछें', lang: 'Copilot की भाषा', error: 'कुछ गड़बड़ हो गई। फिर से कोशिश करें।',
+    noVoice: 'HD आवाज़ अभी व्यस्त है और इस डिवाइस में हिन्दी आवाज़ नहीं है, इसलिए जवाब टेक्स्ट में दिखाया जा रहा है।',
   },
 } as const;
 export type UiKey = keyof typeof UI.en;

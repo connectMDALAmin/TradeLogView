@@ -13,9 +13,12 @@ function lib(): Promise<any> {
 }
 
 export type Callout = { p: number; label: string };
-type Props = { bars: Bar[]; a: Analysis | null; showB: boolean; callouts: Callout[]; viewKey: string };
+/** Optional drawings, all off by default so the chart stays clean: order blocks, FVGs, sweeps, BOS/CHoCH and the AI path. */
+export type Layers = { ob: boolean; fvg: boolean; liq: boolean; bos: boolean; path: boolean };
+export const NO_LAYERS: Layers = { ob: false, fvg: false, liq: false, bos: false, path: false };
+type Props = { bars: Bar[]; a: Analysis | null; showB: boolean; callouts: Callout[]; viewKey: string; layers?: Layers };
 
-export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
+export function CpChart({ bars, a, showB, callouts, viewKey, layers = NO_LAYERS }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const api = useRef<{ chart: any; series: any; lines: any[]; key: string } | null>(null);
   const [, setTick] = useState(0);
@@ -67,12 +70,12 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
     if (a?.planB && showB) draw(a.planB, true);
     const times = new Set(bars.map((b) => b.t));
     const mk = [
-      ...(a?.events || []).filter((e) => times.has(e.t)).map((e) => ({ time: e.t, position: e.dir === 'long' ? 'belowBar' : 'aboveBar', color: e.type === 'CHoCH' ? '#E6EDF3' : e.dir === 'long' ? '#3FD99A' : '#FF8A7A', shape: e.dir === 'long' ? 'arrowUp' : 'arrowDown', text: `${e.type} ${e.dir === 'long' ? '↑' : '↓'}` })),
-      ...(a?.sweeps || []).filter((s) => times.has(s.t)).map((s) => ({ time: s.t, position: s.dir === 'long' ? 'belowBar' : 'aboveBar', color: '#F5C542', shape: 'circle', text: 'Sweep' })),
+      ...(layers.bos ? a?.events || [] : []).filter((e) => times.has(e.t)).map((e) => ({ time: e.t, position: e.dir === 'long' ? 'belowBar' : 'aboveBar', color: e.type === 'CHoCH' ? '#E6EDF3' : e.dir === 'long' ? '#3FD99A' : '#FF8A7A', shape: e.dir === 'long' ? 'arrowUp' : 'arrowDown', text: `${e.type} ${e.dir === 'long' ? '↑' : '↓'}` })),
+      ...(layers.liq ? a?.sweeps || [] : []).filter((s) => times.has(s.t)).map((s) => ({ time: s.t, position: s.dir === 'long' ? 'belowBar' : 'aboveBar', color: '#F5C542', shape: 'circle', text: 'Sweep' })),
     ].sort((p, q) => p.time - q.time);
     x.series.setMarkers(mk);
     requestAnimationFrame(bump);
-  }, [ready, bars, a, showB, viewKey]);
+  }, [ready, bars, a, showB, viewKey, layers.bos, layers.liq]);
 
   // Drawings layer (re-placed on every scroll, zoom and resize).
   const x = api.current, el = box.current;
@@ -90,11 +93,22 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
       return <div key={key} className="cpz" style={{ left: l, top, width: w, height: h, background: bg, borderColor: bd }}>{label && <span style={{ color: lc }}>{label}</span>}</div>;
     };
     const items: React.ReactNode[] = [];
-    a.zones.slice(0, 4).forEach((z, k) => items.push(rect('z' + k, xt(z.t), right, z.top, z.bot, z.dir === 'long' ? (z.kind === 'FVG' ? 'rgba(159,232,112,.08)' : 'rgba(62,230,208,.08)') : 'rgba(255,107,90,.07)', z.dir === 'long' ? (z.kind === 'FVG' ? 'rgba(159,232,112,.38)' : 'rgba(62,230,208,.38)') : 'rgba(255,107,90,.35)', `${z.dir === 'long' ? 'Bull' : 'Bear'} ${z.kind}`, z.dir === 'long' ? (z.kind === 'FVG' ? '#9FE870' : '#3EE6D0') : '#FF8A7A')));
+    a.zones.slice(0, 4).filter((z) => (z.kind === 'FVG' ? layers.fvg : layers.ob)).forEach((z, k) => items.push(rect('z' + k, xt(z.t), right, z.top, z.bot, z.dir === 'long' ? (z.kind === 'FVG' ? 'rgba(159,232,112,.08)' : 'rgba(62,230,208,.08)') : 'rgba(255,107,90,.07)', z.dir === 'long' ? (z.kind === 'FVG' ? 'rgba(159,232,112,.38)' : 'rgba(62,230,208,.38)') : 'rgba(255,107,90,.35)', `${z.dir === 'long' ? 'Bull' : 'Bear'} ${z.kind}`, z.dir === 'long' ? (z.kind === 'FVG' ? '#9FE870' : '#3EE6D0') : '#FF8A7A')));
     // Position box: starts at the signal candle, gradient stop and target zones, lines with price tags on the right.
     const pos = (i: Idea, b: boolean) => {
       const k = b ? 'B' : 'I';
       const sig = [...(a.events || [])].filter((ev) => ev.dir === i.dir).sort((p, q) => q.t - p.t)[0]?.t ?? i.zone?.t ?? bars[Math.max(0, bars.length - 25)].t;
+      // Signal pills: this idea's signal candle, and the last opposite signal before it.
+      if (!b) {
+        const opp = [...(a.events || [])].filter((ev) => ev.dir !== i.dir && ev.t < sig).sort((p, q) => q.t - p.t)[0];
+        const pill = (kk: string, t: number, d: 'long' | 'short', strong: boolean) => {
+          const bar = bars.find((q) => q.t === t), px = ts.timeToCoordinate(t); if (!bar || px == null || px < 0 || px > right) return;
+          const v = y(d === 'long' ? bar.l : bar.h); if (v == null) return;
+          items.push(<div key={kk} className={'cpsig ' + d} style={{ left: px, top: d === 'long' ? v + 6 : v - 30 }}>{d === 'long' ? 'Bullish' : 'Bearish'}{strong ? '+' : ''}</div>);
+        };
+        if (opp) pill('so', opp.t, opp.dir, false);
+        if (a.events?.some((ev) => ev.t === sig)) pill('si', sig, i.dir, i.confidence === 'high');
+      }
       // Fixed length like a drawn position tool: from the signal candle to ~10 bars past the last candle, never into the tag column.
       const tagW = 104, maxX = Math.max(0, right - tagW - 6), sx = xt(sig);
       const x2 = Math.min(maxX, Math.max(lastX + step * 10, sx + step * 24));
@@ -120,7 +134,7 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
         tags.forEach((t, n) => items.push(<div key={k + 'g' + n} className={`cppos-tag ${t.cls}${b ? ' cppos-b' : ''}`} style={{ left: x2 + 4, top: tops[n] }}>{t.text}</div>));
       }
       const t1 = y(i.tps[0].p), t2 = y(i.tps[Math.min(1, i.tps.length - 1)].p);
-      if (e != null && t1 != null && t2 != null && c != null) {
+      if (layers.path && e != null && t1 != null && t2 != null && c != null) {
         const back = e + (t1 - e) * 0.35;
         items.push(<svg key={(b ? 'B' : 'I') + 'p'} className="cpproj" width={W} height={H} aria-hidden="true"><polyline points={`${lastX},${c} ${fx(6)},${e} ${fx(14)},${t1} ${fx(18)},${back} ${fx(27)},${t2}`} fill="none" stroke={b ? '#FF8A7A' : '#3EE6D0'} strokeWidth="2" strokeDasharray="6 5" /></svg>);
       }
@@ -128,7 +142,7 @@ export function CpChart({ bars, a, showB, callouts, viewKey }: Props) {
     if (a.idea) pos(a.idea, false);
     if (a.planB && showB) pos(a.planB, true);
     callouts.forEach((c, k) => { const v = y(c.p); if (v != null && v > 10 && v < H - 10) items.push(<div key={'c' + k} className="cpcall" style={{ top: v - 14, left: Math.max(8, right * (0.1 + k * 0.18)) }}>{c.label} · {fmt(c.p, a.dp)}</div>); });
-    if (lastX < right) items.push(<div key="proj" className="cpprojlbl" style={{ left: lastX + step * 2 }}>AI projection</div>);
+    if (layers.path && lastX < right) items.push(<div key="proj" className="cpprojlbl" style={{ left: lastX + step * 2 }}>AI projection</div>);
     layer = <div className="cplayer">{items}</div>;
   }
 

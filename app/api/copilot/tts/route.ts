@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-const MODEL = process.env.COPILOT_TTS_MODEL || 'gemini-3.8-flash-tts';
+// Models are tried in order; each has its own quota, so when one is used up the next one speaks.
+const MODELS = (process.env.COPILOT_TTS_MODELS || 'gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts').split(',').map((x) => x.trim()).filter(Boolean);
 const VOICE = process.env.COPILOT_TTS_VOICE || 'Charon';
 const DAY_CAP = Number(process.env.COPILOT_TTS_DAILY || 150);
 const STYLE: Record<CpLang, string> = {
@@ -20,6 +21,7 @@ const STYLE: Record<CpLang, string> = {
 // Small per-instance cache (the same update is often spoken to many users) and per-user daily counts.
 const cache = new Map<string, Buffer>();
 const uses = new Map<string, { day: string; n: number }>();
+const spent = new Map<string, number>(); // key+model → time until which it is skipped after a 429
 const remember = (k: string, b: Buffer) => { cache.set(k, b); if (cache.size > 60) cache.delete(cache.keys().next().value as string); };
 
 /** 16-bit mono PCM → WAV. */
@@ -45,13 +47,14 @@ function audioOf(d: any): { data: string; mime?: string } | null {
 export async function POST(req: Request) {
   const c = await ctx(req); if ('err' in c) return c.err;
   if (c.p.blocked) return json({ error: 'This account is blocked.' }, 403);
-  const key = process.env.GEMINI_API_KEY || process.env.GEMINI_PAID_API_KEY;
-  if (!key) return json({ error: 'HD voice is not set up.' }, 503);
+  // A paid key (billing on) first, then the free-tier key.
+  const keys = [process.env.GEMINI_PAID_API_KEY, process.env.GEMINI_API_KEY].filter((k): k is string => !!k);
+  if (!keys.length) return json({ error: 'HD voice is not set up.' }, 503);
   const b = await req.json().catch(() => ({}));
   const text = String(b?.text || '').replace(/\s+/g, ' ').trim().slice(0, 1500), lang: CpLang = isCpLang(b?.lang) ? b.lang : 'en';
   if (text.length < 2) return json({ error: 'Nothing to say.' }, 400);
 
-  const id = createHash('sha1').update(`${MODEL}|${VOICE}|${lang}|${text}`).digest('hex');
+  const id = createHash('sha1').update(`${VOICE}|${lang}|${text}`).digest('hex');
   const hit = cache.get(id);
   if (hit) return new Response(new Uint8Array(hit), { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' } });
 
@@ -60,28 +63,37 @@ export async function POST(req: Request) {
   if (!c.admin && n >= DAY_CAP) return json({ error: 'Daily HD voice limit reached.' }, 429);
   uses.set(c.uid, { day, n: n + 1 });
 
-  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 45_000);
-  try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST', signal: ac.signal,
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        model: MODEL,
-        input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: STYLE[lang] }] }] }],
-        response_format: { type: 'audio', mime_type: 'audio/wav' },
-        generation_config: { speech_config: [{ voice: VOICE }] },
-      }),
-    });
-    const raw = await r.text();
-    if (!r.ok) { console.error('copilot tts', r.status, raw.slice(0, 300)); return json({ error: 'HD voice is busy.' }, r.status === 429 ? 429 : 503); }
-    const got = audioOf(JSON.parse(raw));
-    if (!got) { console.error('copilot tts: no audio', raw.slice(0, 300)); return json({ error: 'HD voice returned no audio.' }, 503); }
-    let buf: Buffer = Buffer.from(got.data, 'base64');
-    if (buf.subarray(0, 4).toString('ascii') !== 'RIFF') buf = wav(buf, Number(/rate=(\d+)/.exec(got.mime || '')?.[1]) || 24000);
-    remember(id, buf);
-    return new Response(new Uint8Array(buf), { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store' } });
-  } catch (e: any) {
-    console.error('copilot tts', e?.message || e);
-    return json({ error: 'HD voice is not available right now.' }, 503);
-  } finally { clearTimeout(timer); }
+  let limited = false;
+  for (const key of keys) for (const model of MODELS) {
+    const slot = key.slice(-6) + '|' + model;
+    if ((spent.get(slot) || 0) > Date.now()) { limited = true; continue; }
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 40_000);
+    try {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST', signal: ac.signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          model,
+          input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: STYLE[lang] }] }] }],
+          response_format: { type: 'audio', mime_type: 'audio/wav' },
+          generation_config: { speech_config: [{ voice: VOICE }] },
+        }),
+      });
+      const raw = await r.text();
+      if (!r.ok) {
+        console.error('copilot tts', model, r.status, raw.slice(0, 200));
+        if (r.status === 429) { limited = true; spent.set(slot, Date.now() + 60 * 60_000); }
+        continue;
+      }
+      const got = audioOf(JSON.parse(raw));
+      if (!got) { console.error('copilot tts: no audio', model, raw.slice(0, 200)); continue; }
+      let buf: Buffer = Buffer.from(got.data, 'base64');
+      if (buf.subarray(0, 4).toString('ascii') !== 'RIFF') buf = wav(buf, Number(/rate=(\d+)/.exec(got.mime || '')?.[1]) || 24000);
+      remember(id, buf);
+      return new Response(new Uint8Array(buf), { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', 'X-TTS-Model': model } });
+    } catch (e: any) {
+      console.error('copilot tts', model, e?.message || e);
+    } finally { clearTimeout(timer); }
+  }
+  return json({ error: limited ? 'HD voice limit reached for now.' : 'HD voice is not available right now.' }, limited ? 429 : 503);
 }
