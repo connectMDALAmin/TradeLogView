@@ -114,17 +114,32 @@ export default function Copilot() {
     hush(); const id = sayId.current, l = langRef.current, said = forSpeech(text, l);
     const u = userRef.current;
     if (u && !demoRef.current && Date.now() > hdOffUntil.current) {
-      try {
-        const r = await fetch('/api/copilot/tts', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await u.getIdToken()) }, body: JSON.stringify({ text: said, lang: l }) });
+      // The first sentence goes alone so speech starts in a few seconds; the rest is made at the same time and plays after it.
+      const sents = said.split(/(?<=[.!?।])\s+/).filter(Boolean), chunks: string[] = [];
+      for (const t of sents) { const last = chunks[chunks.length - 1]; if (chunks.length > 1 && last.length + t.length < 320) chunks[chunks.length - 1] = last + ' ' + t; else chunks.push(t); }
+      const token = await u.getIdToken().catch(() => '');
+      const fail = (st: number) => { hdOffUntil.current = Date.now() + (st === 429 ? 6 * 3600_000 : 10 * 60_000); };
+      const reqs = chunks.map((t) => fetch('/api/copilot/tts', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ text: t, lang: l }) })
+        .then((r) => { if (!r.ok) { fail(r.status); throw new Error('hd'); } return r.blob(); }));
+      reqs.forEach((q) => q.catch(() => {}));
+      for (let k = 0; k < chunks.length; k++) {
+        let blob: Blob;
+        try { blob = await reqs[k]; } catch {
+          if (id !== sayId.current || mRef.current) return;
+          browserSay(chunks.slice(k).join(' '), l, id); return; // finish with the browser voice
+        }
         if (id !== sayId.current) return;
-        if (!r.ok) { hdOffUntil.current = Date.now() + (r.status === 429 ? 6 * 3600_000 : 10 * 60_000); throw new Error('hd'); }
-        const url = URL.createObjectURL(await r.blob());
-        if (id !== sayId.current) { URL.revokeObjectURL(url); return; }
-        const au = new Audio(url); audioRef.current = au;
-        const done = () => { URL.revokeObjectURL(url); if (audioRef.current === au) audioRef.current = null; setVoice((v) => (v === 'speaking' ? 'idle' : v)); };
-        au.onplay = () => setVoice('speaking'); au.onended = done; au.onerror = done;
-        await au.play(); return;
-      } catch { if (id !== sayId.current || mRef.current) return; }
+        const url = URL.createObjectURL(blob), au = new Audio(url); audioRef.current = au;
+        const ok = await new Promise<boolean>((res) => {
+          au.onplay = () => setVoice('speaking');
+          au.onended = () => res(true); au.onerror = () => res(false); au.onpause = () => { if (!au.ended) res(false); };
+          au.play().catch(() => res(false));
+        });
+        URL.revokeObjectURL(url); if (audioRef.current === au) audioRef.current = null;
+        if (id !== sayId.current) return;
+        if (!ok) { if (k === 0 && !mRef.current) { browserSay(said, l, id); return; } break; }
+      }
+      setVoice((v) => (v === 'speaking' ? 'idle' : v)); return;
     }
     browserSay(said, l, id);
   }, [hush]); // eslint-disable-line
