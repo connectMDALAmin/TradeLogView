@@ -70,3 +70,6 @@ Sitemap resubmitted. Still to request (quota): japan, hong-kong, new-zealand, br
 Not done: Bing Webmaster Tools (not signed in; signing up means accepting Microsoft's terms, owner's step). YouTube Short skipped. Platform posts (pins, 2 Quora answers, Facebook holiday post, AlternativeTo and SaaSHub listings) drafted for the owner's yes.
 
 For the next daily runs: week 1 website tasks are all done; do not redo them. Next plan item is week 2 (MT5 trading journal page upgrade). Recheck the holiday table on 2 Jan (year change) and set HOLIDAYS_CHECKED when rechecked.
+Posted 19 Dec on the owner's yes:
+- Pinterest (board Forex and Gold Trading Calculators, image upload, utm_source=pinterest): pin 207236020351432395 market clock -> /tools/forex-market-hours; 207236020351432396 Nigeria sessions -> /tools/forex-market-hours/nigeria; 207236020351432399 Malaysia hours -> /tools/forex-market-hours/malaysia. Profile now 17 pins.
+- Quora answer from the TradeLogView profile, with disclosure: https://www.quora.com/What-is-the-Forex-trading-session-in-Nigeria-time/answer/TradeLogView
