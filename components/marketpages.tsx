@@ -6,7 +6,7 @@ import { GoldStatus } from './goldstatus';
 import { PLACES, Place, placeName, placeSentence } from '@/lib/places';
 import { zonedToUtc } from '@/lib/sessions';
 import { FESTIVE, HOLIDAYS_2027, HOLIDAYS_CHECKED, HOLIDAY_SOURCES } from '@/lib/holidays';
-import { clockChanges, dayClock, goldText, londonText, longDate, newYorkText, overlapText, rangeText, sessionPeriods, shortDate, spans, weekText } from '@/lib/hoursfacts';
+import { clockChanges, dateClock, dayClock, goldText, londonText, longDate, newYorkText, overlapText, rangeText, sessionPeriods, shortDate, spans, weekText } from '@/lib/hoursfacts';
 import { crumbsLd, faqLd, ld, SITE_URL, BRAND } from '@/lib/seo';
 
 export const YEAR = 2027;
@@ -60,7 +60,7 @@ export function PlaceLocal({ pl }: { pl: Place }) {
   const gap = `${shortDate(n1)} – ${shortDate(dayBefore(l1))} and ${shortDate(l2)} – ${shortDate(dayBefore(n2))}`;
   const line = (sp: ReturnType<typeof spans>, pre = '') => sp.map((s) => <span key={s.value} className="mhspan"><b>{pre}{s.value}</b> <small>({rangeText(s.ranges)})</small></span>);
   const rows = sessionPeriods(YEAR, tz);
-  const xmas = (d: [number, number, number], h: number) => dayClock(zonedToUtc(d[0], d[1], d[2], h, 'America/New_York'), tz);
+  const xmas = (d: [number, number, number], h: number) => dateClock(zonedToUtc(d[0], d[1], d[2], h, 'America/New_York'), tz);
   return (<>
     <section id="local"><h2>London and New York session in {c} ({YEAR})</h2>
       <p>The direct answer for {city} time ({pl.zone}). Each time is shown with the dates it applies to, so the daylight saving switches in London and New York are already counted.</p>
@@ -70,7 +70,8 @@ export function PlaceLocal({ pl }: { pl: Place }) {
         <p><b>London–New York overlap (busiest hours):</b> {line(ov)}</p>
         <p><b>Forex week opens:</b> {line(wkOpen)}</p>
         <p><b>Forex week closes:</b> {line(wkClose)}</p>
-        <p><b>Gold (XAUUSD) opens:</b> {line(gOpen)} <b>Daily gold break:</b> {line(gPause)}</p>
+        <p><b>Gold (XAUUSD) opens:</b> {line(gOpen)}</p>
+        <p><b>Daily gold break:</b> {line(gPause)}</p>
       </div>
       <p>{local.length ? `${placeSentence(pl)} changes its own clocks in ${YEAR} (${local.map((x) => `${x.forward ? 'forward' : 'back'} on ${longDate(x.date)}, ${x.from} to ${x.to}`).join('; ')}), so the times move on those dates as well as when London and New York change theirs.` : `${placeSentence(pl)} does not change its clocks in ${YEAR}, so the times above move only when New York (${nyCh}) and London (${ldnCh}) change theirs.`} In the weeks when only New York is on summer time ({gap}), the New York session starts an hour earlier while London stays put, so the overlap lasts five hours instead of four.</p>
       {pl.note && <p>{pl.note}</p>}
@@ -81,7 +82,7 @@ export function PlaceLocal({ pl }: { pl: Place }) {
       <p className="mute small">Sessions follow each city’s business hours: Sydney 07:00–16:00, Tokyo 09:00–18:00, London 08:00–17:00 and New York 08:00–17:00 local time. Times in {pl.zone}.</p>
     </section>
     <section id="holidays"><h2>Christmas and New Year forex hours in {c}</h2>
-      <p>Most brokers close forex early on Thursday 24 December 2026, around {xmas([2026, 12, 24], 17)} {city} time (some an hour earlier), stay closed on Christmas Day, and reopen at the normal Sunday open, {xmas([2026, 12, 27], 17)}. New Year is the same: an early close on Thursday 31 December, closed on 1 January, and the market reopens {xmas([2027, 1, 3], 17)} {city} time. Gold closes earlier on Christmas Eve at many brokers. <Link href="/forex-market-holidays">See all forex market holidays for {YEAR} →</Link></p>
+      <p>Most brokers close forex early on Christmas Eve (Thursday 24 December 2026 in New York), around {xmas([2026, 12, 24], 17)} {city} time (some an hour earlier), stay closed on Christmas Day, and reopen at the normal Sunday open, {xmas([2026, 12, 27], 17)}. New Year is the same: an early close on Thursday 31 December, closed on 1 January, and the market reopens {xmas([2027, 1, 3], 17)} {city} time. Gold closes earlier on Christmas Eve at many brokers. <Link href="/forex-market-holidays">See all forex market holidays for {YEAR} →</Link></p>
     </section>
   </>);
 }
@@ -89,10 +90,10 @@ export function PlaceLocal({ pl }: { pl: Place }) {
 /** Extra FAQ items for a country page, computed for that country. */
 export function placeFaq(pl: Place) {
   const c = pl.country, local = clockChanges(pl.tz, YEAR);
-  const xmas = dayClock(zonedToUtc(2026, 12, 24, 17, 'America/New_York'), pl.tz), back = dayClock(zonedToUtc(2027, 1, 3, 17, 'America/New_York'), pl.tz);
+  const xmas = dateClock(zonedToUtc(2026, 12, 24, 17, 'America/New_York'), pl.tz), back = dateClock(zonedToUtc(2027, 1, 3, 17, 'America/New_York'), pl.tz);
   return [
     { q: `Does ${c} use daylight saving time?`, a: local.length ? `Yes. In ${YEAR} clocks in ${pl.city} go ${local.map((x) => `${x.forward ? 'forward' : 'back'} on ${longDate(x.date)} (${x.from} to ${x.to})`).join(' and ')}. The session times on this page already include these changes.` : `No. ${pl.city} stays on the same time all year, so forex session times in ${c} change only when London, New York or Sydney change their clocks.` },
-    { q: `Is the forex market open on Christmas and New Year in ${c}?`, a: `Most brokers are closed on Friday 25 December 2026 and Friday 1 January 2027. On 24 and 31 December forex usually closes early, around ${xmas} ${pl.city} time, and the market reopens at the normal Sunday open, ${back} after New Year.` },
+    { q: `Is the forex market open on Christmas and New Year in ${c}?`, a: `Most brokers are closed on Friday 25 December 2026 and Friday 1 January 2027. On 24 and 31 December forex usually closes early: on Christmas Eve that is around ${xmas} ${pl.city} time, and the market reopens at the normal Sunday open, ${back} after New Year.` },
   ];
 }
 
@@ -124,7 +125,7 @@ export function HolidaysPage() {
       <section id="local-times"><h2>Christmas and New Year closing times in your country</h2>
         <p>The usual early close is around 17:00 New York time (some brokers close an hour earlier). The market reopens at the normal Sunday open, 17:00 New York time. Here is what that means in local time:</p>
         <div className="cmpwrap"><table className="cmp mhtbl"><thead><tr><th>Country</th><th>Closes 24 Dec (about)</th><th>Reopens after Christmas</th><th>Closes 31 Dec (about)</th><th>Reopens after New Year</th></tr></thead>
-          <tbody>{world().map((p) => { const f = (y: number, m: number, d: number) => dayClock(zonedToUtc(y, m, d, 17, 'America/New_York'), p.tz); return <tr key={p.slug}><td><Link href={`/tools/forex-market-hours/${p.slug}`}>{placeName(p)}</Link> <small className="mute">{p.zone}</small></td><td>{f(2026, 12, 24)}</td><td>{f(2026, 12, 27)}</td><td>{f(2026, 12, 31)}</td><td>{f(2027, 1, 3)}</td></tr>; })}</tbody></table></div>
+          <tbody>{world().map((p) => { const f = (y: number, m: number, d: number) => dateClock(zonedToUtc(y, m, d, 17, 'America/New_York'), p.tz); return <tr key={p.slug}><td><Link href={`/tools/forex-market-hours/${p.slug}`}>{placeName(p)}</Link> <small className="mute">{p.zone}</small></td><td>{f(2026, 12, 24)}</td><td>{f(2026, 12, 27)}</td><td>{f(2026, 12, 31)}</td><td>{f(2027, 1, 3)}</td></tr>; })}</tbody></table></div>
       </section>
       <section id="holidays-2027"><h2>Forex market holidays {YEAR}</h2>
         <p>These are the {YEAR} holidays in the three biggest trading centres that change how the forex market trades. Forex stays open on all of them except New Year’s Day, but liquidity, spreads and broker hours for gold and indices change.</p>

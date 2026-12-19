@@ -15,6 +15,8 @@ export function clock(ms: number, tz: string, ref?: number) {
 }
 /** "Monday 06:00" in `tz`. */
 export const dayClock = (ms: number, tz: string) => `${DAYS[partsIn(ms, tz).wd]} ${clock(ms, tz)}`;
+/** "Friday 25 Dec, 06:00" in `tz`. */
+export const dateClock = (ms: number, tz: string) => { const p = partsIn(ms, tz); return `${DAYS[p.wd]} ${p.d} ${MON[p.m - 1]}, ${clock(ms, tz)}`; };
 export const shortDate = (x: Ymd) => `${x.d} ${MON[x.m - 1]}`;
 export const longDate = (x: Ymd) => `${DAYS[new Date(Date.UTC(x.y, x.m - 1, x.d)).getUTCDay()]} ${x.d} ${MON[x.m - 1]} ${x.y}`;
 
