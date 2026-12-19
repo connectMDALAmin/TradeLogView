@@ -62,8 +62,9 @@ export default function Copilot() {
   const [hist, setHist] = useState<Hist[]>([]);
   const [demos, setDemos] = useState<Demo[]>([]);
   const [tab, setTab] = useState<'ideas' | 'demo'>('ideas');
-  const [now, setNow] = useState(Date.now());
-  const [nextAuto, setNextAuto] = useState(Date.now() + AUTO_MS);
+  // Start from fixed values so the server HTML and the first browser render match (React error 418); real times are set after mount.
+  const [now, setNow] = useState(0);
+  const [nextAuto, setNextAuto] = useState(AUTO_MS);
   const [callouts, setCallouts] = useState<Callout[]>([]);
   const lastKey = useRef<string | null | undefined>(undefined);
   const recRef = useRef<any>(null);
@@ -87,7 +88,7 @@ export default function Copilot() {
     const go = () => fetch('/api/ticker', { cache: 'no-store' }).then((r) => r.json()).then((j) => Array.isArray(j?.ticks) && setTicks(j.ticks)).catch(() => {});
     go(); const id = setInterval(go, 30_000); return () => clearInterval(id);
   }, []);
-  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  useEffect(() => { const t = Date.now(); setNow(t); setNextAuto((n) => (n === AUTO_MS ? t + AUTO_MS : n)); const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   useEffect(() => { setDemos(load('tlv.cp.demo', [])); setHist(load('tlv.cp.ideas.' + new Date().toISOString().slice(0, 10), [])); }, []);
 
   // --- voice --------------------------------------------------------------
@@ -289,7 +290,7 @@ export default function Copilot() {
       <div className="cpbrief" aria-label="Market brief">
         <span className="cpbrief-l"><i />MARKET BRIEF</span>
         <div className="cpbrief-v"><div className="cpbrief-run">{[...brief, ...brief].map((n, k) => <span key={k} aria-hidden={k >= brief.length || undefined}><b style={{ color: n.c }}>{n.tag}</b>{n.text}</span>)}</div></div>
-        <span className="cpbrief-r mono">UTC {utc}</span>
+        <span className="cpbrief-r mono">UTC {now ? utc : "--:--:--"}</span>
       </div>
 
       <header className="cphead">
@@ -307,7 +308,7 @@ export default function Copilot() {
         </div>
         <div className="cqstat">
           <div><small>SESSION</small><b className="ac">{a?.lv.session ?? '…'}{a && a.lv.session !== 'Closed' ? ' · open' : ''}</b></div>
-          <div><small>NEW YORK IN</small><b className="mono">{mmss((nyOpen - now) / 1000)}</b></div>
+          <div><small>NEW YORK IN</small><b className="mono">{now ? mmss((nyOpen - now) / 1000) : '--:--'}</b></div>
         </div>
         <div className="cpbadge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" /></svg>Analysis only · Demo trade only</div>
         <Link href="/app" className="cpclose" aria-label="Close Copilot">✕</Link>
@@ -353,7 +354,7 @@ export default function Copilot() {
 
         <aside className="cpright" aria-label="AI Copilot">
           <div className={'cqcard cpai ' + voice}>
-            <div className="cpai-top"><span><i />Live · watching {sym}</span><span>Auto update · next in <b className="mono">{mmss((nextAuto - now) / 1000)}</b></span></div>
+            <div className="cpai-top"><span><i />Live · watching {sym}</span><span>Auto update · next in <b className="mono">{!now ? '--:--' : mmss((nextAuto - now) / 1000)}</b></span></div>
             <Orb state={muted && voice !== 'off' ? 'idle' : voice} label={orbLabel} onClick={voice === 'off' ? start : listen} />
             <div className="cpai-t">{title}</div>
             {heard && (voice === 'listening' || voice === 'thinking') && <div className="cpai-heard">“{heard}”</div>}

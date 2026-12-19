@@ -137,7 +137,7 @@ export function Footer() {
 
       <div className="ftfine">
         <p><b>Risk warning:</b> trading forex, CFDs, metals and crypto carries a high risk of losing money. {c.siteName} is a journal and analytics tool, not a broker or financial adviser, and nothing on this site is financial advice.</p>
-        <div className="ftrow"><span>© {new Date().getFullYear()} {c.siteName}. All rights reserved.{c.dev.name ? <> Built by {c.dev.name}.</> : null}</span><LangPicker /></div>
+        <div className="ftrow"><span suppressHydrationWarning>© {new Date().getFullYear()} {c.siteName}. All rights reserved.{c.dev.name ? <> Built by {c.dev.name}.</> : null}</span><LangPicker /></div>
       </div>
     </footer>
   );

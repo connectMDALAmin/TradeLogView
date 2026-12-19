@@ -45,13 +45,17 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b7a62' };
 
+// Chrome's built-in page translation (and some extensions) wrap or move text nodes that React owns. When React later
+// removes or inserts next to such a node, the browser throws "removeChild/insertBefore: not a child of this node"
+// and the page crashes. These guards make those two calls no-ops in that case (React issue #11538).
+const DOM_GUARD = "(function(){if(typeof Node!=='function'||!Node.prototype)return;var rc=Node.prototype.removeChild;Node.prototype.removeChild=function(c){if(c&&c.parentNode!==this){return c}return rc.apply(this,arguments)};var ib=Node.prototype.insertBefore;Node.prototype.insertBefore=function(n,r){if(r&&r.parentNode!==this){return ib.call(this,n,null)}return ib.apply(this,arguments)}})()";
 // Registers the service worker that makes TradeLogView installable as an app (Windows, Android, Chrome).
 const SW_SCRIPT = "if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${interTight.variable} ${poppins.variable}`} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: CONSENT_SCRIPT }} /><script type="application/ld+json" dangerouslySetInnerHTML={ld([orgLd, siteLd])} /><script dangerouslySetInnerHTML={{ __html: SW_SCRIPT }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: DOM_GUARD }} /><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: CONSENT_SCRIPT }} /><script type="application/ld+json" dangerouslySetInnerHTML={ld([orgLd, siteLd])} /><script dangerouslySetInnerHTML={{ __html: SW_SCRIPT }} /></head>
       <body><Providers>{children}</Providers></body>
     </html>
   );
