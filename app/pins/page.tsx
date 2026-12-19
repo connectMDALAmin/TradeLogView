@@ -9,6 +9,8 @@ const PINS: [string, string][] = [
   ['04-margin', 'Forex margin calculator'], ['05-one-percent', 'The 1% risk rule for traders'], ['06-drawdown', 'Max drawdown calculator'],
   ['07-prop', 'Free prop firm challenge tracker'], ['08-backtest', 'How to backtest a trading strategy'], ['09-gold-time', 'Best time to trade gold'],
   ['10-market-hours', 'Forex market hours in your time zone'], ['11-plan', 'Free trading plan template'],
+  ['12-profit-factor', 'What is a good profit factor in trading'], ['13-pip-value', 'Pip value calculator for forex and gold'],
+  ['14-win-rate-rr', 'Win rate vs risk-reward: break-even win rates'],
 ];
 
 export default function Pins() {

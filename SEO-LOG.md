@@ -32,3 +32,7 @@ Indexing requested:
 - https://tradelogview.com/tools/expectancy-calculator
 
 Ideas for next runs: Nigeria/Malaysia/South Africa market-hours pages (many session-time queries, pos 65–85); fibonacci (71 impr, pos ~74) and pivot point (49 impr, pos ~86) calculators; pip value calculator (64 impr, pos ~90); "best time to trade gold" guide (pos ~82–89).
+
+Pinterest (19 Dec):
+- Profile photo changed to the TradeLogView logo.
+- 3 new pin images added to /media/pins and /pins (not posted yet, waiting for the owner's yes): 12-profit-factor (/guides/profit-factor-explained), 13-pip-value (/tools/pip-value-calculator), 14-win-rate-rr (/guides/win-rate-vs-risk-reward).
