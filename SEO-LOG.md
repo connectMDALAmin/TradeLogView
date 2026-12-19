@@ -73,3 +73,6 @@ For the next daily runs: week 1 website tasks are all done; do not redo them. Ne
 Posted 19 Dec on the owner's yes:
 - Pinterest (board Forex and Gold Trading Calculators, image upload, utm_source=pinterest): pin 207236020351432395 market clock -> /tools/forex-market-hours; 207236020351432396 Nigeria sessions -> /tools/forex-market-hours/nigeria; 207236020351432399 Malaysia hours -> /tools/forex-market-hours/malaysia. Profile now 17 pins.
 - Quora answer from the TradeLogView profile, with disclosure: https://www.quora.com/What-is-the-Forex-trading-session-in-Nigeria-time/answer/TradeLogView
+- SaaSHub (owner's yes): tagline, description and features updated from 11 to 18 free trading tools (now lists all tools incl. market hours clock and currency converter).
+- Facebook page TradeLogview: holiday hours post (Christmas/New Year) with link to /forex-market-holidays?utm_source=facebook.
+- AlternativeTo: form filled, not submitted yet (source-code field question open with the owner).
