@@ -33,7 +33,14 @@ export const metadata: Metadata = {
   openGraph: { title: DEFAULT_TITLE, siteName: BRAND, description: DEFAULT_DESC, type: 'website', url: '/', locale: 'en_US' },
   twitter: { card: 'summary_large_image', title: DEFAULT_TITLE, description: DEFAULT_DESC },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
-  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined, other: process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : undefined },
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+    other: {
+      // Pinterest website claim for pinterest.com/tradelogview
+      'p:domain_verify': '988fb4a892bf47d4f1a2410f5c3ccef3',
+      ...(process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : {}),
+    },
+  },
   category: 'finance',
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b7a62' };

@@ -36,3 +36,5 @@ Ideas for next runs: Nigeria/Malaysia/South Africa market-hours pages (many sess
 Pinterest (19 Dec):
 - Profile photo changed to the TradeLogView logo.
 - 3 new pin images added to /media/pins and /pins (not posted yet, waiting for the owner's yes): 12-profit-factor (/guides/profit-factor-explained), 13-pip-value (/tools/pip-value-calculator), 14-win-rate-rr (/guides/win-rate-vs-risk-reward).
+- Pins 12–14 re-posted by image upload so each links to its own page (utm_source=pinterest); the first Save-from-URL versions linked to /pins and were deleted.
+- Pinterest account converted to a business account (by the owner); Pinterest's p:domain_verify meta tag added to the site head to claim tradelogview.com.
