@@ -99,3 +99,5 @@ Country titles from Search Console queries (times checked against the time-zone 
 - /indonesia ("jadwal forex indonesia" ~9, "us session forex time indonesia" ~11): "Jadwal Forex Indonesia (WIB): Forex Market Hours in Indonesia"; Indonesian description with London 15:00–00:00 and New York 20:00–05:00 WIB.
 - /philippines (pos ~22): "Forex Trading Hours in the Philippines (PHT): Session Times"; Monday 06:00 open, London 16:00–01:00, New York 21:00–06:00.
 - /pakistan ("london session forex time in pakistan", "asian session forex time in pakistan"): "Forex Session Times in Pakistan (PKT): London, New York & Asian"; London 13:00–22:00, New York 18:00–03:00, Tokyo 05:00–14:00 PKT.
+Indexing requested (19 Dec night): /tools/forex-market-hours/uk, /japan, /tools/forex-market-hours, /forex-market-clock, /bangladesh, /indonesia, /philippines, /pakistan. Still to request: hong-kong, new-zealand, brazil, mexico, colombia.
+Directory list for the owner (sign-ups are his): Bing Webmaster (import from Search Console), G2 (also feeds Capterra), Product Hunt, Crunchbase, Uneed free queue. BetaList skipped: no free option any more.
