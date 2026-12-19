@@ -87,3 +87,4 @@ Fixed:
 - /resources: the Notion card linked to the plain CSV; now links to the Notion CSV (/templates/trading-journal-notion.csv).
 - Internal links: /gold-market-hours is now in "Keep reading" on /guides/best-time-to-trade-gold, /tools/gold-pip-calculator and /gold-trading-journal (new EXTRA_PAGES list in lib/clusters.ts lets related lists link to stand-alone pages).
 - /tools/forex-market-hours/uk: Search Console shows "what time does london trading session open" at position ~3.6 with 13 impressions and no clicks. Title is now "London Session Time: Forex Market Hours in the UK (GMT/BST)" and the description opens with the answer (08:00 to 17:00 UK time). Places can now carry their own title/description (lib/places.ts).
+- Country page H1s: "Forex market hours in UK (GMT/BST)" now reads "in the UK", and zones with brackets no longer double them ("Mexico (CST, UTC−6)" instead of "(CST (UTC−6))").

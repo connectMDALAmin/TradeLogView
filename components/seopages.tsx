@@ -135,7 +135,7 @@ export function ToolPage({ t }: { t: Tool }) {
 
 export function HoursPlacePage({ pl }: { pl: Place }) {
   const f = placeFacts(pl), cname = placeText(pl), Cname = placeShort(pl);
-  const path = `/tools/forex-market-hours/${pl.slug}`, h1 = `Forex market hours in ${Cname} (${pl.zone})`;
+  const path = `/tools/forex-market-hours/${pl.slug}`, h1 = `Forex market hours in ${cname} (${pl.zone.replace(/ \((.*)\)$/, ', $1')})`;
   const faq = [
     { q: `What time does the forex market open in ${cname}?`, a: `The forex week opens on ${f.openWin} ${pl.city} time in northern winter and ${f.openSum} in northern summer, when New York reaches Sunday 17:00.` },
     { q: `What time does the forex market close in ${cname}?`, a: `It closes on ${f.closeWin} ${pl.city} time in northern winter and ${f.closeSum} in northern summer, which is Friday 17:00 in New York.` },
