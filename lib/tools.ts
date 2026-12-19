@@ -275,8 +275,8 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: 'expectancy-calculator', kind: 'expectancy', short: 'Expectancy',
-    title: 'Trading Expectancy Calculator – Average Profit per Trade',
-    desc: 'Free trading expectancy calculator: enter win rate, average win and average loss to see what an average trade earns, in money and in R.',
+    title: 'Expectancy Calculator for Trading – Profit per Trade in $ and R',
+    desc: 'Free expectancy calculator for trading: enter win rate, average win and average loss to see what an average trade earns in money and in R, and your break-even win rate.',
     h1: 'Trading expectancy calculator',
     intro: 'Expectancy is what you earn on an average trade. It is the single number that tells you whether a strategy makes money over time. Enter your win rate and your average win and loss to see it, and what it adds up to over many trades.',
     steps: [
@@ -288,11 +288,14 @@ export const TOOLS: Tool[] = [
       { h: 'Expectancy formula', p: ['Multiply how often you win by your average win, and subtract how often you lose times your average loss.'], formula: 'Expectancy = (Win rate × Avg win) − (Loss rate × Avg loss)' },
       { h: 'Example', p: ['Win rate 45%, average win $150, average loss $100. Expectancy = 0.45 × 150 − 0.55 × 100 = 67.50 − 55 = $12.50 per trade. Over 100 trades that is about $1,250 before costs.', 'If you risk $100 per trade, that is 0.125R: on average each trade earns an eighth of what you risk.'] },
       { h: 'Why expectancy beats win rate', p: ['A 70% win rate with average wins of $40 and losses of $120 has an expectancy of 0.7 × 40 − 0.3 × 120 = −$8: it loses money. A 35% win rate with wins of $300 and losses of $100 earns 0.35 × 300 − 0.65 × 100 = +$40 per trade.'] },
+      { h: 'Expectancy in R and break-even win rate', p: ['In R, the formula becomes: expectancy = win rate × average win in R − loss rate. With an average win of 2R and a 40% win rate: 0.40 × 2 − 0.60 = +0.20R per trade.', 'The break-even win rate is the win rate where expectancy is zero: 1 ÷ (1 + average win in R). With wins of 1R you need more than 50%, with 2R more than 33.3%, and with 3R more than 25%, before costs.'], formula: 'Break-even win rate = 1 ÷ (1 + Avg win ÷ Avg loss)' },
       { h: 'Making the number trustworthy', p: ['Use at least 30 to 50 trades of the same setup, and more is better. Include spread and commission. Recalculate every month, because markets change and so does your execution.'] },
     ],
     faq: [
       { q: 'What is a good expectancy?', a: 'Any reliably positive value after costs is an edge. In R terms, many working retail strategies sit between +0.1R and +0.3R per trade.' },
       { q: 'What is the difference between expectancy and profit factor?', a: 'Expectancy is the average result per trade. Profit factor is gross profit divided by gross loss. Both are positive together, but expectancy tells you how much each trade is worth.' },
+      { q: 'How do I calculate expectancy from my trade history?', a: 'Count your trades, the share that won, and the average size of a win and a loss after costs. Enter those here, or use a trading journal, which works it out for any account, setup or date range.' },
+      { q: 'Is negative expectancy always bad?', a: 'Yes, if it holds over enough trades. A negative expectancy means each extra trade loses money on average, so trading more or risking more only makes the loss bigger.' },
       { q: 'Can I raise expectancy without changing my strategy?', a: 'Often yes: stop the setups, hours or habits whose own expectancy is negative, and stop closing winners early. Your journal shows which ones they are.' },
     ],
     related: ['trading-expectancy-explained', 'profit-factor-calculator', 'win-rate-calculator'],

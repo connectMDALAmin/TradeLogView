@@ -17,3 +17,18 @@ Indexing requested:
 - https://tradelogview.com/guides/how-to-pass-ftmo-challenge
 
 Ideas for next runs: margin calculator (173 impr, pos ~85: "forex margin calculator", "how to calculate margin in forex"); Nigeria/Malaysia market-hours pages (many session-time queries, pos 65–85) once yesterday's FAQs are indexed; profit factor guide ("what is a good profit factor", pos ~30–77); fibonacci and pivot point calculators (pos ~75–90).
+
+## 2026-12-19
+Search Console (last 28 days): 5 clicks, 2.13K impressions, avg position 61.8.
+Noted: /guides/profit-factor-explained 50 impr at ~55 ("profit factor" ~34, "what is a good profit factor" ~11, "what is profit factor in trading" ~78). /tools/expectancy-calculator 33 impr but position ~176 for "expectancy calculator trading". Margin calculator still the biggest page by impressions (180, pos ~85) but its content is already thorough; Nigeria hours page 212 impr at ~76 (FAQs from 17 Dec still settling).
+
+Changes:
+- /guides/profit-factor-explained: title/H1 now lead with "What is a good profit factor"; short answer in intro; new sections: win rate × risk-reward profit factor table, high win rate example, profit factor vs expectancy, where MT4/MT5 show it, backtest vs live, per-setup split; 6 FAQs (1.5? 2? below 1, no profit factor shown, costs). Now links to the profit factor calculator.
+- /tools/expectancy-calculator: title matches "expectancy calculator for trading"; new section on expectancy in R and break-even win rate (with formula); 2 FAQs.
+- /guides/trading-expectancy-explained: now links to the expectancy calculator.
+
+Indexing requested:
+- https://tradelogview.com/guides/profit-factor-explained
+- https://tradelogview.com/tools/expectancy-calculator
+
+Ideas for next runs: Nigeria/Malaysia/South Africa market-hours pages (many session-time queries, pos 65–85); fibonacci (71 impr, pos ~74) and pivot point (49 impr, pos ~86) calculators; pip value calculator (64 impr, pos ~90); "best time to trade gold" guide (pos ~82–89).
