@@ -88,3 +88,14 @@ Fixed:
 - Internal links: /gold-market-hours is now in "Keep reading" on /guides/best-time-to-trade-gold, /tools/gold-pip-calculator and /gold-trading-journal (new EXTRA_PAGES list in lib/clusters.ts lets related lists link to stand-alone pages).
 - /tools/forex-market-hours/uk: Search Console shows "what time does london trading session open" at position ~3.6 with 13 impressions and no clicks. Title is now "London Session Time: Forex Market Hours in the UK (GMT/BST)" and the description opens with the answer (08:00 to 17:00 UK time). Places can now carry their own title/description (lib/places.ts).
 - Country page H1s: "Forex market hours in UK (GMT/BST)" now reads "in the UK", and zones with brackets no longer double them ("Mexico (CST, UTC−6)" instead of "(CST (UTC−6))").
+
+## 2026-12-19 (night, owner said do all three suggestions)
+Clock clash: /forex-market-clock and /tools/forex-market-hours both used "live market clock" in title and H1 and showed up for the same queries ("forex market hours clock" 17 impr ~87, "forex market hours" 25 impr ~92). No page removed, no redirect; each now has its own job:
+- /tools/forex-market-hours = the reference page for "forex market hours / trading hours / is forex open today": title "Forex Market Hours Today: Session Times in Your Time Zone", H1 "Forex market hours today: session times in your time zone", description without "market clock". Link text to it in the market-hours link block now "Forex market hours today (session times)".
+- /forex-market-clock = the full-screen tool for "forex market clock / forex clock": title "Forex Market Clock: Full-Screen Live Session Clock", description leads with "full-screen ... for a second monitor", schema alternateName adds "Forex market hours clock". (No text added under the clock: the page is a fixed full-screen view, so extra text would be hidden from visitors.)
+
+Country titles from Search Console queries (times checked against the time-zone database by hand):
+- /bangladesh ("forex market opening time in bangladesh" ~8, "new york session open time in bangladesh"): "Forex Market Time in Bangladesh: Opening and Session Times"; description gives Monday 04:00 BD open (03:00 summer), London 14:00–23:00, New York 19:00–04:00.
+- /indonesia ("jadwal forex indonesia" ~9, "us session forex time indonesia" ~11): "Jadwal Forex Indonesia (WIB): Forex Market Hours in Indonesia"; Indonesian description with London 15:00–00:00 and New York 20:00–05:00 WIB.
+- /philippines (pos ~22): "Forex Trading Hours in the Philippines (PHT): Session Times"; Monday 06:00 open, London 16:00–01:00, New York 21:00–06:00.
+- /pakistan ("london session forex time in pakistan", "asian session forex time in pakistan"): "Forex Session Times in Pakistan (PKT): London, New York & Asian"; London 13:00–22:00, New York 18:00–03:00, Tokyo 05:00–14:00 PKT.

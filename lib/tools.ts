@@ -430,9 +430,9 @@ export const TOOLS: Tool[] = [
   },
   {
     slug: 'forex-market-hours', kind: 'hours', short: 'Market hours', name: 'Forex market hours',
-    title: 'Forex Market Hours Today: Live Market Clock in Your Time Zone',
-    desc: 'Is forex open now? Live market clock with the Sydney, Tokyo, London and New York sessions in your time zone, the London–New York overlap and 2027 holidays.',
-    h1: 'Forex market hours today (live market clock)',
+    title: 'Forex Market Hours Today: Session Times in Your Time Zone',
+    desc: 'Is forex open now? Sydney, Tokyo, London and New York session times in your time zone, the London–New York overlap, weekend hours and 2027 holidays.',
+    h1: 'Forex market hours today: session times in your time zone',
     intro: 'The forex market is open 24 hours a day from Sunday 17:00 to Friday 17:00 New York time. The live clock below shows, in your own time zone, whether it is open right now, which of the four sessions (Sydney, Tokyo, London and New York) are trading, and how long until the next open or close. The London–New York overlap, the busiest four hours of the day, is marked, and daylight saving is handled for you.',
     steps: [
       ['Pick your time zone', 'Your browser’s time zone is chosen for you. Change it to see the sessions in another city.'],

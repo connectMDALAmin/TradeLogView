@@ -23,7 +23,7 @@ const Countries = ({ not }: { not?: string }) => <div className="mhplaces">{PLAC
 /** Links between the market-hours pages, shown on each of them. */
 export function HoursLinks({ not }: { not?: 'main' | 'gold' | 'holidays' | 'clock' }) {
   const items: [string, string, string][] = [
-    ['main', '/tools/forex-market-hours', 'Forex market hours today (live clock)'],
+    ['main', '/tools/forex-market-hours', 'Forex market hours today (session times)'],
     ['clock', '/forex-market-clock', 'Full-screen forex market clock'],
     ['gold', '/gold-market-hours', 'Gold market hours (XAUUSD trading hours)'],
     ['holidays', '/forex-market-holidays', `Forex market holidays ${YEAR} (Christmas and New Year hours)`],
