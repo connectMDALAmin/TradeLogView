@@ -6,6 +6,7 @@ export const DEFAULT_DESC = 'Free trading journal for forex, gold and crypto. Im
 /** Date the public pages last changed in a meaningful way. Update it when you edit page copy, so the sitemap's lastmod stays honest. */
 export const SITE_UPDATED = '2026-12-19';
 export const YOUTUBE = 'https://www.youtube.com/@TradeLogview';
+export const PINTEREST = 'https://www.pinterest.com/tradelogview/';
 
 /** JSON-LD script tag content (escaped so it cannot break out of the script). */
 export const ld = (data: unknown) => ({ __html: JSON.stringify(data).replace(/</g, '\\u003c') });
@@ -13,7 +14,7 @@ export const ld = (data: unknown) => ({ __html: JSON.stringify(data).replace(/</
 export const orgLd = {
   '@context': 'https://schema.org', '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: BRAND, url: SITE_URL,
   logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
-  email: 'support@tradelogview.com', sameAs: ['https://www.producthunt.com/products/tradelogview', YOUTUBE],
+  email: 'support@tradelogview.com', sameAs: ['https://www.producthunt.com/products/tradelogview', YOUTUBE, PINTEREST],
 };
 export const siteLd = { '@context': 'https://schema.org', '@type': 'WebSite', '@id': `${SITE_URL}/#website`, name: BRAND, alternateName: 'TradeLogView trading journal', url: SITE_URL, inLanguage: 'en', publisher: { '@id': `${SITE_URL}/#org` } };
 export const appLd = {
