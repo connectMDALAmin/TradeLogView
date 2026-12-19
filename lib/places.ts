@@ -1,5 +1,5 @@
 // Country pages for forex market hours ("forex market hours in India" and so on).
-export type Place = { slug: string; country: string; tz: string; zone: string; city: string; note?: string };
+export type Place = { slug: string; country: string; tz: string; zone: string; city: string; note?: string; title?: string; desc?: string };
 export const PLACES: Place[] = [
   { slug: 'india', country: 'India', tz: 'Asia/Kolkata', zone: 'IST', city: 'Mumbai' },
   { slug: 'pakistan', country: 'Pakistan', tz: 'Asia/Karachi', zone: 'PKT', city: 'Karachi' },
@@ -11,7 +11,7 @@ export const PLACES: Place[] = [
   { slug: 'philippines', country: 'the Philippines', tz: 'Asia/Manila', zone: 'PHT', city: 'Manila' },
   { slug: 'indonesia', country: 'Indonesia', tz: 'Asia/Jakarta', zone: 'WIB', city: 'Jakarta' },
   { slug: 'malaysia', country: 'Malaysia', tz: 'Asia/Kuala_Lumpur', zone: 'MYT', city: 'Kuala Lumpur' },
-  { slug: 'uk', country: 'the UK', tz: 'Europe/London', zone: 'GMT/BST', city: 'London' },
+  { slug: 'uk', country: 'the UK', tz: 'Europe/London', zone: 'GMT/BST', city: 'London', title: 'London Session Time: Forex Market Hours in the UK (GMT/BST)', desc: 'The London forex session opens at 08:00 and closes at 17:00 UK time. Live clock with the New York, Tokyo and Sydney sessions and the best hours to trade.' },
   { slug: 'usa', country: 'the USA (Eastern Time)', tz: 'America/New_York', zone: 'ET', city: 'New York', note: 'This page uses US Eastern Time (New York). Central, Mountain and Pacific time are 1, 2 and 3 hours behind.' },
   { slug: 'ghana', country: 'Ghana', tz: 'Africa/Accra', zone: 'GMT', city: 'Accra' },
   { slug: 'egypt', country: 'Egypt', tz: 'Africa/Cairo', zone: 'EET/EEST', city: 'Cairo' },
