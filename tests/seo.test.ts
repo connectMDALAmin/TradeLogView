@@ -4,7 +4,7 @@ import { GUIDES } from '../lib/guides';
 import { TOOLS } from '../lib/tools';
 import { LANDINGS } from '../lib/landings';
 import { COMPARES } from '../lib/compare';
-import { CLUSTERS } from '../lib/clusters';
+import { CLUSTERS, EXTRA_PAGES } from '../lib/clusters';
 
 const all = new Set([...GUIDES.map((g) => g.slug), ...TOOLS.map((t) => t.slug), ...LANDINGS.map((l) => l.slug), ...COMPARES.map((c) => c.slug)]);
 
@@ -13,7 +13,8 @@ test('every guide is in exactly one topic cluster', () => {
 });
 test('cluster and related links point to real pages', () => {
   for (const c of CLUSTERS) for (const s of [...c.guides, ...c.tools, ...c.landings]) assert.ok(all.has(s), `${c.id}: ${s}`);
-  for (const p of [...GUIDES, ...TOOLS, ...LANDINGS, ...COMPARES]) for (const s of p.related) assert.ok(all.has(s), `${p.slug} → ${s}`);
+  const linkable = new Set([...all, ...EXTRA_PAGES.map((e) => e.slug)]);
+  for (const p of [...GUIDES, ...TOOLS, ...LANDINGS, ...COMPARES]) for (const s of p.related) assert.ok(linkable.has(s), `${p.slug} → ${s}`);
 });
 test('slugs are unique and titles fit search results', () => {
   assert.equal(all.size, GUIDES.length + TOOLS.length + LANDINGS.length + COMPARES.length);

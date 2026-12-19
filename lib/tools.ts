@@ -142,7 +142,7 @@ export const TOOLS: Tool[] = [
       { q: 'Is 0.01 lot of gold the same at every broker?', a: 'Most brokers use 100 ounces per lot, so 0.01 lot is 1 ounce. A few use other sizes, and cent accounts are 100 times smaller. Check the contract size in your platform: in MT5, right-click XAUUSD in Market Watch and choose Specification.' },
       { q: 'Does the calculator include spread and swap?', a: 'No. Spread, commission and overnight swap make the real result a little worse, especially for trades held for days.' },
     ],
-    related: ['best-time-to-trade-gold', 'how-to-calculate-lot-size', 'one-percent-risk-rule'],
+    related: ['best-time-to-trade-gold', 'gold-market-hours', 'how-to-calculate-lot-size', 'one-percent-risk-rule'],
   },
   {
     slug: 'prop-firm-challenge-tracker', kind: 'prop', short: 'Prop firm challenge tracker',

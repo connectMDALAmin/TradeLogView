@@ -10,16 +10,17 @@ import { Calculator } from './calculators';
 import { AdSlot } from './adslot';
 import { MarketHours } from './markethours';
 import { HoursTables, placeFacts } from './hoursseo';
-import { PLACES, Place } from '@/lib/places';
+import { PLACES, Place, placeShort, placeText } from '@/lib/places';
 import { HoursLinks, PlaceLocal, YearSessions, placeFaq } from './marketpages';
 import { crumbsLd, faqLd, ld, SITE_URL, BRAND } from '@/lib/seo';
-import { CLUSTERS, Cluster, clusterOfGuide, clusterOfTool } from '@/lib/clusters';
+import { CLUSTERS, Cluster, EXTRA_PAGES, clusterOfGuide, clusterOfTool } from '@/lib/clusters';
 
 const titleOf = (slug: string): [string, string] | null => {
   const g = GUIDES.find((x) => x.slug === slug); if (g) return [g.h1, '/guides/' + g.slug];
   const l = LANDINGS.find((x) => x.slug === slug); if (l) return [l.h1, '/' + l.slug];
   const t = TOOLS.find((x) => x.slug === slug); if (t) return [t.h1, '/tools/' + t.slug];
   const c = COMPARES.find((x) => x.slug === slug); if (c) return [c.h1, '/compare/' + c.slug];
+  const e = EXTRA_PAGES.find((x) => x.slug === slug); if (e) return [e.h1, e.href];
   return null;
 };
 const Related = ({ slugs }: { slugs: string[] }) => {
@@ -133,17 +134,17 @@ export function ToolPage({ t }: { t: Tool }) {
 }
 
 export function HoursPlacePage({ pl }: { pl: Place }) {
-  const f = placeFacts(pl), cname = pl.country.replace(/^the /, ''), Cname = cname.replace(/^./, (c) => c.toUpperCase());
+  const f = placeFacts(pl), cname = placeText(pl), Cname = placeShort(pl);
   const path = `/tools/forex-market-hours/${pl.slug}`, h1 = `Forex market hours in ${Cname} (${pl.zone})`;
   const faq = [
     { q: `What time does the forex market open in ${cname}?`, a: `The forex week opens on ${f.openWin} ${pl.city} time in northern winter and ${f.openSum} in northern summer, when New York reaches Sunday 17:00.` },
-    { q: `What time does the forex market close in ${cname}?`, a: `It closes on ${f.closeWin} ${pl.city} time in winter and ${f.closeSum} in summer, which is Friday 17:00 in New York.` },
-    { q: `What is the best time to trade forex in ${cname}?`, a: `For EURUSD, GBPUSD, gold and US indices, the London–New York overlap: ${f.overlapWin} in winter and ${f.overlapSum} in summer, ${pl.city} time. Volume and moves are usually largest then.` },
-    { q: `When is the London session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'london')!.win} in winter and ${f.rows.find((r) => r.s.id === 'london')!.sum} in summer, ${pl.city} time.` },
-    { q: `When is the New York session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'newyork')!.win} in winter and ${f.rows.find((r) => r.s.id === 'newyork')!.sum} in summer, ${pl.city} time.` },
-    { q: `What time does the gold market open in ${cname}?`, a: `At most brokers gold (XAUUSD) opens about an hour after forex, at Sunday 18:00 New York time: ${f.goldOpenWin} ${pl.city} time in winter and ${f.goldOpenSum} in summer. It then pauses for about an hour each day, ${f.goldPauseWin} in winter and ${f.goldPauseSum} in summer. The busiest gold hours are the London–New York overlap. Check your broker's trading hours, as some differ by a few minutes.` },
-    { q: `Is the forex market open today in ${cname}?`, a: `It is open from ${f.openWin} to ${f.closeWin} ${pl.city} time in winter (${f.openSum} to ${f.closeSum} in summer), every week. The live clock at the top of this page shows whether each session is open right now.` },
-    { q: `When is the Tokyo (Asian) session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'tokyo')!.win} in winter and ${f.rows.find((r) => r.s.id === 'tokyo')!.sum} in summer, ${pl.city} time. Tokyo does not use daylight saving, but its hours in ${pl.zone} can still shift if ${cname} changes its clocks.` },
+    { q: `What time does the forex market close in ${cname}?`, a: `It closes on ${f.closeWin} ${pl.city} time in northern winter and ${f.closeSum} in northern summer, which is Friday 17:00 in New York.` },
+    { q: `What is the best time to trade forex in ${cname}?`, a: `For EURUSD, GBPUSD, gold and US indices, the London–New York overlap: ${f.overlapWin} in northern winter and ${f.overlapSum} in northern summer, ${pl.city} time. Volume and moves are usually largest then.` },
+    { q: `When is the London session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'london')!.win} in northern winter and ${f.rows.find((r) => r.s.id === 'london')!.sum} in northern summer, ${pl.city} time.` },
+    { q: `When is the New York session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'newyork')!.win} in northern winter and ${f.rows.find((r) => r.s.id === 'newyork')!.sum} in northern summer, ${pl.city} time.` },
+    { q: `What time does the gold market open in ${cname}?`, a: `At most brokers gold (XAUUSD) opens about an hour after forex, at Sunday 18:00 New York time: ${f.goldOpenWin} ${pl.city} time in northern winter and ${f.goldOpenSum} in northern summer. It then pauses for about an hour each day, ${f.goldPauseWin} in northern winter and ${f.goldPauseSum} in northern summer. The busiest gold hours are the London–New York overlap. Check your broker's trading hours, as some differ by a few minutes.` },
+    { q: `Is the forex market open today in ${cname}?`, a: `It is open from ${f.openWin} to ${f.closeWin} ${pl.city} time in northern winter (${f.openSum} to ${f.closeSum} in northern summer), every week. The live clock at the top of this page shows whether each session is open right now.` },
+    { q: `When is the Tokyo (Asian) session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'tokyo')!.win} in northern winter and ${f.rows.find((r) => r.s.id === 'tokyo')!.sum} in northern summer, ${pl.city} time. Tokyo does not use daylight saving, but its hours in ${pl.zone} can still shift if ${cname} changes its clocks.` },
 
     ...placeFaq(pl),
   ];
@@ -154,12 +155,12 @@ export function HoursPlacePage({ pl }: { pl: Place }) {
       <nav className="crumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> <span aria-hidden="true">/</span> <Link href="/tools">Tools</Link> <span aria-hidden="true">/</span> <Link href="/tools/forex-market-hours">Forex market hours</Link> <span aria-hidden="true">/</span> <span>{Cname}</span></nav>
       <span className="kick">Live forex session clock · {pl.zone}</span>
       <h1>{h1}</h1>
-      <p className="seolead">See which forex sessions are open right now. The clock below uses your own time zone; the tables show {pl.city} time ({pl.zone}). In {cname} the busiest window, the London–New York overlap, runs {f.overlapWin} in winter and {f.overlapSum} in summer. The forex week opens {f.openWin} and closes {f.closeWin} ({pl.zone}, winter).</p>
+      <p className="seolead">See which forex sessions are open right now. The clock below uses your own time zone; the tables show {pl.city} time ({pl.zone}). In {cname} the busiest window, the London–New York overlap, runs {f.overlapWin} in northern winter (about November to March) and {f.overlapSum} in northern summer (about April to October). The forex week opens {f.openWin} and closes {f.closeWin} ({pl.zone}, northern winter).</p>
       <MarketHours />
       <PlaceLocal pl={pl} />
       <section><h2>Trading the sessions from {cname}</h2>
         <p>Plan your day around the sessions you can actually watch. Many traders in {cname} focus on one session, test it for a few weeks in their journal and compare the results with other sessions before trading more hours.</p>
-        <p>Gold (XAUUSD) follows almost the same week as forex, but at most brokers it opens about an hour later on Sunday ({f.goldOpenWin} in {cname}, winter) and pauses for about an hour each day ({f.goldPauseWin}). Its biggest moves usually come in the London session and the London–New York overlap.</p>
+        <p>Gold (XAUUSD) follows almost the same week as forex, but at most brokers it opens about an hour later on Sunday ({f.goldOpenWin} in {cname}, northern winter) and pauses for about an hour each day ({f.goldPauseWin}). Its biggest moves usually come in the London session and the London–New York overlap.</p>
         <p>Log the session of every trade. TradeLogView tags your trades by time and shows your profit by hour and weekday, so you can see which session suits you best.</p></section>
       <section className="faq"><h2>Frequently asked questions</h2>{faq.map((x) => <details key={x.q}><summary>{x.q}</summary><p>{x.a}</p></details>)}</section>
       <h2>Forex market hours in other countries</h2>
@@ -258,7 +259,7 @@ export function ResourcesPage() {
       <div className="seogrid">
         <a className="seocard" href="/templates/trading-journal-template.xlsx"><b>Excel template (.xlsx)</b><span>Trades, Summary and Lists sheets with formulas: net P&amp;L, R multiple, win rate, profit factor and results by setup and mistake.</span><small>Download →</small></a>
         <a className="seocard" href="/templates/trading-journal-template.xlsx"><b>Google Sheets</b><span>Upload the .xlsx to Google Drive and open it with Google Sheets. The formulas, dropdowns and summary keep working.</span><small>Download →</small></a>
-        <a className="seocard" href="/templates/trading-journal-template.csv" id="notion"><b>Notion template (CSV import)</b><span>Download the CSV, then in Notion choose Import → CSV. Notion creates a trading journal database from it.</span><small>Download CSV →</small></a>
+        <a className="seocard" href="/templates/trading-journal-notion.csv" id="notion"><b>Notion template (CSV import)</b><span>Download the CSV, then in Notion choose Import → CSV. Notion creates a trading journal database from it.</span><small>Download CSV →</small></a>
       </div>
       <h3>Set up the Notion journal in 2 minutes</h3>
       <ol>

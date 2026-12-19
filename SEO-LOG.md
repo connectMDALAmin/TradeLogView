@@ -76,3 +76,13 @@ Posted 19 Dec on the owner's yes:
 - SaaSHub (owner's yes): tagline, description and features updated from 11 to 18 free trading tools (now lists all tools incl. market hours clock and currency converter).
 - Facebook page TradeLogview: holiday hours post (Christmas/New Year) with link to /forex-market-holidays?utm_source=facebook.
 - AlternativeTo: form filled, not submitted yet (source-code field question open with the owner).
+
+## 2026-12-19 (night): recheck of today's work
+Checked live: /forex-market-holidays, /gold-market-hours, /tools/forex-market-hours, /trading-journal-template and the country pages (incl. the 6 new ones). All return 200, one H1, self canonical, index/follow, in the sitemap (100 URLs), JSON-LD parses (FAQPage, BreadcrumbList, WebApplication). Holiday dates for 2027 rechecked by calendar rule (MLK 18 Jan, Presidents' Day 15 Feb, Good Friday 26 Mar, Memorial/Spring bank holiday 31 May, Juneteenth observed 18 Jun, 4 July observed 5 Jul, Labor Day 6 Sep, Thanksgiving 25 Nov, Christmas observed 24 Dec, UK substitute days 27–28 Dec, Japan list). Brazil session times rechecked by hand against UTC offsets.
+
+Fixed:
+- Country pages: names like "Brazil (Brasília time)", "Mexico (Mexico City)", "USA (Eastern Time)" and "Australia (Sydney)" were repeated inside titles, H1s and sentences ("Does Brazil (Brasília time) use daylight saving time?"). Titles, H1s, breadcrumbs, FAQs and text now use the plain country name; the city/time zone is explained once in a note (Brazil: Brasília time, no DST since 2019; Mexico: no DST since 2022 except some border municipalities; USA: Eastern Time; Australia: Sydney time, QLD/NT/WA without DST). Country lists in tables keep the full label.
+- Country pages: "in winter / in summer" now reads "in northern winter (about November to March) / northern summer (about April to October)", which was confusing for Brazil, Australia, New Zealand, South Africa and countries near the equator.
+- Country page meta descriptions shortened from 165–190 to about 140–150 characters so Google does not cut them.
+- /resources: the Notion card linked to the plain CSV; now links to the Notion CSV (/templates/trading-journal-notion.csv).
+- Internal links: /gold-market-hours is now in "Keep reading" on /guides/best-time-to-trade-gold, /tools/gold-pip-calculator and /gold-trading-journal (new EXTRA_PAGES list in lib/clusters.ts lets related lists link to stand-alone pages).

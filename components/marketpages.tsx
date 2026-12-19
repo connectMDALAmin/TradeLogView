@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { PublicShell } from './public';
 import { GoldStatus } from './goldstatus';
-import { PLACES, Place, placeName, placeSentence } from '@/lib/places';
+import { PLACES, Place, placeName, placeShort, placeText } from '@/lib/places';
+const placeStart = (p: Place) => placeText(p).replace(/^./, (x) => x.toUpperCase());
 import { zonedToUtc } from '@/lib/sessions';
 import { FESTIVE, HOLIDAYS_2027, HOLIDAYS_CHECKED, HOLIDAY_SOURCES } from '@/lib/holidays';
 import { clockChanges, dateClock, dayClock, goldText, londonText, longDate, newYorkText, overlapText, rangeText, sessionPeriods, shortDate, spans, weekText } from '@/lib/hoursfacts';
@@ -48,7 +49,7 @@ export function YearSessions({ tz = 'UTC', label = 'UTC' }: { tz?: string; label
 
 /** The local answer block on a country page: London and New York in local time, the weekly open and close, gold hours and holidays. */
 export function PlaceLocal({ pl }: { pl: Place }) {
-  const tz = pl.tz, c = placeName(pl), city = pl.city;
+  const tz = pl.tz, c = placeShort(pl), city = pl.city;
   const ldn = spans(YEAR, (d) => londonText(d, tz)), ny = spans(YEAR, (d) => newYorkText(d, tz)), ov = spans(YEAR, (d) => overlapText(d, tz));
   const wkOpen = spans(YEAR, (d) => weekText(d, tz).open, 0), wkClose = spans(YEAR, (d) => weekText(d, tz).close, 5);
   const gOpen = spans(YEAR, (d) => goldText(d, tz).open, 0), gPause = spans(YEAR, (d) => goldText(d, tz).pause);
@@ -73,7 +74,7 @@ export function PlaceLocal({ pl }: { pl: Place }) {
         <p><b>Gold (XAUUSD) opens:</b> {line(gOpen)}</p>
         <p><b>Daily gold break:</b> {line(gPause)}</p>
       </div>
-      <p>{local.length ? `${placeSentence(pl)} changes its own clocks in ${YEAR} (${local.map((x) => `${x.forward ? 'forward' : 'back'} on ${longDate(x.date)}, ${x.from} to ${x.to}`).join('; ')}), so the times move on those dates as well as when London and New York change theirs.` : `${placeSentence(pl)} does not change its clocks in ${YEAR}, so the times above move only when New York (${nyCh}) and London (${ldnCh}) change theirs.`} In the weeks when only New York is on summer time ({gap}), the New York session starts an hour earlier while London stays put, so the overlap lasts five hours instead of four.</p>
+      <p>{local.length ? `${placeStart(pl)} changes its own clocks in ${YEAR} (${local.map((x) => `${x.forward ? 'forward' : 'back'} on ${longDate(x.date)}, ${x.from} to ${x.to}`).join('; ')}), so the times move on those dates as well as when London and New York change theirs.` : `${placeStart(pl)} does not change its clocks in ${YEAR}, so the times above move only when New York (${nyCh}) and London (${ldnCh}) change theirs.`} In the weeks when only New York is on summer time ({gap}), the New York session starts an hour earlier while London stays put, so the overlap lasts five hours instead of four.</p>
       {pl.note && <p>{pl.note}</p>}
     </section>
     <section id="year-times"><h2>Forex session times in {city} time ({pl.zone}) through {YEAR}</h2>
@@ -89,10 +90,10 @@ export function PlaceLocal({ pl }: { pl: Place }) {
 
 /** Extra FAQ items for a country page, computed for that country. */
 export function placeFaq(pl: Place) {
-  const c = pl.country, local = clockChanges(pl.tz, YEAR);
+  const c = placeText(pl), local = clockChanges(pl.tz, YEAR);
   const xmas = dateClock(zonedToUtc(2026, 12, 24, 17, 'America/New_York'), pl.tz), back = dateClock(zonedToUtc(2027, 1, 3, 17, 'America/New_York'), pl.tz);
   return [
-    { q: `Does ${c} use daylight saving time?`, a: local.length ? `Yes. In ${YEAR} clocks in ${pl.city} go ${local.map((x) => `${x.forward ? 'forward' : 'back'} on ${longDate(x.date)} (${x.from} to ${x.to})`).join(' and ')}. The session times on this page already include these changes.` : `No. ${pl.city} stays on the same time all year, so forex session times in ${c} change only when London, New York or Sydney change their clocks.` },
+    { q: `Does ${c} use daylight saving time?`, a: `${local.length ? `Yes. In ${YEAR} clocks in ${pl.city} go ${local.map((x) => `${x.forward ? 'forward' : 'back'} on ${longDate(x.date)} (${x.from} to ${x.to})`).join(' and ')}. The session times on this page already include these changes.` : `No. ${pl.city} stays on the same time all year, so forex session times in ${c} change only when London, New York or Sydney change their clocks.`}${pl.note ? ' ' + pl.note : ''}` },
     { q: `Is the forex market open on Christmas and New Year in ${c}?`, a: `Most brokers are closed on Friday 25 December 2026 and Friday 1 January 2027. On 24 and 31 December forex usually closes early: on Christmas Eve that is around ${xmas} ${pl.city} time, and the market reopens at the normal Sunday open, ${back} after New Year.` },
   ];
 }

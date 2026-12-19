@@ -12,7 +12,7 @@ export const PLACES: Place[] = [
   { slug: 'indonesia', country: 'Indonesia', tz: 'Asia/Jakarta', zone: 'WIB', city: 'Jakarta' },
   { slug: 'malaysia', country: 'Malaysia', tz: 'Asia/Kuala_Lumpur', zone: 'MYT', city: 'Kuala Lumpur' },
   { slug: 'uk', country: 'the UK', tz: 'Europe/London', zone: 'GMT/BST', city: 'London' },
-  { slug: 'usa', country: 'the USA (Eastern Time)', tz: 'America/New_York', zone: 'ET', city: 'New York' },
+  { slug: 'usa', country: 'the USA (Eastern Time)', tz: 'America/New_York', zone: 'ET', city: 'New York', note: 'This page uses US Eastern Time (New York). Central, Mountain and Pacific time are 1, 2 and 3 hours behind.' },
   { slug: 'ghana', country: 'Ghana', tz: 'Africa/Accra', zone: 'GMT', city: 'Accra' },
   { slug: 'egypt', country: 'Egypt', tz: 'Africa/Cairo', zone: 'EET/EEST', city: 'Cairo' },
   { slug: 'saudi-arabia', country: 'Saudi Arabia', tz: 'Asia/Riyadh', zone: 'AST (UTC+3)', city: 'Riyadh' },
@@ -23,16 +23,20 @@ export const PLACES: Place[] = [
   { slug: 'thailand', country: 'Thailand', tz: 'Asia/Bangkok', zone: 'ICT', city: 'Bangkok' },
   { slug: 'vietnam', country: 'Vietnam', tz: 'Asia/Ho_Chi_Minh', zone: 'ICT', city: 'Ho Chi Minh City' },
   { slug: 'singapore', country: 'Singapore', tz: 'Asia/Singapore', zone: 'SGT', city: 'Singapore' },
-  { slug: 'australia', country: 'Australia (Sydney)', tz: 'Australia/Sydney', zone: 'AEST/AEDT', city: 'Sydney' },
+  { slug: 'australia', country: 'Australia (Sydney)', tz: 'Australia/Sydney', zone: 'AEST/AEDT', city: 'Sydney', note: 'This page uses Sydney time. Queensland, the Northern Territory and Western Australia do not use daylight saving time, so their times differ for part of the year.' },
   { slug: 'japan', country: 'Japan', tz: 'Asia/Tokyo', zone: 'JST', city: 'Tokyo' },
   { slug: 'hong-kong', country: 'Hong Kong', tz: 'Asia/Hong_Kong', zone: 'HKT', city: 'Hong Kong' },
   { slug: 'new-zealand', country: 'New Zealand', tz: 'Pacific/Auckland', zone: 'NZST/NZDT', city: 'Auckland' },
-  { slug: 'brazil', country: 'Brazil (Brasília time)', tz: 'America/Sao_Paulo', zone: 'BRT', city: 'São Paulo' },
-  { slug: 'mexico', country: 'Mexico (Mexico City)', tz: 'America/Mexico_City', zone: 'CST (UTC−6)', city: 'Mexico City' },
+  { slug: 'brazil', country: 'Brazil (Brasília time)', tz: 'America/Sao_Paulo', zone: 'BRT', city: 'São Paulo', note: 'This page uses Brasília time (UTC−3), the time in São Paulo, Rio de Janeiro and Brasília. Brazil has not used daylight saving time since 2019; the western states are one or two hours behind.' },
+  { slug: 'mexico', country: 'Mexico (Mexico City)', tz: 'America/Mexico_City', zone: 'CST (UTC−6)', city: 'Mexico City', note: 'Most of Mexico, including Mexico City, has not used daylight saving time since 2022. Some municipalities on the US border still change their clocks with the US.' },
   { slug: 'colombia', country: 'Colombia', tz: 'America/Bogota', zone: 'COT', city: 'Bogotá' },
 ];
 /** Country name for headings: "UK", "Philippines". */
 export const placeName = (p: Place) => p.country.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase());
+/** Short country name for titles and running text, without the city in brackets: "Brazil", "USA". */
+export const placeShort = (p: Place) => placeName(p).replace(/ \(.*\)$/, '');
+/** Short name with its article for running text: "the USA", "Brazil". */
+export const placeText = (p: Place) => p.country.replace(/ \(.*\)$/, '');
 /** Country name to start a sentence: "The UK", "Nigeria". */
 export const placeSentence = (p: Place) => p.country.replace(/^./, (c) => c.toUpperCase());
 export const findPlace = (slug: string) => PLACES.find((p) => p.slug === slug);
