@@ -6,25 +6,135 @@
   "start_url": "/app?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
   "orientation": "any",
   "background_color": "#0b0f14",
   "theme_color": "#0b0f14",
   "lang": "en",
   "dir": "ltr",
-  "categories": ["finance", "productivity", "business"],
+  "categories": [
+    "finance",
+    "productivity",
+    "business"
+  ],
   "prefer_related_applications": false,
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ],
   "shortcuts": [
-    { "name": "Dashboard", "url": "/app?source=pwa", "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }] },
-    { "name": "Import trades", "url": "/app/import?source=pwa", "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }] },
-    { "name": "Market hours clock", "url": "/tools/forex-market-hours?source=pwa", "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }] },
-    { "name": "AI Copilot", "url": "/app/copilot?source=pwa", "icons": [{ "src": "/icon-96.png", "sizes": "96x96" }] }
-  ]
+    {
+      "name": "Dashboard",
+      "url": "/app?source=pwa",
+      "icons": [
+        {
+          "src": "/icon-96.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Import trades",
+      "url": "/app/import?source=pwa",
+      "icons": [
+        {
+          "src": "/icon-96.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "Market hours clock",
+      "url": "/tools/forex-market-hours?source=pwa",
+      "icons": [
+        {
+          "src": "/icon-96.png",
+          "sizes": "96x96"
+        }
+      ]
+    },
+    {
+      "name": "AI Copilot",
+      "url": "/app/copilot?source=pwa",
+      "icons": [
+        {
+          "src": "/icon-96.png",
+          "sizes": "96x96"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/brand/screens/1-dashboard.png",
+      "sizes": "1270x760",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Dashboard with P&L, win rate, profit factor and drawdown"
+    },
+    {
+      "src": "/brand/screens/2-setups.png",
+      "sizes": "1270x760",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Setups and playbooks"
+    },
+    {
+      "src": "/brand/screens/3-calendar.png",
+      "sizes": "1270x760",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "P&L calendar"
+    },
+    {
+      "src": "/brand/screens/4-prop-tracker.png",
+      "sizes": "1270x760",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Prop firm challenge tracker"
+    },
+    {
+      "src": "/brand/screens/5-share-card.png",
+      "sizes": "1270x760",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Shareable results card"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  }
 }
