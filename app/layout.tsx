@@ -45,10 +45,13 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0b7a62' };
 
+// Registers the service worker that makes TradeLogView installable as an app (Windows, Android, Chrome).
+const SW_SCRIPT = "if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${interTight.variable} ${poppins.variable}`} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: CONSENT_SCRIPT }} /><script type="application/ld+json" dangerouslySetInnerHTML={ld([orgLd, siteLd])} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /><script dangerouslySetInnerHTML={{ __html: CONSENT_SCRIPT }} /><script type="application/ld+json" dangerouslySetInnerHTML={ld([orgLd, siteLd])} /><script dangerouslySetInnerHTML={{ __html: SW_SCRIPT }} /></head>
       <body><Providers>{children}</Providers></body>
     </html>
   );

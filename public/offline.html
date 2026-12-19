@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>You are offline · TradeLogView</title>
+<link rel="icon" href="/icon.svg">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0f14; color: #e8edf2;
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 420px; padding: 32px 24px; text-align: center; }
+  img { width: 72px; height: 72px; }
+  h1 { font-size: 24px; margin: 18px 0 8px; }
+  p { color: #9aa7b4; margin: 0 0 22px; }
+  button { background: #c8ff3d; color: #0b0f14; border: 0; border-radius: 10px; padding: 12px 22px;
+           font: 600 15px/1 inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icon-192.png" alt="TradeLogView">
+  <h1>You are offline</h1>
+  <p>TradeLogView needs an internet connection to load your journal. Your trades are safe. Check your connection and try again.</p>
+  <button onclick="location.reload()">Try again</button>
+</main>
+<script>addEventListener('online', function () { location.reload(); });</script>
+</body>
+</html>
