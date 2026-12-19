@@ -11,6 +11,8 @@ const PINS: [string, string][] = [
   ['10-market-hours', 'Forex market hours in your time zone'], ['11-plan', 'Free trading plan template'],
   ['12-profit-factor', 'What is a good profit factor in trading'], ['13-pip-value', 'Pip value calculator for forex and gold'],
   ['14-win-rate-rr', 'Win rate vs risk-reward: break-even win rates'],
+  ['15-market-clock', 'Is the forex market open right now? Live market clock'], ['16-nigeria-sessions', 'Forex session times in Nigeria (WAT)'],
+  ['17-malaysia-sessions', 'Forex and gold market hours in Malaysia (MYT)'],
 ];
 
 export default function Pins() {

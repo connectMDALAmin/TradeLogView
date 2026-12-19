@@ -38,3 +38,35 @@ Pinterest (19 Dec):
 - 3 new pin images added to /media/pins and /pins (not posted yet, waiting for the owner's yes): 12-profit-factor (/guides/profit-factor-explained), 13-pip-value (/tools/pip-value-calculator), 14-win-rate-rr (/guides/win-rate-vs-risk-reward).
 - Pins 12–14 re-posted by image upload so each links to its own page (utm_source=pinterest); the first Save-from-URL versions linked to /pins and were deleted.
 - Pinterest account converted to a business account (by the owner); Pinterest's p:domain_verify meta tag added to the site head to claim tradelogview.com.
+
+## 2026-12-19 (evening): week 1 of the 30-day plan, all done in one day
+Owner asked to do all of week 1 (market clock foundation) today. Search Console (28 days): country queries come from Nigeria (136 impr), South Africa (61), Malaysia (45), UK/London; no impressions yet for any country we did not have a page for, so the 6 new countries were picked for search demand and for time zones no existing page covers.
+
+Facts checked 19 Dec on: Federal Reserve K.8 holidays, NYSE holidays and hours, GOV.UK bank holidays, JPX market holidays, CME trading hours and gold fact card, OANDA and Admirals holiday schedules, NIST (US DST rule), European Commission notice C/2026/1660 (EU summer time 2027: 28 Mar to 31 Oct). All session, holiday-close and DST times on the pages are computed from the time-zone database (lib/hoursfacts.ts), not typed.
+
+New pages:
+- /forex-market-holidays: Christmas and New Year 2026-27 hours (forex, gold, other markets), closing and reopening times by country, 2027 US/UK/Japan holiday table, how to trade holidays, DST 2027, FAQ, sources (lib/holidays.ts).
+- /gold-market-hours: live gold status (open, daily break, weekend) in the visitor's time zone, gold hours by country, CME schedule explained, best and worst hours, holiday hours, FAQ, sources.
+- 6 new country pages: Japan, Hong Kong, New Zealand, Brazil, Mexico, Colombia (/tools/forex-market-hours/<slug>).
+
+Improved:
+- /tools/forex-market-hours: title "Forex Market Hours Today: Live Market Clock in Your Time Zone", new intro (answer first), session times in UTC for every period of 2027 with the DST dates, 5 new FAQs (open today, Monday open, weekends, holidays, clock changes 2027), links to gold, holidays, clock, journal. Reference dates moved to 2027.
+- All 29 country pages: new local answer box (London, New York, overlap, week open/close, gold open and daily break in local time, each with the 2027 dates it applies to), a 2027 session table, Christmas/New Year hours, 2 computed FAQs (DST in that country, Christmas and New Year), links to the market hours family.
+- Live clock: shows "most brokers are closed" on 25 Dec and 1 Jan and an early-close note on 24 and 31 Dec.
+- /trading-journal-template: now Excel, Google Sheets and Notion (new Notion CSV with session, R, plan check, mistakes, emotion), Google Sheets and Notion steps, 2 new FAQs. Title "Free Trading Journal Template: Excel, Google Sheets & Notion".
+- Footer: links to gold market hours and forex holidays 2027.
+- Pins 15 (market clock), 16 (Nigeria sessions), 17 (Malaysia sessions) added to /media/pins and /pins; not posted, waiting for the owner's yes.
+
+Indexing requested (Google daily limit reached after these):
+- https://tradelogview.com/forex-market-holidays
+- https://tradelogview.com/gold-market-hours
+- https://tradelogview.com/tools/forex-market-hours
+- https://tradelogview.com/tools/forex-market-hours/nigeria
+- https://tradelogview.com/tools/forex-market-hours/malaysia
+- https://tradelogview.com/trading-journal-template
+- https://tradelogview.com/tools/forex-market-hours/south-africa
+Sitemap resubmitted. Still to request (quota): japan, hong-kong, new-zealand, brazil, mexico, colombia, then the other country pages.
+
+Not done: Bing Webmaster Tools (not signed in; signing up means accepting Microsoft's terms, owner's step). YouTube Short skipped. Platform posts (pins, 2 Quora answers, Facebook holiday post, AlternativeTo and SaaSHub listings) drafted for the owner's yes.
+
+For the next daily runs: week 1 website tasks are all done; do not redo them. Next plan item is week 2 (MT5 trading journal page upgrade). Recheck the holiday table on 2 Jan (year change) and set HOLIDAYS_CHECKED when rechecked.
