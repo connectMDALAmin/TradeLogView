@@ -11,6 +11,7 @@ import { AdSlot } from './adslot';
 import { MarketHours } from './markethours';
 import { HoursTables, placeFacts } from './hoursseo';
 import { PLACES, Place } from '@/lib/places';
+import { HoursLinks, PlaceLocal, YearSessions, placeFaq } from './marketpages';
 import { crumbsLd, faqLd, ld, SITE_URL, BRAND } from '@/lib/seo';
 import { CLUSTERS, Cluster, clusterOfGuide, clusterOfTool } from '@/lib/clusters';
 
@@ -117,11 +118,12 @@ export function ToolPage({ t }: { t: Tool }) {
       <p className="seolead">{t.intro}</p>
       <Calculator kind={t.kind} sym={t.sym} />
       <AdSlot place="tool" n={t.slug.length} />
-      {t.kind === 'hours' && <HoursTables />}
+      {t.kind === 'hours' && <><HoursTables /><YearSessions /></>}
       <p className="mute small">{t.kind === 'prop' ? <>Presets follow each firm&apos;s published rules as of {new Date(PROP_CHECKED + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}. Firms change rules and some count limits differently, so your firm&apos;s dashboard is always the final word. Not affiliated with any prop firm. Not financial advice.</> : <>Results are estimates for planning. Contract sizes and pip conventions differ between brokers; check your broker&apos;s specifications. Not financial advice.</>}</p>
       <section><h2>How to use it</h2><ol className="seosteps">{t.steps.map(([h, p]) => <li key={h}><b>{h}</b><span>{p}</span></li>)}</ol></section>
       {t.sections.map((s) => <section key={s.h}><h2>{s.h}</h2>{s.formula && <p className="formula"><code>{s.formula}</code></p>}{s.p.map((p, i) => <p key={i}>{p}</p>)}</section>)}
       <section className="faq"><h2>Frequently asked questions</h2>{t.faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
+      {t.kind === 'hours' && <HoursLinks not="main" />}
       <Related slugs={t.related} />
       <TopicLinks c={clusterOfTool(t.slug)} not={t.slug} skip={t.related} />
       <h2>More free tools</h2>
@@ -142,6 +144,8 @@ export function HoursPlacePage({ pl }: { pl: Place }) {
     { q: `What time does the gold market open in ${cname}?`, a: `At most brokers gold (XAUUSD) opens about an hour after forex, at Sunday 18:00 New York time: ${f.goldOpenWin} ${pl.city} time in winter and ${f.goldOpenSum} in summer. It then pauses for about an hour each day, ${f.goldPauseWin} in winter and ${f.goldPauseSum} in summer. The busiest gold hours are the London–New York overlap. Check your broker's trading hours, as some differ by a few minutes.` },
     { q: `Is the forex market open today in ${cname}?`, a: `It is open from ${f.openWin} to ${f.closeWin} ${pl.city} time in winter (${f.openSum} to ${f.closeSum} in summer), every week. The live clock at the top of this page shows whether each session is open right now.` },
     { q: `When is the Tokyo (Asian) session in ${cname}?`, a: `${f.rows.find((r) => r.s.id === 'tokyo')!.win} in winter and ${f.rows.find((r) => r.s.id === 'tokyo')!.sum} in summer, ${pl.city} time. Tokyo does not use daylight saving, but its hours in ${pl.zone} can still shift if ${cname} changes its clocks.` },
+
+    ...placeFaq(pl),
   ];
   const app = { '@context': 'https://schema.org', '@type': 'WebApplication', name: h1, url: SITE_URL + path, applicationCategory: 'FinanceApplication', operatingSystem: 'Any (web browser)', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@type': 'Organization', name: BRAND, url: SITE_URL } };
   return (<PublicShell>
@@ -152,7 +156,7 @@ export function HoursPlacePage({ pl }: { pl: Place }) {
       <h1>{h1}</h1>
       <p className="seolead">See which forex sessions are open right now. The clock below uses your own time zone; the tables show {pl.city} time ({pl.zone}). In {cname} the busiest window, the London–New York overlap, runs {f.overlapWin} in winter and {f.overlapSum} in summer. The forex week opens {f.openWin} and closes {f.closeWin} ({pl.zone}, winter).</p>
       <MarketHours />
-      <HoursTables place={pl} />
+      <PlaceLocal pl={pl} />
       <section><h2>Trading the sessions from {cname}</h2>
         <p>Plan your day around the sessions you can actually watch. Many traders in {cname} focus on one session, test it for a few weeks in their journal and compare the results with other sessions before trading more hours.</p>
         <p>Gold (XAUUSD) follows almost the same week as forex, but at most brokers it opens about an hour later on Sunday ({f.goldOpenWin} in {cname}, winter) and pauses for about an hour each day ({f.goldPauseWin}). Its biggest moves usually come in the London session and the London–New York overlap.</p>
@@ -160,6 +164,7 @@ export function HoursPlacePage({ pl }: { pl: Place }) {
       <section className="faq"><h2>Frequently asked questions</h2>{faq.map((x) => <details key={x.q}><summary>{x.q}</summary><p>{x.a}</p></details>)}</section>
       <h2>Forex market hours in other countries</h2>
       <div className="mhplaces">{PLACES.filter((x) => x.slug !== pl.slug).map((x) => <Link key={x.slug} href={`/tools/forex-market-hours/${x.slug}`}>{x.country.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase())} <small>{x.zone}</small></Link>)}</div>
+      <HoursLinks />
       <h2>More free tools</h2>
       <ToolLinks not="forex-market-hours" />
     </div></section>

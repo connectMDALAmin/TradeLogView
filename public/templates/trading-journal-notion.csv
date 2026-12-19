@@ -1,0 +1,4 @@
+Trade,Date,Symbol,Session,Side,Setup,Result (R),Net P&L,Followed plan,Mistakes,Emotion,Notes
+EURUSD breakout,2026-12-01,EURUSD,London,Buy,Breakout,1.5,146.5,Yes,,Calm,Waited for the retest before entering
+XAUUSD range fade,2026-12-01,XAUUSD,London-New York overlap,Sell,Range reversal,-1.5,-60.7,No,"Early entry, Moved stop",Impatient,Entered before the candle closed
+GBPUSD pullback,2026-12-02,GBPUSD,London,Sell,Pullback,2.25,132.3,Yes,,Calm,"London session, followed the plan"

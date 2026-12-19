@@ -24,5 +24,15 @@ export const PLACES: Place[] = [
   { slug: 'vietnam', country: 'Vietnam', tz: 'Asia/Ho_Chi_Minh', zone: 'ICT', city: 'Ho Chi Minh City' },
   { slug: 'singapore', country: 'Singapore', tz: 'Asia/Singapore', zone: 'SGT', city: 'Singapore' },
   { slug: 'australia', country: 'Australia (Sydney)', tz: 'Australia/Sydney', zone: 'AEST/AEDT', city: 'Sydney' },
+  { slug: 'japan', country: 'Japan', tz: 'Asia/Tokyo', zone: 'JST', city: 'Tokyo' },
+  { slug: 'hong-kong', country: 'Hong Kong', tz: 'Asia/Hong_Kong', zone: 'HKT', city: 'Hong Kong' },
+  { slug: 'new-zealand', country: 'New Zealand', tz: 'Pacific/Auckland', zone: 'NZST/NZDT', city: 'Auckland' },
+  { slug: 'brazil', country: 'Brazil (Brasília time)', tz: 'America/Sao_Paulo', zone: 'BRT', city: 'São Paulo' },
+  { slug: 'mexico', country: 'Mexico (Mexico City)', tz: 'America/Mexico_City', zone: 'CST (UTC−6)', city: 'Mexico City' },
+  { slug: 'colombia', country: 'Colombia', tz: 'America/Bogota', zone: 'COT', city: 'Bogotá' },
 ];
+/** Country name for headings: "UK", "Philippines". */
+export const placeName = (p: Place) => p.country.replace(/^the /, '').replace(/^./, (c) => c.toUpperCase());
+/** Country name to start a sentence: "The UK", "Nigeria". */
+export const placeSentence = (p: Place) => p.country.replace(/^./, (c) => c.toUpperCase());
 export const findPlace = (slug: string) => PLACES.find((p) => p.slug === slug);

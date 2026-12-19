@@ -3,6 +3,7 @@
 // pairs to watch and a weekly heatmap, all in the visitor's own time zone (daylight saving handled per city).
 import { PointerEvent as RPE, useEffect, useMemo, useRef, useState } from 'react';
 import { SessionClock } from './sessionclock';
+import { holidayOn } from '@/lib/holidays';
 import { PAIRS, SESSIONS, dayBars, fmtDur, gmtLabel, hhmm, partsIn, sessionStates, upcoming, volume, volumeScore, weekendEdge, zonedToUtc } from '@/lib/sessions';
 
 const H = 3600e3;
@@ -44,14 +45,16 @@ export function MarketHours({ zone }: { zone?: string }) {
   const lane = useRef<HTMLDivElement>(null);
   const fromLane = (e: RPE) => { const r = lane.current!.getBoundingClientRect(); setPick(Math.max(0, Math.min(len - 0.25, Math.round(((e.clientX - r.left) / r.width) * len * 4) / 4))); };
   const drag = (f: (e: RPE) => void) => ({ onPointerDown: (e: RPE) => { (e.currentTarget as Element).setPointerCapture(e.pointerId); f(e); }, onPointerMove: (e: RPE) => { if (e.buttons) f(e); } });
-  const status = wk.closed ? 'Forex market is closed for the weekend' : openIds.length ? 'Forex market is open' : 'Forex market is open (between sessions)';
+  const hol = pick === null ? holidayOn(at) : null, holClosed = hol?.kind === 'closed' && !wk.closed;
+  const status = wk.closed ? 'Forex market is closed for the weekend' : holClosed ? `Most brokers are closed today (${hol!.name})` : openIds.length ? 'Forex market is open' : 'Forex market is open (between sessions)';
   const curvePath = curve.map((v, i) => `${(i / 96) * 100},${30 - v * 28}`).join(' ');
 
   // Times differ between the server and the browser, so the live tool is drawn only in the browser (avoids React error 418).
   if (!ok) return <div className="mh2 mhwait" aria-busy="true" />;
   return (<div className="mh2">
-    <div className={'mh2bar' + (wk.closed ? ' off' : '')}>
+    <div className={'mh2bar' + (wk.closed || holClosed ? ' off' : '')}>
       <span className="mh2dot" aria-hidden="true" /><b>{status}</b>
+      {hol && !wk.closed && <span className="small">{hol.kind === 'closed' ? 'Trading restarts at the Sunday open' : <><b>{hol.name}:</b> most brokers close early today</>} (<a href="/forex-market-holidays">holiday hours</a>)</span>}
       <span className="mh2chips">{openIds.length ? openIds.map((id) => <i key={id} style={{ background: SESSIONS.find((s) => s.id === id)!.color }}>{SESSIONS.find((s) => s.id === id)!.name}</i>) : null}</span>
       <span className="mh2next">{wk.closed ? <>Opens in <b>{fmtDur(wk.at - at)}</b> · {t(wk.at)}</> : events[0] ? <>{events[0].s.name} {events[0].kind} in <b>{fmtDur(events[0].at - at)}</b></> : null}</span>
       <span className="mh2ctl">

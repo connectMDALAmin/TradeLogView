@@ -4,7 +4,7 @@ import { SESSIONS, partsIn, zonedToUtc, gmtLabel } from '@/lib/sessions';
 import { PLACES, Place } from '@/lib/places';
 
 // Reference Wednesdays: northern winter and northern summer.
-const WIN = { y: 2026, m: 1, d: 14 }, SUM = { y: 2026, m: 7, d: 15 };
+const WIN = { y: 2027, m: 1, d: 13 }, SUM = { y: 2027, m: 7, d: 14 };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const two = (n: number) => String(n).padStart(2, '0');
 function at(ms: number, tz: string, ref?: number) {
