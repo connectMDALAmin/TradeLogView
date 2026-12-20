@@ -102,3 +102,11 @@ Country titles from Search Console queries (times checked against the time-zone 
 Indexing requested (19 Dec night): /tools/forex-market-hours/uk, /japan, /tools/forex-market-hours, /forex-market-clock, /bangladesh, /indonesia, /philippines, /pakistan. Still to request: hong-kong, new-zealand, brazil, mexico, colombia.
 Directory list for the owner (sign-ups are his): Bing Webmaster (import from Search Console), G2 (also feeds Capterra), Product Hunt, Crunchbase, Uneed free queue. BetaList skipped: no free option any more.
 Listings (19 Dec night, on the owner's yes): Crunchbase company profile live at https://www.crunchbase.com/organization/tradelogview. Uneed: in the free waiting line, launch scheduled for 6 Oct 2027 (no paid options); images include the market clock.
+
+## 2026-12-20
+Search Console (last 28 days): 5 clicks, 2.52K impressions, avg position 63.7. /mt5-trading-journal ranks ~19–24 for "mt5 trading journal" / "metatrader 5 trading journal" (21 impr, 1 click). /guides/export-pepperstone-trade-history pos ~11 (86 impr, mostly brand queries).
+
+Changed (week 2 plan item: MT5 trading journal page upgrade):
+- /mt5-trading-journal: new title "MT5 Trading Journal: Import Your MetaTrader 5 History Free" and description; intro answers what it is; new sections: what is read from the MT5 report (Positions table columns, UTF-16, balance rows skipped; matches lib/report.ts), MT5 report vs a journal, the MT5 "Journal" tab is only a terminal log, prop firm MT5 accounts, mobile app has no report export; 4-step "How it works"; 4 new FAQs (free, no password, mobile export, Excel/XML report). Related links now include MT4 journal, prop firm journal and R-multiple guide.
+- Broker export guides (Exness, XM, IC Markets, Pepperstone): MT4/MT5 steps said to convert the report to CSV, but the importer reads the MetaTrader HTML report directly. Steps now say Report → HTML and import it as is (CSV steps kept for other journals); "Import the CSV" section renamed "Import the file" and notes that cTrader's Excel export must be saved as CSV (importer does not read .xlsx). Dates set to 20 Dec.
+- SITE_UPDATED 2026-12-20.
