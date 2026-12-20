@@ -134,7 +134,15 @@ export function AppProvider({ children, initialDemo = false }: { children: React
       }
       try { sessionStorage.removeItem('tlv.acReset'); } catch {}
       logSignIn(u.uid, net, { email: u.email || '', name: u.displayName || (u.email || '').split('@')[0], isNew });
-      unsubProfile = onSnapshot(ref, (s) => { if (s.exists()) setProfile({ ...(s.data() as Profile), uid: u.uid }); setReady(true); }, () => setReady(true));
+      let okSent = false;
+      unsubProfile = onSnapshot(ref, (s) => {
+        if (s.exists()) {
+          const p = s.data() as Profile; setProfile({ ...p, uid: u.uid });
+          // Confirmed the email (Firebase knows) but the profile flag is not set yet: let the server set it.
+          if (u.emailVerified && !p.emailOk && !okSent) { okSent = true; u.getIdToken().then((tk) => fetch('/api/auth/verified', { method: 'POST', headers: { Authorization: 'Bearer ' + tk } })).catch(() => {}); }
+        }
+        setReady(true);
+      }, () => setReady(true));
       loadData(u.uid);
       if (unsubRefs) unsubRefs(); setRefsReady(false);
       unsubRefs = onSnapshot(query(collection(db, 'referrals'), where('referrerUid', '==', u.uid)), (q) => { const o: Referral[] = []; q.forEach((d) => o.push({ ...(d.data() as Referral), id: d.id })); setRefs(o.sort((a, b) => b.at - a.at)); setRefsReady(true); }, () => { setRefs([]); setRefsReady(true); });

@@ -10,7 +10,7 @@ export function VerifyEmail({ user, onVerified, onLogout }: { user: User; onVeri
   useEffect(() => { if (!wait) return; const id = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(id); }, [wait]);
   const check = async (quiet = false) => {
     setBusy(!quiet);
-    try { await user.reload(); if (user.emailVerified) { await user.getIdToken(true); toast('Email verified'); onVerified(); return; } if (!quiet) setMsg('Not verified yet. Click the link in the email first, then try again.'); }
+    try { await user.reload(); if (user.emailVerified) { const tk = await user.getIdToken(true); fetch('/api/auth/verified', { method: 'POST', headers: { Authorization: 'Bearer ' + tk } }).catch(() => {}); toast('Email verified'); onVerified(); return; } if (!quiet) setMsg('Not verified yet. Click the link in the email first, then try again.'); }
     catch { if (!quiet) setMsg('Could not check right now. Try again in a moment.'); }
     finally { setBusy(false); }
   };
