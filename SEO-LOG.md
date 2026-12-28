@@ -112,3 +112,30 @@ Changed (week 2 plan item: MT5 trading journal page upgrade):
 - SITE_UPDATED 2026-12-20.
 Indexing requested (20 Dec): /mt5-trading-journal, /guides/export-pepperstone-trade-history, /guides/export-ic-markets-trade-history. /tools/forex-market-hours/hong-kong was clicked but the computer went offline before the result showed (unconfirmed). Still to request: hong-kong (recheck), new-zealand, brazil, mexico, colombia, and /guides/export-exness-trade-history, /guides/export-xm-trade-history.
 Ideas for next runs (from today's queries): "tradervue vs tradezella" 30 impr at ~43 (/compare/tradezella-vs-tradervue), "expectancy calculator trading" 36 impr at ~168, "profit factor" ~34, "ftmo challenge" ~39, "xauusd stop loss calculator" ~166 (no dedicated page).
+
+## 2026-12-23 (cloud run, 9 PM Dhaka) — push refused then; went live 28 Dec with the 24 Dec work
+Search Console not checked (no built-in browser).
+Changed:
+- /compare/tradezella-vs-tradervue: rechecked both pricing pages on 23 Dec (prices unchanged: TradeZella Essential $35/mo or $315/yr, Pro $59/mo or $531/yr; Tradervue Silver $29.95, Gold $49.95). Added manual backtesting on both TradeZella plans and auto-sync for 500+ brokers incl. MT5; 2 new FAQs (backtesting, MT5); related links add TradeZella vs Edgewonk and MT5 journal. CHECKED = 2026-12-23.
+- Internal links to /tools/expectancy-calculator from /tools/win-rate-calculator, /guides/profit-factor-explained, /guides/win-rate-vs-risk-reward.
+
+## 2026-12-24 (cloud run, 9 PM Dhaka)
+Search Console not checked (no built-in browser). Push to main refused again by the cloud git proxy (repo not in this routine's authorized repos).
+Changed:
+- New /tools/gold-lot-size-calculator (query "xauusd stop loss calculator" ~166 on 20 Dec, no dedicated page): XAUUSD position size from balance, risk and stop in pips; uses the existing size calculator with gold preselected; worked examples checked against lib/calc.ts positionSize (rounds down to 0.01).
+- Linked it from /tools/gold-pip-calculator, /tools/position-size-calculator, /guides/best-time-to-trade-gold, the gold trading journal landing and the risk tools cluster.
+- SITE_UPDATED 2026-12-24.
+
+Indexing owed (submit on the next run that has Search Console):
+- https://tradelogview.com/tools/gold-lot-size-calculator
+- https://tradelogview.com/compare/tradezella-vs-tradervue
+- https://tradelogview.com/tools/expectancy-calculator
+- https://tradelogview.com/tools/forex-market-hours/hong-kong (unconfirmed on 20 Dec)
+- https://tradelogview.com/tools/forex-market-hours/new-zealand
+- https://tradelogview.com/tools/forex-market-hours/brazil
+- https://tradelogview.com/tools/forex-market-hours/mexico
+- https://tradelogview.com/tools/forex-market-hours/colombia
+- https://tradelogview.com/guides/export-exness-trade-history
+- https://tradelogview.com/guides/export-xm-trade-history
+
+Next: day 11 Indonesian market clock page, day 12 crypto journal check; plan day 9 (embeddable widget) touches app code, ask the owner first. Recheck holiday table on 2 Jan.

@@ -113,7 +113,7 @@ export const GUIDES: Guide[] = [
       { q: 'Why does my report show no profit factor?', a: 'If you have no losing trades yet, gross loss is zero and profit factor cannot be calculated. It is a sign the sample is too small to judge.' },
       { q: 'Should profit factor include commission and swap?', a: 'Yes. Use results after spread, commission and swap. Costs lower profit factor most for short-term trading with small targets.' },
     ],
-    related: ['profit-factor-calculator', 'trading-expectancy-explained', 'r-multiple-explained', 'how-to-keep-a-trading-journal'],
+    related: ['profit-factor-calculator', 'expectancy-calculator', 'trading-expectancy-explained', 'r-multiple-explained', 'how-to-keep-a-trading-journal'],
   },
   {
     slug: 'r-multiple-explained',
@@ -215,7 +215,7 @@ export const GUIDES: Guide[] = [
       { h: 'Expectancy ties it together', p: ['Expectancy = (win rate × average win) − (loss rate × average loss). Measured in R, it tells you how much you make per unit of risk on average. A positive expectancy over 50 or more trades is the clearest sign of an edge.'] },
     ],
     takeaways: ['Break-even win rate = 1 ÷ (1 + reward)', 'Watch average win vs average loss, not win rate alone', 'Positive expectancy over many trades means a real edge'],
-    related: ['profit-factor-explained', 'r-multiple-explained', 'trading-journal'],
+    related: ['expectancy-calculator', 'profit-factor-explained', 'r-multiple-explained', 'trading-journal'],
   },
   {
     slug: 'export-exness-trade-history',
@@ -760,7 +760,7 @@ export const GUIDES: Guide[] = [
       { q: 'Can I trade gold on weekends?', a: 'No. Spot gold (XAUUSD) on forex brokers trades from Sunday evening to Friday evening New York time, with a short daily break.' },
       { q: 'Is the Asian session bad for gold?', a: 'Not always, but it is usually quieter. Range strategies can work there, while breakout traders often wait for London.' },
     ],
-    related: ['gold-market-hours', 'forex-market-hours', 'gold-pip-calculator', 'gold-trading-journal', 'how-to-calculate-lot-size'],
+    related: ['gold-market-hours', 'forex-market-hours', 'gold-pip-calculator', 'gold-lot-size-calculator', 'gold-trading-journal', 'how-to-calculate-lot-size'],
   },
 ];
 

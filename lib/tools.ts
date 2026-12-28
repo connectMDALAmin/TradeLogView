@@ -35,7 +35,7 @@ export const TOOLS: Tool[] = [
       { q: 'How many pips is a gold stop loss?', a: 'In this calculator one gold pip is a 0.10 price move. A move from 2000.00 to 1996.50 is 35 pips. Some brokers call a 0.01 move a pip instead, so check how your platform counts it.' },
       { q: 'Do contract sizes differ between brokers?', a: 'Yes, mainly for indices, oil and crypto. The calculator uses common sizes. If your broker differs, choose "Custom instrument" and enter its contract size and pip size.' },
     ],
-    related: ['how-to-calculate-lot-size', 'one-percent-risk-rule', 'r-multiple-explained', 'trading-mistakes-to-track'],
+    related: ['how-to-calculate-lot-size', 'gold-lot-size-calculator', 'one-percent-risk-rule', 'r-multiple-explained', 'trading-mistakes-to-track'],
   },
   {
     slug: 'pip-value-calculator', kind: 'pip', short: 'Pip value',
@@ -142,7 +142,34 @@ export const TOOLS: Tool[] = [
       { q: 'Is 0.01 lot of gold the same at every broker?', a: 'Most brokers use 100 ounces per lot, so 0.01 lot is 1 ounce. A few use other sizes, and cent accounts are 100 times smaller. Check the contract size in your platform: in MT5, right-click XAUUSD in Market Watch and choose Specification.' },
       { q: 'Does the calculator include spread and swap?', a: 'No. Spread, commission and overnight swap make the real result a little worse, especially for trades held for days.' },
     ],
-    related: ['best-time-to-trade-gold', 'gold-market-hours', 'how-to-calculate-lot-size', 'one-percent-risk-rule'],
+    related: ['gold-lot-size-calculator', 'best-time-to-trade-gold', 'gold-market-hours', 'how-to-calculate-lot-size', 'one-percent-risk-rule'],
+  },
+  {
+    slug: 'gold-lot-size-calculator', kind: 'size', sym: 'XAUUSD', short: 'Gold lot size', name: 'Gold lot size & stop loss calculator',
+    title: 'Gold Lot Size Calculator (XAUUSD) – Stop Loss & Risk',
+    desc: 'Free gold lot size calculator for XAUUSD. Enter your balance, risk % and stop loss in pips to get the lot size that risks exactly what you planned.',
+    h1: 'Gold lot size calculator (XAUUSD stop loss and risk)',
+    intro: 'Find the right lot size for a gold trade from your stop loss. Enter your account balance, the risk per trade as a percent or an amount, and the stop loss in pips, and the calculator shows the lot size, the money at risk and the value of one pip. Gold is preselected; switch to silver or any other instrument in the list.',
+    steps: [
+      ['Check the instrument', 'XAUUSD is selected, with 100 ounces per lot. If your broker uses another contract size, choose "Custom instrument" and enter it.'],
+      ['Enter balance and risk', 'Type your balance and the risk per trade, for example 1%, or switch to an amount in your account currency.'],
+      ['Enter the stop in pips', 'Here one gold pip is a 0.10 move, so a stop $3.00 away from entry is 30 pips. The result shows the lot size rounded down to 0.01.'],
+    ],
+    sections: [
+      { h: 'How the gold lot size is worked out', p: ['First the calculator turns your risk into money: 1% of $1,000 is $10. Then it divides that by what the stop would cost on 1 lot. With 100 ounces per lot one pip (0.10) is worth $10, so a 20-pip stop costs $200 on 1 lot, and $10 ÷ $200 = 0.05 lots.', 'The lot is rounded down so the real risk never goes above what you set.'], formula: 'Lots = Risk money ÷ (Stop in pips × $10)' },
+      { h: 'Turning a gold stop loss into pips', p: ['Measure the stop as the price distance from entry to stop, then count each 0.10 as one pip. Entry 4000.00 and stop 3995.50 is a 4.50 move, or 45 pips. In MetaTrader the same distance is 450 points, because its points are 0.01 moves.', 'If you only know the stop in dollars of price, multiply by 10 to get pips: a $2.50 stop is 25 pips.'] },
+      { h: 'Worked examples', p: ['$5,000 account, 2% risk = $100, stop $6.00 away (60 pips): 100 ÷ (60 × 10) = 0.166, rounded down to 0.16 lots. If the stop is hit you lose about $96.', '$1,000 account, $15 risk, stop 3.00 (30 pips): 15 ÷ (30 × 10) = 0.05 lots.', '$200 account, 1% risk = $2, stop 30 pips: 2 ÷ 300 = 0.0067 lots, below the 0.01 minimum. Even 0.01 lot would risk $3, or 1.5%, so either widen the risk you accept, tighten the stop only if the chart allows it, or use a cent account.'] },
+      { h: 'Why gold needs smaller lots than EURUSD', p: ['Gold often moves $10 to $30 or more in a day, which is 100 to 300 pips here. A stop that fits that noise is many pips wide, so the lot that risks 1% is usually much smaller than on a currency pair.', 'Size from the stop, not from habit. The same 0.10 lot that risks $30 on a quiet Asian session day can risk $100 or more when the stop must sit wider during the London–New York overlap.'] },
+      { h: 'Check the result against your journal', p: ['After the trade, compare the loss or profit with the risk you planned. In a trading journal, gold trades that lost much more than 1R usually mean the lot was too big or the stop was moved.'] },
+    ],
+    faq: [
+      { q: 'What lot size should I use for gold with a $100 account?', a: 'With 1% risk ($1) the stop would have to be 10 pips (a 1.00 move) or less for 0.01 lot, because 0.01 lot risks $0.10 per pip. Most gold stops are wider, so small accounts often risk more than 1% even at the minimum lot. A cent account lets you trade 100 times smaller.' },
+      { q: 'How much does 0.01 lot of gold risk per pip?', a: 'About $0.10 for each 0.10 move with a 100-ounce contract, so a 50-pip ($5.00) stop on 0.01 lot risks $5.' },
+      { q: 'Is a gold pip 0.10 or 0.01?', a: 'Both are used. This calculator counts 0.10 as a pip. If your signal or course gives the stop in 0.01 moves, divide by 10 before you enter it here.' },
+      { q: 'Does it include spread and commission?', a: 'No. Spread, commission and slippage can make the loss a little bigger than planned, especially on fast news moves. Leave a small margin in your risk.' },
+      { q: 'Can I use it for silver?', a: 'Yes. Pick XAGUSD in the instrument list; the pip size and contract are set for silver.' },
+    ],
+    related: ['gold-pip-calculator', 'position-size-calculator', 'best-time-to-trade-gold', 'how-to-calculate-lot-size', 'one-percent-risk-rule'],
   },
   {
     slug: 'prop-firm-challenge-tracker', kind: 'prop', short: 'Prop firm challenge tracker',
@@ -245,7 +272,7 @@ export const TOOLS: Tool[] = [
       { q: 'Should break-even trades count?', a: 'Most traders leave them out of win rate because they neither win nor lose. Keep them in your journal so the number of trades stays honest.' },
       { q: 'How do I find my average win and loss?', a: 'A trading journal calculates them for you. In TradeLogView they are on the dashboard and in reports for any date range or account.' },
     ],
-    related: ['risk-reward-calculator', 'win-rate-vs-risk-reward', 'trading-expectancy-explained'],
+    related: ['expectancy-calculator', 'risk-reward-calculator', 'win-rate-vs-risk-reward', 'trading-expectancy-explained'],
   },
   {
     slug: 'profit-factor-calculator', kind: 'pf', short: 'Profit factor',
