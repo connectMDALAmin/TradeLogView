@@ -20,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     page('/forex-market-holidays', 0.8),
     page('/gold-market-hours', 0.8),
     ...PLACES.map((p) => page('/tools/forex-market-hours/' + p.slug, 0.7)),
+    page('/id/jadwal-forex', 0.7),
     page('/compare', 0.8),
     ...COMPARES.map((c) => page('/compare/' + c.slug, 0.8)),
     page('/guides', 0.8, 'weekly'),

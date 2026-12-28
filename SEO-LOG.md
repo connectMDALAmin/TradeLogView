@@ -139,3 +139,13 @@ Indexing owed (submit on the next run that has Search Console):
 - https://tradelogview.com/guides/export-xm-trade-history
 
 Next: day 11 Indonesian market clock page, day 12 crypto journal check; plan day 9 (embeddable widget) touches app code, ask the owner first. Recheck holiday table on 2 Jan.
+
+## 2026-12-28 (task thread, owner's Chrome)
+Saved 23–24 Dec patch applied on main dcb78e3 and pushed (b8640af); deploy confirmed, /tools/gold-lot-size-calculator live (title, H1, XAUUSD preselected, self canonical).
+Indexing requested: /tools/gold-lot-size-calculator ("Indexing requested" shown). /compare/tradezella-vs-tradervue (already indexed): request clicked, then the owner's computer went offline, result unconfirmed.
+Plan day 11 (Indonesian market clock page):
+- New /id/jadwal-forex: Indonesian-language page ("jadwal forex", "jam buka pasar forex"), live clock set to Asia/Jakarta, WIB session table (winter/summer), 2027 clock-change dates (NY 14 Mar/7 Nov, London 28 Mar/31 Oct; 5-hour overlap 14–27 Mar and 31 Oct–6 Nov), weekly open/close, gold hours, WITA/WIT note, 8 FAQs (FAQPage JSON-LD), lang="id". All WIB times checked with the tz database.
+- hreflang pair with /tools/forex-market-hours/indonesia (en, id, x-default=en); each page links to the other. The English page's title/description were Indonesian ("Jadwal Forex Indonesia ..."); now English so the two don't compete.
+- Added to sitemap. SITE_UPDATED 2026-12-28.
+Indexing owed: /id/jadwal-forex, /tools/forex-market-hours/indonesia, /tools/expectancy-calculator, hong-kong (recheck), new-zealand, brazil, mexico, colombia, /guides/export-exness-trade-history, /guides/export-xm-trade-history, /compare/tradezella-vs-tradervue (recheck).
+Not done (need the owner): day 9 embeddable clock widget touches app code; Medium article and outreach emails are public/outreach; day 12 Reddit item skipped (owner's rule: no Reddit or forums).

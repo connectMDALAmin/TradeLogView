@@ -156,6 +156,7 @@ export function HoursPlacePage({ pl }: { pl: Place }) {
       <span className="kick">Live forex session clock · {pl.zone}</span>
       <h1>{h1}</h1>
       <p className="seolead">See which forex sessions are open right now. The clock below uses your own time zone; the tables show {pl.city} time ({pl.zone}). In {cname} the busiest window, the London–New York overlap, runs {f.overlapWin} in northern winter (about November to March) and {f.overlapSum} in northern summer (about April to October). The forex week opens {f.openWin} and closes {f.closeWin} ({pl.zone}, northern winter).</p>
+      {pl.idPage && <p className="mute small" lang="id">Baca dalam bahasa Indonesia: <Link href={pl.idPage} hrefLang="id">Jadwal sesi forex dalam WIB</Link></p>}
       <MarketHours />
       <PlaceLocal pl={pl} />
       <section><h2>Trading the sessions from {cname}</h2>

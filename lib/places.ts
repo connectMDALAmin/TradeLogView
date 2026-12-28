@@ -1,5 +1,5 @@
 // Country pages for forex market hours ("forex market hours in India" and so on).
-export type Place = { slug: string; country: string; tz: string; zone: string; city: string; note?: string; title?: string; desc?: string };
+export type Place = { slug: string; country: string; tz: string; zone: string; city: string; note?: string; title?: string; desc?: string; /** Indonesian-language twin page (hreflang pair). */ idPage?: string };
 export const PLACES: Place[] = [
   { slug: 'india', country: 'India', tz: 'Asia/Kolkata', zone: 'IST', city: 'Mumbai' },
   { slug: 'pakistan', country: 'Pakistan', tz: 'Asia/Karachi', zone: 'PKT', city: 'Karachi', title: 'Forex Session Times in Pakistan (PKT): London, New York & Asian', desc: 'London session 13:00–22:00, New York 18:00–03:00 and Asian (Tokyo) 05:00–14:00 Pakistan time in winter; London and New York are one hour earlier in summer.' },
@@ -9,7 +9,7 @@ export const PLACES: Place[] = [
   { slug: 'kenya', country: 'Kenya', tz: 'Africa/Nairobi', zone: 'EAT', city: 'Nairobi' },
   { slug: 'uae', country: 'the UAE', tz: 'Asia/Dubai', zone: 'GST', city: 'Dubai' },
   { slug: 'philippines', country: 'the Philippines', tz: 'Asia/Manila', zone: 'PHT', city: 'Manila', title: 'Forex Trading Hours in the Philippines (PHT): Session Times', desc: 'Forex opens Monday 06:00 Philippine time (05:00 in northern summer). London session 16:00–01:00, New York 21:00–06:00, plus a live session clock.' },
-  { slug: 'indonesia', country: 'Indonesia', tz: 'Asia/Jakarta', zone: 'WIB', city: 'Jakarta', title: 'Jadwal Forex Indonesia (WIB): Forex Market Hours in Indonesia', desc: 'Jadwal sesi forex dalam WIB: London 15:00–00:00, New York 20:00–05:00 (musim dingin; 1 jam lebih awal saat musim panas). Jam pasar forex live.' },
+  { slug: 'indonesia', country: 'Indonesia', tz: 'Asia/Jakarta', zone: 'WIB', city: 'Jakarta', title: 'Forex Market Hours in Indonesia (WIB): London & New York Session Times', desc: 'London session 15:00–00:00 and New York 20:00–05:00 Jakarta time (WIB) in northern winter, an hour earlier in summer. Live session clock and gold hours.', idPage: '/id/jadwal-forex' },
   { slug: 'malaysia', country: 'Malaysia', tz: 'Asia/Kuala_Lumpur', zone: 'MYT', city: 'Kuala Lumpur' },
   { slug: 'uk', country: 'the UK', tz: 'Europe/London', zone: 'GMT/BST', city: 'London', title: 'London Session Time: Forex Market Hours in the UK (GMT/BST)', desc: 'The London forex session opens at 08:00 and closes at 17:00 UK time. Live clock with the New York, Tokyo and Sydney sessions and the best hours to trade.' },
   { slug: 'usa', country: 'the USA (Eastern Time)', tz: 'America/New_York', zone: 'ET', city: 'New York', note: 'This page uses US Eastern Time (New York). Central, Mountain and Pacific time are 1, 2 and 3 hours behind.' },
