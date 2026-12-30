@@ -157,3 +157,6 @@ Changed /crypto-trading-journal:
 - New sections: spot vs futures exports (fills are paired into trades; closed positions with realized P&L; fees and funding; .xlsx must be saved as CSV, matching lib/csv.ts); R-multiples with leverage (worked BTC example: 0.05 BTC, $600 stop distance = $30 = 1R, +$60 = +2R); spreadsheet template link.
 - 4-step "How it works"; 2 new FAQs (free crypto journal, spreadsheet crypto log) and one for forex/gold in the same account (reports break down by symbol). Related links add the template and the R-multiple guide.
 - SITE_UPDATED 2026-12-30.
+Indexing requested (30 Dec, "Indexing requested" shown for each): /crypto-trading-journal, /id/jadwal-forex (was "Discovered – currently not indexed"), /tools/forex-market-hours/indonesia, /compare/tradezella-vs-tradervue, /tools/expectancy-calculator, /tools/forex-market-hours/hong-kong.
+Checked, already indexed and unchanged (no request): new-zealand, brazil, mexico, colombia, /guides/export-exness-trade-history, /guides/export-xm-trade-history. The indexing backlog from 20–24 Dec is cleared.
+Next: day 13 on 1 Jan (2026 → 2027 in titles and pages, recheck holiday table); day 9 widget waits for the owner (app code).
