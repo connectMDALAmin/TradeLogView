@@ -149,3 +149,11 @@ Plan day 11 (Indonesian market clock page):
 - Added to sitemap. SITE_UPDATED 2026-12-28.
 Indexing owed: /id/jadwal-forex, /tools/forex-market-hours/indonesia, /tools/expectancy-calculator, hong-kong (recheck), new-zealand, brazil, mexico, colombia, /guides/export-exness-trade-history, /guides/export-xm-trade-history, /compare/tradezella-vs-tradervue (recheck).
 Not done (need the owner): day 9 embeddable clock widget touches app code; Medium article and outreach emails are public/outreach; day 12 Reddit item skipped (owner's rule: no Reddit or forums).
+
+## 2026-12-30 (task thread, plan day 12: crypto trading journal page)
+Search Console (28 days to 28 Dec), /crypto-trading-journal: 31 impressions, 0 clicks, avg position 74.5. Queries: "crypto trading journal" 5, "crypto journal" 2, "crypto trading journal software" 2, "free crypto trading journal", "cryptocurrency trading journal", "cryptocurrency trading log and journal", "crypto post trade analytics" (1 each).
+Changed /crypto-trading-journal:
+- Title "Crypto Trading Journal (Free): Track Spot & Futures Trades"; H1 adds "Free"; description names spot and futures and the CSV import; intro answers what a crypto journal is and that it needs no API keys.
+- New sections: spot vs futures exports (fills are paired into trades; closed positions with realized P&L; fees and funding; .xlsx must be saved as CSV, matching lib/csv.ts); R-multiples with leverage (worked BTC example: 0.05 BTC, $600 stop distance = $30 = 1R, +$60 = +2R); spreadsheet template link.
+- 4-step "How it works"; 2 new FAQs (free crypto journal, spreadsheet crypto log) and one for forex/gold in the same account (reports break down by symbol). Related links add the template and the R-multiple guide.
+- SITE_UPDATED 2026-12-30.
