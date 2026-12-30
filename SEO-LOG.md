@@ -160,3 +160,10 @@ Changed /crypto-trading-journal:
 Indexing requested (30 Dec, "Indexing requested" shown for each): /crypto-trading-journal, /id/jadwal-forex (was "Discovered – currently not indexed"), /tools/forex-market-hours/indonesia, /compare/tradezella-vs-tradervue, /tools/expectancy-calculator, /tools/forex-market-hours/hong-kong.
 Checked, already indexed and unchanged (no request): new-zealand, brazil, mexico, colombia, /guides/export-exness-trade-history, /guides/export-xm-trade-history. The indexing backlog from 20–24 Dec is cleared.
 Next: day 13 on 1 Jan (2026 → 2027 in titles and pages, recheck holiday table); day 9 widget waits for the owner (app code).
+
+## 2026-12-30 (Pinterest)
+Posted the 3 pins prepared on 23 Dec, on the owner's yes, by image upload in the pin creation tool (links checked on each pin page):
+- Free MT5 Trading Journal -> /mt5-trading-journal (utm_campaign=mt5-journal), board Trading Journal Tips.
+- Trading Expectancy Calculator -> /tools/expectancy-calculator (utm_campaign=expectancy), board Forex and Gold Trading Calculators.
+- How to Pass the FTMO Challenge -> /guides/how-to-pass-ftmo-challenge (utm_campaign=ftmo), board Prop Firm Challenge Tips.
+Profile now has 24 pins.
