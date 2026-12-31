@@ -61,7 +61,6 @@ export function PlaceLocal({ pl }: { pl: Place }) {
   const gap = `${shortDate(n1)} – ${shortDate(dayBefore(l1))} and ${shortDate(l2)} – ${shortDate(dayBefore(n2))}`;
   const line = (sp: ReturnType<typeof spans>, pre = '') => sp.map((s) => <span key={s.value} className="mhspan"><b>{pre}{s.value}</b> <small>({rangeText(s.ranges)})</small></span>);
   const rows = sessionPeriods(YEAR, tz);
-  const xmas = (d: [number, number, number], h: number) => dateClock(zonedToUtc(d[0], d[1], d[2], h, 'America/New_York'), tz);
   return (<>
     <section id="local"><h2>London and New York session in {c} ({YEAR})</h2>
       <p>The direct answer for {city} time ({pl.zone}). Each time is shown with the dates it applies to, so the daylight saving switches in London and New York are already counted.</p>
@@ -82,8 +81,8 @@ export function PlaceLocal({ pl }: { pl: Place }) {
         <tbody>{rows.map((r) => <tr key={shortDate(r.from)}><td><b>{shortDate(r.from)} – {shortDate(r.to)}</b></td><td>{r.sydney}</td><td>{r.tokyo}</td><td>{r.london}</td><td>{r.newyork}</td><td>{r.overlap}</td></tr>)}</tbody></table></div>
       <p className="mute small">Sessions follow each city’s business hours: Sydney 07:00–16:00, Tokyo 09:00–18:00, London 08:00–17:00 and New York 08:00–17:00 local time. Times in {pl.zone}.</p>
     </section>
-    <section id="holidays"><h2>Christmas and New Year forex hours in {c}</h2>
-      <p>Most brokers close forex early on Christmas Eve (Thursday 24 December 2026 in New York), around {xmas([2026, 12, 24], 17)} {city} time (some an hour earlier), stay closed on Christmas Day, and reopen at the normal Sunday open, {xmas([2026, 12, 27], 17)}. New Year is the same: an early close on Thursday 31 December, closed on 1 January, and the market reopens {xmas([2027, 1, 3], 17)} {city} time. Gold closes earlier on Christmas Eve at many brokers. <Link href="/forex-market-holidays">See all forex market holidays for {YEAR} →</Link></p>
+    <section id="holidays"><h2>Forex holidays {YEAR} in {c}</h2>
+      <p>Forex stays open on most bank holidays in {YEAR}, but trading gets thin when New York or London is closed, for example on Martin Luther King Jr. Day (Monday 18 January), Good Friday (26 March) and Memorial Day (31 May). Christmas Day 2027 falls on a Saturday, when forex is closed anyway: the NYSE closes on Friday 24 December instead, and brokers publish their own holiday hours in December. <Link href="/forex-market-holidays">See all forex market holidays for {YEAR} →</Link></p>
     </section>
   </>);
 }
@@ -91,24 +90,24 @@ export function PlaceLocal({ pl }: { pl: Place }) {
 /** Extra FAQ items for a country page, computed for that country. */
 export function placeFaq(pl: Place) {
   const c = placeText(pl), local = clockChanges(pl.tz, YEAR);
-  const xmas = dateClock(zonedToUtc(2026, 12, 24, 17, 'America/New_York'), pl.tz), back = dateClock(zonedToUtc(2027, 1, 3, 17, 'America/New_York'), pl.tz);
   return [
     { q: `Does ${c} use daylight saving time?`, a: `${local.length ? `Yes. In ${YEAR} clocks in ${pl.city} go ${local.map((x) => `${x.forward ? 'forward' : 'back'} on ${longDate(x.date)} (${x.from} to ${x.to})`).join(' and ')}. The session times on this page already include these changes.` : `No. ${pl.city} stays on the same time all year, so forex session times in ${c} change only when London, New York or Sydney change their clocks.`}${pl.note ? ' ' + pl.note : ''}` },
-    { q: `Is the forex market open on Christmas and New Year in ${c}?`, a: `Most brokers are closed on Friday 25 December 2026 and Friday 1 January 2027. On 24 and 31 December forex usually closes early: on Christmas Eve that is around ${xmas} ${pl.city} time, and the market reopens at the normal Sunday open, ${back} after New Year.` },
+    { q: `Is the forex market open on Christmas and New Year in ${c}?`, a: `Most brokers close forex on Christmas Day and New Year’s Day. In 2027 Christmas Day falls on a Saturday, when forex is closed anyway; the NYSE closes on Friday 24 December 2027 instead and observes no holiday for New Year’s Day 2028, which is also a Saturday. Brokers publish their exact holiday hours in December, so check your broker’s notice then.` },
   ];
 }
 
 export function HolidaysPage() {
-  const path = '/forex-market-holidays', title = `Forex market holidays ${YEAR} and Christmas and New Year hours`;
-  const desc = `When the forex and gold markets close for Christmas, New Year and the main bank holidays of ${YEAR}, with closing and reopening times in your country.`;
+  const path = '/forex-market-holidays', title = `Forex market holidays ${YEAR}: bank holiday trading hours`;
+  const desc = `Every ${YEAR} bank holiday in New York, London and Tokyo and what it means for forex and gold trading, plus Christmas and New Year hours.`;
   const faq = [
-    { q: 'Is the forex market open on Christmas Day 2026?', a: 'No. Most brokers close forex and gold all day on Friday 25 December 2026, and US and UK markets are closed. Trading restarts at the normal Sunday open, 27 December at 17:00 New York time.' },
-    { q: 'What time does forex close on Christmas Eve?', a: 'Earlier than usual. On Thursday 24 December 2026 OANDA closes forex at 16:59 New York time and Admirals at 16:00, and many brokers stop gold even earlier (Admirals 13:45 New York time). Check your own broker’s notice.' },
-    { q: 'Is the forex market open on New Year’s Day 2027?', a: 'No. Friday 1 January 2027 is a holiday in the US, the UK and Japan, and most brokers are closed. The market reopens on Sunday 3 January at 17:00 New York time.' },
+    { q: 'Is the forex market open on Martin Luther King Day 2027?', a: 'Yes. Monday 18 January 2027 is a US holiday and the NYSE is closed, but forex stays open with thin USD volume. Many brokers stop gold and US index CFDs early that day, so check your broker’s notice.' },
+    { q: 'Is the forex market open on Christmas Day 2027?', a: 'Christmas Day 2027 is a Saturday, when forex is closed anyway. The NYSE closes on Friday 24 December 2027 instead, and UK banks are closed on Monday 27 and Tuesday 28 December, so trading is thin around those days. Brokers publish their exact hours in December.' },
+    { q: 'Is the forex market open on New Year’s Day 2028?', a: 'New Year’s Day 2028 is a Saturday. The NYSE observes no holiday for it, so Friday 31 December 2027 is a normal trading day in New York, while Tokyo is closed that day. Check your broker’s notice in December for any early close.' },
+    { q: 'What time does forex close on Christmas Eve?', a: 'Earlier than usual. On Christmas Eve 2026 OANDA closed forex at 16:59 New York time and Admirals at 16:00, and many brokers stopped gold even earlier (Admirals 13:45 New York time). In 2027 Christmas Eve is the day the NYSE observes Christmas, so expect a closed or short day and check your broker’s notice.' },
     { q: 'Is gold trading on Christmas and New Year?', a: 'Gold (XAUUSD) closes on 25 December and 1 January like forex, and on Christmas Eve it usually closes a few hours before forex. On normal days gold opens Sunday 18:00 New York time and takes a one-hour break at 17:00 New York time.' },
     { q: 'Is forex open on Good Friday 2027?', a: 'Good Friday is 26 March 2027. The NYSE and UK banks are closed, so forex liquidity is very thin, and many brokers close or shorten gold, index and stock CFDs. Some keep major currency pairs open; check your broker.' },
     { q: 'Is the forex market open on bank holidays?', a: 'Usually yes. Forex has no central exchange, so it stays open when one country is on holiday, but trading in that country’s currency gets quieter and spreads can widen. Only Christmas Day and New Year’s Day close almost every broker.' },
-    { q: 'Is crypto open on Christmas?', a: 'Yes. Crypto trades every day of the year. OANDA, for example, keeps spot crypto on regular hours on 24, 25 and 31 December and 1 January while its forex is closed.' },
+    { q: 'Is crypto open on Christmas?', a: 'Yes. Crypto trades every day of the year. OANDA, for example, kept spot crypto on regular hours on 24, 25 and 31 December 2026 and 1 January 2027 while its forex was closed.' },
   ];
   return (<PublicShell>
     <script type="application/ld+json" dangerouslySetInnerHTML={ld([faqLd(faq), crumbsLd([['Home', '/'], ['Tools', '/tools'], ['Forex market hours', '/tools/forex-market-hours'], ['Holidays', path]])])} />
@@ -117,22 +116,25 @@ export function HolidaysPage() {
       <span className="kick">Forex and gold holiday hours</span>
       <h1>{title}</h1>
       <p className="mute small">Dates and broker hours checked on {fmtDate(HOLIDAYS_CHECKED)} on the official sources listed below.</p>
-      <p className="seolead">The forex market is closed at most brokers on Friday 25 December 2026 and Friday 1 January 2027, and closes early on 24 and 31 December. It reopens at the normal time, Sunday 17:00 New York time, on 27 December and 3 January. On other bank holidays in {YEAR} forex stays open, but trading in the holiday country’s currency is thin.</p>
-      <section id="christmas"><h2>Christmas and New Year 2026–27 trading hours</h2>
-        <p>Times are New York time. Brokers set their own holiday hours, so the broker times below are examples from their published schedules; your broker’s notice is the final word.</p>
-        <div className="cmpwrap"><table className="cmp"><thead><tr><th scope="col">Day</th><th scope="col">Forex</th><th scope="col">Gold (XAUUSD)</th><th scope="col">Other markets</th></tr></thead>
-          <tbody>{FESTIVE.map((r) => <tr key={r.day}><th scope="row">{longDate(ymd(r.date))}<br /><small className="mute">{r.day}</small></th><td>{r.forex}</td><td>{r.gold}</td><td>{r.markets}</td></tr>)}</tbody></table></div>
-      </section>
-      <section id="local-times"><h2>Christmas and New Year closing times in your country</h2>
-        <p>The usual early close is around 17:00 New York time (some brokers close an hour earlier). The market reopens at the normal Sunday open, 17:00 New York time. Here is what that means in local time:</p>
-        <div className="cmpwrap"><table className="cmp mhtbl"><thead><tr><th>Country</th><th>Closes 24 Dec (about)</th><th>Reopens after Christmas</th><th>Closes 31 Dec (about)</th><th>Reopens after New Year</th></tr></thead>
-          <tbody>{world().map((p) => { const f = (y: number, m: number, d: number) => dateClock(zonedToUtc(y, m, d, 17, 'America/New_York'), p.tz); return <tr key={p.slug}><td><Link href={`/tools/forex-market-hours/${p.slug}`}>{placeName(p)}</Link> <small className="mute">{p.zone}</small></td><td>{f(2026, 12, 24)}</td><td>{f(2026, 12, 27)}</td><td>{f(2026, 12, 31)}</td><td>{f(2027, 1, 3)}</td></tr>; })}</tbody></table></div>
-      </section>
+      <p className="seolead">Forex stays open on almost every bank holiday in {YEAR}; only Christmas Day and New Year’s Day close nearly every broker. On US and UK holidays trading in the dollar or pound is thin, and many brokers shorten gold and index hours. Below are all the {YEAR} holidays in New York, London and Tokyo, what to expect on each, and the Christmas and New Year dates for 2027–28.</p>
       <section id="holidays-2027"><h2>Forex market holidays {YEAR}</h2>
         <p>These are the {YEAR} holidays in the three biggest trading centres that change how the forex market trades. Forex stays open on all of them except New Year’s Day, but liquidity, spreads and broker hours for gold and indices change.</p>
         <div className="cmpwrap"><table className="cmp"><thead><tr><th scope="col">Date</th><th scope="col">Holiday</th><th scope="col">Closed</th><th scope="col">What to expect</th></tr></thead>
           <tbody>{HOLIDAYS_2027.map((h) => <tr key={h.name}><th scope="row">{longDate(ymd(h.date))}</th><td>{h.name}</td><td>{h.closed}</td><td>{h.effect}</td></tr>)}</tbody></table></div>
         <p className="mute small">Japan has more national holidays (11 January, 11 and 23 February, 22 March, 19 July, 11 August, 20 and 23 September, 11 October, 3 and 23 November); the Asian session is a little quieter on those days.</p>
+      </section>
+      <section id="christmas-2027"><h2>Christmas and New Year 2027–28</h2>
+        <p>Christmas Day 2027 and New Year’s Day 2028 both fall on a Saturday, when forex is closed anyway. The NYSE closes on Friday 24 December 2027 for Christmas and observes no holiday for New Year’s Day 2028. UK banks close on Monday 27 and Tuesday 28 December, and Tokyo closes on Friday 31 December. Brokers publish their own holiday hours in December; we will add them here when they do.</p>
+      </section>
+      <section id="christmas"><h2>What brokers did at Christmas and New Year 2026–27</h2>
+        <p>For reference, here is how the last festive season went. Times are New York time, and the broker times are examples from their published schedules; brokers set their own hours each year.</p>
+        <div className="cmpwrap"><table className="cmp"><thead><tr><th scope="col">Day</th><th scope="col">Forex</th><th scope="col">Gold (XAUUSD)</th><th scope="col">Other markets</th></tr></thead>
+          <tbody>{FESTIVE.map((r) => <tr key={r.day}><th scope="row">{longDate(ymd(r.date))}<br /><small className="mute">{r.day}</small></th><td>{r.forex}</td><td>{r.gold}</td><td>{r.markets}</td></tr>)}</tbody></table></div>
+      </section>
+      <section id="local-times"><h2>Christmas and New Year 2026–27 closing times by country</h2>
+        <p>The usual early close was around 17:00 New York time (some brokers closed an hour earlier), and the market reopened at the normal Sunday open, 17:00 New York time. In local time that was:</p>
+        <div className="cmpwrap"><table className="cmp mhtbl"><thead><tr><th>Country</th><th>Closes 24 Dec (about)</th><th>Reopens after Christmas</th><th>Closes 31 Dec (about)</th><th>Reopens after New Year</th></tr></thead>
+          <tbody>{world().map((p) => { const f = (y: number, m: number, d: number) => dateClock(zonedToUtc(y, m, d, 17, 'America/New_York'), p.tz); return <tr key={p.slug}><td><Link href={`/tools/forex-market-hours/${p.slug}`}>{placeName(p)}</Link> <small className="mute">{p.zone}</small></td><td>{f(2026, 12, 24)}</td><td>{f(2026, 12, 27)}</td><td>{f(2026, 12, 31)}</td><td>{f(2027, 1, 3)}</td></tr>; })}</tbody></table></div>
       </section>
       <section><h2>How to trade around holidays</h2>
         <ul className="seolist">
@@ -199,8 +201,8 @@ export function GoldHoursPage() {
         </ul>
         <p>Your own best hours may differ. Log the hour of every gold trade in your journal and compare: many traders find that one session makes most of their profit.</p>
       </section>
-      <section><h2>Gold holiday hours 2026–27</h2>
-        <p>Gold closes on Friday 25 December 2026 and Friday 1 January 2027 at most brokers. On Christmas Eve it stops early: Admirals closes metals at 13:45 New York time and CME gold settles at 12:30. <Link href="/forex-market-holidays">See the full holiday calendar →</Link></p>
+      <section><h2>Gold holiday hours {YEAR}</h2>
+        <p>Gold closes on Christmas Day and New Year’s Day at most brokers, and on US holidays such as Martin Luther King Jr. Day (18 January 2027) many brokers stop it early. On Christmas Eve 2026 Admirals closed metals at 13:45 New York time and CME gold settled at 12:30. <Link href="/forex-market-holidays">See the full holiday calendar →</Link></p>
       </section>
       <Faq items={faq} />
       <section><h2>Sources</h2><ul className="seolist">

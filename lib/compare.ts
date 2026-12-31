@@ -1,7 +1,7 @@
 // Comparison pages (/compare). Facts about other products come from their own pricing pages,
 // checked on CHECKED; update them when prices change. Only list TradeLogView features that exist today.
 
-export const CHECKED = '2026-12-23';
+export const CHECKED = '2027-01-01';
 
 export type Tool = {
   id: string; name: string; site: string; pricing: string;
@@ -40,7 +40,7 @@ export const TOOLS_CMP: Record<string, Tool> = {
   },
   tradersync: {
     id: 'tradersync', name: 'TraderSync', site: 'https://tradersync.com', pricing: 'https://tradersync.com/pricing/',
-    price: '$29.95, $49.95 or $79.95/mo', free: 'No free plan', trial: '7-day free trial',
+    price: '$29.95, $49.95 or $79.95/mo', free: 'Free Basic plan: 30 file-imported executions a month', trial: '7-day free trial on paid plans (card needed)',
     sync: 'Yes (broker imports)', replay: 'Yes (resolution depends on plan)', ai: 'Yes — AI Q&A and insights',
     good: ['iOS and Android apps', 'AI insights and trade replay', 'Wide broker support'],
     watch: ['AI and finer replay sit in the higher plans', 'No refunds once billed'],
@@ -72,26 +72,26 @@ const SRC: Record<string, [string, string]> = {
 export const COMPARES: Cmp[] = [
   {
     slug: 'best-trading-journal', kicker: 'Comparison',
-    title: 'Best Trading Journal Software 2026: Top Apps Compared',
-    desc: 'Compare the best trading journals in 2026: TradeZella, Tradervue, Edgewonk, TraderSync, TradeTally and TradeLogView by price, free plan, sync, replay and AI.',
-    h1: 'Best trading journal software in 2026',
+    title: 'Best Trading Journal Software 2027: Top Apps Compared',
+    desc: 'Compare the best trading journals in 2027: TradeZella, Tradervue, Edgewonk, TraderSync, TradeTally and TradeLogView by price, free plan, sync, replay and AI.',
+    h1: 'Best trading journal software in 2027',
     intro: 'Every journal below records your trades and shows your win rate and profit factor. They differ in price, broker sync, replay and AI. Here is how the main ones compare, with prices taken from each company’s own pricing page.',
     tools: ['tradelogview', 'tradezella', 'tradervue', 'edgewonk', 'tradersync', 'tradetally'],
     verdict: [
       { h: 'If you want the most features', p: 'TradeZella Pro and TraderSync’s higher plans add trade replay, automated backtesting and AI on top of the journal. You pay $50–$80 a month for that. TradeLogView Pro includes an AI coach and chart-replay backtesting for $19 a month.' },
       { h: 'If you trade MT4 or MT5', p: 'Edgewonk syncs MT4 and MT5 directly. TradeLogView imports your MT4/MT5 history file and handles cent accounts, gold and indices, and you can start free.' },
-      { h: 'If you want to start free', p: 'Three have real free plans. TradeTally’s free plan has unlimited trades and the most free AI credits. Tradervue’s is limited. TradeLogView’s Starter is free forever and adds MT4/MT5 import and chart-replay backtesting, and Pro is free through its partner broker or referrals.' },
+      { h: 'If you want to start free', p: 'Four have free plans. TradeTally’s free plan has unlimited trades and the most free AI credits. Tradervue’s is limited, and TraderSync’s Basic plan imports 30 executions a month from files. TradeLogView’s Starter is free forever and adds MT4/MT5 import and chart-replay backtesting, and Pro is free through its partner broker or referrals.' },
     ],
     faq: [
       { q: 'Which trading journal is best for beginners?', a: 'One you will actually use every day. Start with a free option such as Tradervue’s free plan or TradeLogView’s free-forever Starter plan, log every trade for a few weeks, then decide whether you need replay or AI.' },
-      { q: 'Is there a free trading journal?', a: 'Yes. TradeTally and TradeLogView have free plans with no time limit, and Tradervue has a limited free plan. A spreadsheet also works, but you lose the automatic statistics.' },
+      { q: 'Is there a free trading journal?', a: 'Yes. TradeTally and TradeLogView have free plans with no time limit, and Tradervue and TraderSync have limited free plans. A spreadsheet also works, but you lose the automatic statistics.' },
       { q: 'Do I need broker auto-sync?', a: 'It saves time if you trade every day. If you trade a few times a week, importing a CSV or MT4/MT5 history file once a week works just as well.' },
     ],
     sources: [SRC.tradezella, SRC.tradervue, SRC.edgewonk, SRC.tradersync, SRC.tradetally, SRC.tradelogview], related: ['tradezella-vs-tradervue', 'tradezella-alternative', 'tradetally-vs-tradelogview', 'how-to-keep-a-trading-journal'],
   },
   {
     slug: 'tradezella-vs-tradervue', kicker: 'TradeZella vs Tradervue',
-    title: 'Tradervue vs TradeZella (2026): Pricing, Features, Free Plan',
+    title: 'Tradervue vs TradeZella (2027): Pricing, Features, Free Plan',
     desc: 'Tradervue vs TradeZella: monthly and yearly prices, free plan, broker sync, trade replay, AI and account limits, checked on each pricing page, and who each one suits.',
     h1: 'Tradervue vs TradeZella: which trading journal is better?',
     intro: 'Tradervue is the long-running journal with a free plan, unlimited accounts and mentor tools. TradeZella is the newer, feature-heavy one with backtesting on both plans, plus trade replay and AI backtests on Pro. The short answer: Tradervue costs less to start and suits stock traders who share trades with a mentor; TradeZella gives you more built-in tools if you will pay $59 a month for Pro. Details below come from each company’s own pricing page.',
@@ -115,7 +115,7 @@ export const COMPARES: Cmp[] = [
   },
   {
     slug: 'tradezella-vs-edgewonk', kicker: 'TradeZella vs Edgewonk',
-    title: 'TradeZella vs Edgewonk (2026): Which Is Worth It?',
+    title: 'TradeZella vs Edgewonk (2027): Which Is Worth It?',
     desc: 'TradeZella vs Edgewonk: pricing, MT4/MT5 sync, replay, AI, refunds and which suits forex traders — compared from each company’s own pricing page.',
     h1: 'TradeZella vs Edgewonk',
     intro: 'Both are popular with forex traders. TradeZella splits features across plans; Edgewonk sells one plan with everything. Here is the difference in price and features.',
@@ -133,7 +133,7 @@ export const COMPARES: Cmp[] = [
   },
   {
     slug: 'tradetally-vs-tradelogview', kicker: 'TradeTally vs TradeLogView',
-    title: 'TradeTally vs TradeLogView (2026): Free Trading Journals',
+    title: 'TradeTally vs TradeLogView (2027): Free Trading Journals',
     desc: 'TradeTally vs TradeLogView: two trading journals with free plans. Compare price, AI credits, broker sync, MT4/MT5 import and backtesting.',
     h1: 'TradeTally vs TradeLogView',
     intro: 'Both journals have a free plan with no time limit and no card, so the choice comes down to what you trade. TradeTally leans toward US stock and options traders with broker sync; TradeLogView is built for forex, gold and MT4/MT5 traders, with chart-replay backtesting. Prices and features below come from each company’s own pricing page.',

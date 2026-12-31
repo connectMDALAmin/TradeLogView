@@ -47,5 +47,5 @@ export const clusterOfTool = (slug: string) => CLUSTERS.find((c) => c.tools.incl
 /** Stand-alone pages that are not in guides, tools, landings or compare, so `related` lists can link to them too. */
 export const EXTRA_PAGES: { slug: string; h1: string; href: string }[] = [
   { slug: 'gold-market-hours', h1: 'Gold market hours (XAUUSD trading hours)', href: '/gold-market-hours' },
-  { slug: 'forex-market-holidays', h1: 'Forex market holidays 2027 and Christmas and New Year hours', href: '/forex-market-holidays' },
+  { slug: 'forex-market-holidays', h1: 'Forex market holidays 2027: bank holiday trading hours', href: '/forex-market-holidays' },
 ];

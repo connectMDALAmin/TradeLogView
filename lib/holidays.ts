@@ -1,9 +1,9 @@
 // Forex and gold market holidays. Dates are checked on the official sources listed below; update HOLIDAYS_CHECKED when you recheck.
 import { partsIn } from './sessions';
 
-export const HOLIDAYS_CHECKED = '2026-12-19';
+export const HOLIDAYS_CHECKED = '2027-01-01';
 export const HOLIDAY_SOURCES: [string, string][] = [
-  ['Federal Reserve: holidays observed (2026–2027)', 'https://www.federalreserve.gov/aboutthefed/k8.htm'],
+  ['Federal Reserve: holidays observed (2027–2028)', 'https://www.federalreserve.gov/aboutthefed/k8.htm'],
   ['NYSE: holidays and trading hours', 'https://www.nyse.com/trade/hours-calendars'],
   ['GOV.UK: UK bank holidays', 'https://www.gov.uk/bank-holidays'],
   ['Japan Exchange Group: market holidays', 'https://www.jpx.co.jp/english/corporate/about-jpx/calendar/index.html'],

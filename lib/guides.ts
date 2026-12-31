@@ -346,13 +346,13 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'how-to-pass-ftmo-challenge',
-    title: 'FTMO Challenge Rules and How to Pass It (2026 Guide)',
+    title: 'FTMO Challenge Rules and How to Pass It (2027 Guide)',
     desc: 'FTMO Challenge rules for 2-Step and 1-Step with numbers for $10k and $100k accounts, a risk plan that fits the daily loss limit, the fee refund and common mistakes.',
     h1: 'FTMO Challenge rules and how to pass it',
-    date: '2026-12-03', minutes: 8,
+    date: '2027-01-01', minutes: 8,
     intro: 'Passing FTMO is mostly about staying inside two loss limits while you reach a modest target. This guide sets out the current rules with numbers, a risk plan that fits them, and the habits that protect an account on a bad day.',
     sections: [
-      { h: 'The rules on a $100,000 account', p: ['All limits are checked against equity: balance plus open profit or loss, minus commission, plus or minus swaps. The daily limit is reset at midnight Prague time (CE(S)T) from the balance at that moment.', 'One recent change: 2-Step Swing accounts bought from 17 December 2026 in some countries have a 6% Verification target and a 3% daily loss limit. Check the rules shown at checkout for your account.'], table: { head: ['Rule', '2-Step: Challenge', '2-Step: Verification', '1-Step'], rows: [
+      { h: 'The rules on a $100,000 account', p: ['All limits are checked against equity: balance plus open profit or loss, minus commission, plus or minus swaps. The daily limit is reset at midnight Prague time (CE(S)T) from the balance at that moment.', 'One recent change: 2-Step Swing accounts bought from 17 December 2026 in some countries have a 6% Verification target and a 3% daily loss limit in every phase. Check the rules shown at checkout for your account.'], table: { head: ['Rule', '2-Step: Challenge', '2-Step: Verification', '1-Step'], rows: [
         ['Profit target', '10% ($10,000)', '5% ($5,000)', '10% ($10,000)'],
         ['Maximum daily loss', '5% ($5,000)', '5% ($5,000)', '3% ($3,000)'],
         ['Maximum loss', '10%, static ($90,000 floor)', '10%, static', '10%, trails the highest end-of-day balance'],
@@ -437,10 +437,10 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: 'ftmo-vs-fundednext-vs-the5ers',
-    title: 'FTMO vs FundedNext vs The5ers (2026): Rules Compared',
+    title: 'FTMO vs FundedNext vs The5ers (2027): Rules Compared',
     desc: 'FTMO, FundedNext and The5ers compared side by side: profit targets, daily loss, max loss, minimum days and how each program works, from each firm’s own rules.',
     h1: 'FTMO vs FundedNext vs The5ers',
-    date: '2026-12-03', minutes: 6,
+    date: '2027-01-01', minutes: 6,
     intro: 'The three firms run similar two-step challenges, but the details differ: target sizes, how tight the daily limit is, whether the max loss trails, and how many days you must trade. Here are the rules side by side, taken from each firm’s own pages.',
     sections: [
       { h: 'Two-step challenges', p: ['The classic route: a larger target in phase 1, a smaller one in phase 2, then a funded account.'], table: { head: ['Program', 'Targets', 'Daily loss', 'Max loss', 'Min. days'], rows: [
@@ -452,7 +452,7 @@ export const GUIDES: Guide[] = [
       { h: 'One-step challenges', p: ['One phase, but tighter limits.'], table: { head: ['Program', 'Target', 'Daily loss', 'Max loss', 'Min. days / other'], rows: [
         ['FTMO 1-Step', '10%', '3%', '10%, end-of-day trailing', 'Best day ≤ 50% of total profit'],
         ['FundedNext Stellar 1-Step', '10%', '3%', '6%', '2 trading days'],
-        ['The5ers Hyper Growth', '10%', '3% daily pause', '6% stop-out', 'None'],
+        ['The5ers Hyper Growth', '10%', '3% daily pause', '6% stop-out', 'The5ers’ page lists both none and 3 profitable days'],
       ] } },
       { h: 'Key differences', p: [''], list: [
         'Lowest phase 1 target: FundedNext Stellar 2-Step and Lite at 8%.',

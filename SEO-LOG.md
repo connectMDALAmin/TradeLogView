@@ -167,3 +167,12 @@ Posted the 3 pins prepared on 23 Dec, on the owner's yes, by image upload in the
 - Trading Expectancy Calculator -> /tools/expectancy-calculator (utm_campaign=expectancy), board Forex and Gold Trading Calculators.
 - How to Pass the FTMO Challenge -> /guides/how-to-pass-ftmo-challenge (utm_campaign=ftmo), board Prop Firm Challenge Tips.
 Profile now has 24 pins.
+
+## 2027-01-01 (task thread, plan day 13: year change)
+Rechecked on official sources today: Federal Reserve and NYSE 2027–28 holidays, GOV.UK 2027 bank holidays, Japan Cabinet Office 2027 holidays (all match the 2027 table); TradeZella, Tradervue, Edgewonk, TraderSync, TradeTally pricing pages; FTMO, FundedNext and The5ers program rules.
+- /forex-market-holidays: title "Forex Market Holidays 2027: Bank Holiday Trading Hours Calendar"; the 2027 holiday table now comes first; new "Christmas and New Year 2027–28" section (Christmas and New Year's Day both Saturdays; NYSE closed Fri 24 Dec 2027, no New Year 2028 holiday; UK 27–28 Dec; Tokyo 31 Dec); 2026–27 festive tables kept as a past record; FAQ adds MLK Day 2027, Christmas 2027 and New Year 2028. HOLIDAYS_CHECKED 2027-01-01.
+- Country market-hours pages: holiday section and Christmas FAQ now about 2027 (no more 2026 dates). Gold hours page holiday section now 2027.
+- Comparisons: "2026" → "2027" in titles of best-trading-journal, tradezella-vs-tradervue, tradezella-vs-edgewonk, tradetally-vs-tradelogview. Prices unchanged. Fix: TraderSync now lists a free Basic plan (30 file-imported executions a month) and a 7-day trial that needs a card; table, "start free" verdict and free-journal FAQ updated. CHECKED 2027-01-01.
+- Prop guides: "2026" → "2027" in the FTMO guide and FTMO vs FundedNext vs The5ers titles (rules unchanged). Hyper Growth minimum days now says The5ers' page lists both none and 3 profitable days.
+- SITE_UPDATED 2027-01-01.
+Indexing owed (owner's Chrome needed): /forex-market-holidays, /compare/best-trading-journal, /compare/tradezella-vs-tradervue, /guides/how-to-pass-ftmo-challenge, /guides/ftmo-vs-fundednext-vs-the5ers.
